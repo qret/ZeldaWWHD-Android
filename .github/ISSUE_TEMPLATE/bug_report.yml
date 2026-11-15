@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a crash, rendering glitch, or feature issue / Сообщить об ошибке или вылете
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue! Please fill in the fields below and attach a diagnostic archive (`Graphics > Advanced > Export logs` -> `Save to Downloads (ZeldaWWHD)` or `Share`) or `Share crash log` if the app closed unexpectedly. For rendering glitches, enable `Verbose logging` first and reproduce the issue.
+        Спасибо за отчёт об ошибке! Заполните поля ниже и приложите архив логов (`Графика > Дополнительно > Экспорт логов` -> `Сохранить в Загрузки (ZeldaWWHD)` или `Поделиться`), либо `Отправить лог сбоя` при вылете. При графических сбоях предварительно включите `Подробное логирование`.
+  - type: input
+    id: version
+    attributes:
+      label: App Version / Версия приложения
+      placeholder: "e.g. 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, SoC & Android Version / Устройство, процессор и Android
+      placeholder: "e.g. Snapdragon 8 Gen 2, Android 14"
+    validations:
+      required: true
+  - type: dropdown
+    id: dump_region
+    attributes:
+      label: Game Dump Region & Format / Регион и формат образа
+      options:
+        - USA (.wua / .wud / .wux)
+        - EUR (.wua / .wud / .wux)
+        - JPN (.wua / .wud / .wux)
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Key Settings / Основные настройки
+      description: Resolution, Frame rate (30 / 40 / 60 / 120), Aspect ratio (4:3 / 16:9 / Screen), GPU driver (System / Turnip), Language.
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / Что произошло?
+      description: Steps to reproduce and expected vs actual behavior.
+    validations:
+      required: true
+  - type: checkboxes
+    id: legal
+    attributes:
+      label: Confirmation / Подтверждение
+      options:
+        - label: I am not attaching copyrighted game files, keys, or Lossless.dll / Я не прикладываю файлы игры, ключи или Lossless.dll.
+          required: true

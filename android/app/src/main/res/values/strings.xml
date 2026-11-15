@@ -1,0 +1,1897 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English, the app's source texts: the same texts in the same order as the translations (res/values-de, -fr,
+     -it, -es, -ja/strings.xml), to compare them side by side. The texts nothing translates yet are in
+     strings_more.xml. Corrections are welcome. -->
+<resources>
+    <!-- touch hints (GameHint): *...* shows in orange -->
+    <string name="hint_ok">Got it!</string>
+    <string name="hint_never">Don\'t show these again</string>
+    <string name="hint_mg_board">*Touch a square* on the board to aim there.\nYou can slide your finger to another one.\n*Lift your finger* to fire!</string>
+    <string name="hint_mg_puzzle">*Touch a piece* in line with the gap\nto slide it over, or *drag it* toward the gap.\nWhole rows move along!</string>
+    <string name="hint_mg_mail">*Touch the slot* with the letter\'s sign\nto sort it there!</string>
+    <string name="hint_mg_cannon">*Drag* across the screen to aim the cannon.\n*Tap* to fire!</string>
+    <string name="hint_mg_auction">*Tap anywhere* on the screen\nto raise your bid!</string>
+    <string name="hint_mg_choice">To answer, just *touch the line*\nyou want to say.</string>
+    <string name="hint_mg_number">*Swipe up or down* to change a digit,\n*left or right* to pick another one.\n*Tap* when the number is right!</string>
+    <string name="hint_mg_shop">*Touch an item* to take a closer look.\n*Touch it again* to buy it!</string>
+    <string name="hint_mg_figure">*Drag* to turn the figure around.\n*Pinch* with two fingers to look closer!</string>
+    <string name="hint_mg_conduct">Hold a finger on the *left half* for the beat:\nleft for 4/4, right for 6/4, none for 3/4.\n*Drag on the right half* to conduct!</string>
+    <string name="hint_mg_conduct_pad">*Right pad*: tap or slide to a note sign\nto swing the baton that way.\n*Left pad*: tap the time (4/4, 3/4, 6/4)!</string>
+    <string name="hint_mg_wind">*Drag the blue arrow* around the compass\nto choose where the wind blows.\nThen tap the *green button*!</string>
+    <string name="hint_leaf_glide">Gliding: *tap the leaf\'s button*\nto close the leaf and drop; tap it again\nwhile falling to glide on.\n*Hold it* to wave the leaf in the air!</string>
+    <string name="hint_ring">*Hold an item button* to choose its item\nfrom a ring: *slide* to an item and *let go*.\nA short tap uses the item as before.\nBags open as rings of their own!</string>
+    <string name="hint_wind_dial">The *wind dial* in the mini map shows the wind.\n*Swipe* from it to turn the wind that way at once.\nController: *hold −*, *tilt the right stick*, let go of −.</string>
+    <string name="hint_songs_button">Hold the *mic button* (or *L*) and sing, hum\nor whistle a song you\'ve learned.\n*Let go* when you\'re done: Link plays it!</string>
+    <string name="hint_songs_auto">Sing, hum or whistle a song you\'ve learned:\nthe *microphone* is listening!\nPause briefly after the *last note*.</string>
+    <string name="hint_songs_try">Want to *try it* first? Hold the mic button\nand sing: you\'ll see each *note* you hit.\nLink won\'t play anything while you practise.</string>
+    <string name="hint_try_yes">Let\'s try!</string>
+    <string name="hint_try_no">Not now</string>
+    <string name="song_play_now">*%1$s* recognised!\nPlay it for real now? Then sing it\nonce more: Link plays it.</string>
+    <string name="song_play_yes">Play it!</string>
+    <string name="song_play_no">Keep practising</string>
+    <!-- options menu -->
+    <string name="cheat_apply">Apply</string>
+    <string name="cheat_bags">Fill the bags</string>
+    <string name="cheat_bags_done">Spoils Bag and Bait Bag filled.</string>
+    <string name="cheat_bags_hint">The Spoils Bag and Bait Bag (if missing), every kind of spoils ×99, bait and Hyoi Pears</string>
+    <string name="cheat_figurines">Complete the Nintendo Gallery</string>
+    <string name="cheat_figurines_hint">Every figurine Carlov makes. Afterwards Carlov leaves his workshop, as at the game\'s end</string>
+    <string name="cheat_figurines_done">Every figurine is in the gallery.</string>
+    <string name="cheat_figurines_member">Become a member of the Nintendo Gallery first: give Carlov a colour picto.</string>
+    <string name="cheat_dungeon">Map, compass and boss key (this dungeon)</string>
+    <string name="cheat_dungeon_done">Map, compass and boss key for this dungeon.</string>
+    <string name="cheat_inf_ammo">Infinite arrows and bombs</string>
+    <string name="cheat_inf_bags">Infinite bait and spoils</string>
+    <string name="cheat_inf_bags_hint">Used bait and Hyoi Pears come back, spoils stay at 99</string>
+    <string name="cheat_inf_breath">Infinite swimming</string>
+    <string name="cheat_inf_breath_hint">The swim meter stays full: Link never tires or sinks in deep water</string>
+    <string name="cheat_one_hit">One hit kills</string>
+    <string name="cheat_one_hit_hint">Enemies fall to a single hit (bosses with their own counters excepted)</string>
+    <string name="cheat_fast_push">Faster block pushing</string>
+    <string name="cheat_fast_push_hint">Blocks and crates move about two and a half times as fast and start at once</string>
+    <string name="cheat_inf_health">Infinite health</string>
+    <string name="cheat_inf_magic">Infinite magic</string>
+    <string name="cheat_inf_rupees">Infinite rupees</string>
+    <string name="cheat_items">Give all items</string>
+    <string name="cheat_items_done">All items given.</string>
+    <string name="cheat_items_hint">Every inventory item, light arrows, Deluxe Picto Box, power bracelets, 4 bottles, 99 arrows and bombs</string>
+    <string name="cheat_key">Add a small key (this dungeon)</string>
+    <string name="cheat_key_done">One small key added.</string>
+    <string name="cheat_moon_anims">Random lift-off animations</string>
+    <string name="cheat_moon_anims_hint">Each lift-off picks one of 14 poses instead of the two jump poses</string>
+    <string name="cheat_moon_fly">Flight speed</string>
+    <string name="cheat_moon_jump">Moon jump</string>
+    <string name="cheat_moon_jump_hint">Hold its button to rise, steer with the left stick. On the same controller button as Jump anywhere the moon jump wins</string>
+    <string name="opt_jump_button">Controller button</string>
+    <string name="opt_jump_button_hint">On touch it has a button of its own. A controller button the game uses while playing hands that over to another one, or an item button is taken off</string>
+    <string name="opt_jump_clash">%1$s presses %2$s in the game. With %3$s on it as well, it would do both.</string>
+    <string name="opt_jump_clash_move">Move: %1$s goes to %2$s.</string>
+    <string name="opt_jump_clash_nofree">No free controller button is left for %1$s.</string>
+    <string name="opt_jump_clash_remove">Take off: no controller button presses %1$s any more; its item can\'t be used from the controller (the other item buttons stay).</string>
+    <string name="opt_jump_clash_remove_ring">Take off: no controller button presses %1$s any more; the item ring still has what it did (Wind Waker, cannon, salvage arm).</string>
+    <string name="opt_jump_move">Move</string>
+    <string name="opt_jump_remove">Take off</string>
+    <string name="opt_jump_move_l1">Move to L1</string>
+    <string name="opt_jump_move_down">Move to D-pad down</string>
+    <string name="opt_jump_clash_extra">Move to L1 / D-pad down: %1$s goes onto that button instead and keeps its item, its slot on the item page shows the new button. L1 then no longer presses the Wii U\'s L (no page turns there, no mic button for the songs); d-pad down stays d-pad down outside play.</string>
+    <string name="cheat_moon_nofall">No fall damage</string>
+    <string name="cheat_moon_nofall_hint">Landing after a flight never hurts</string>
+    <string name="cheat_moon_rise">Rise speed</string>
+    <string name="cheat_songs">All songs</string>
+    <string name="cheat_songs_done">All songs learned.</string>
+    <string name="cheat_stats">20 hearts, double magic, 5000 rupees</string>
+    <string name="cheat_stats_done">20 hearts, double magic and 5000 rupees.</string>
+    <string name="cheat_stats_hint">Also refills hearts and magic</string>
+    <string name="cheat_sword">Equip Master Sword and Mirror Shield</string>
+    <string name="cheat_sword_done">Master Sword and Mirror Shield equipped until the save file is loaded again.</string>
+    <string name="cheat_sword_hint">Until the save file is loaded again</string>
+    <string name="cheat_triforce">All Triforce shards</string>
+    <string name="cheat_triforce_done">All Triforce shards collected.</string>
+    <string name="cheats_about">These change the save file you are playing (from the original project). They apply once a save file is loaded; save in the game to keep them.</string>
+    <string name="cheats_story_about">⚠️ Story cheats can change or break story events: the game may skip or repeat scenes that teach or check them. Save to a spare file first.</string>
+    <string name="cheats_story_confirm">This can change or break story events. Save to a spare file first. Apply it?</string>
+    <string name="controller_pro">Wii U Pro Controller</string>
+    <string name="controls_classic">Classic</string>
+    <string name="controls_flexible">Flexible</string>
+    <string name="dev_off">Developer options off</string>
+    <string name="dev_on">Developer options on (Mods tab: Warp)</string>
+    <string name="drc_in_layout">In the screen layout</string>
+    <string name="drc_second_display">Second display</string>
+    <string name="drc_shape_fill">Fill the screen</string>
+    <string name="drc_shape_original">Original 16:9</string>
+    <string name="dyn_res_down_to">Down to %1$s× (%2$s)</string>
+    <string name="fg_about">Adds interpolated frames between the game\'s 30 fps frames, using the frame generation of Lossless Scaling. It needs your own copy of Lossless.dll from your Lossless Scaling installation (Steam: steamapps/common/Lossless Scaling). Copy it to this device and choose it here. Generated frames show the game about one frame later.</string>
+    <string name="fg_dll_tested_hint">Installed: a tested version</string>
+    <string name="fg_dll_untested_hint">Installed: an untested version (frames may look wrong)</string>
+    <string name="fg_error">Frame generation isn\'t working: %1$s</string>
+    <string name="fg_multiplier_item">×%1$d (%2$d fps)</string>
+    <string name="fg_multiplier_item_over">×%1$d (%2$d fps: more than the display shows, no generated frames)</string>
+    <string name="fg_performance">Performance</string>
+    <string name="fg_quality">Quality (more GPU load)</string>
+    <string name="gpu_driver_about">On Adreno GPUs the game can run on another Vulkan driver than the system\'s, for example a Mesa Turnip build or a newer Qualcomm driver. Use driver packages in the AdrenoTools format (a .zip with meta.json and the driver), as other emulators use them. A new driver applies after a restart. If the game doesn\'t start with it, the next start goes back to the system driver.</string>
+    <string name="gpu_driver_fell_back">%1$s couldn\'t be loaded, so the system driver runs. The next start switches back to it.</string>
+    <string name="gpu_driver_install">Install driver package…</string>
+    <string name="gpu_driver_install_hint">A .zip with meta.json and the driver</string>
+    <string name="gpu_driver_remove">Remove</string>
+    <string name="gpu_driver_running">Running now: %1$s</string>
+    <string name="gpu_driver_system">System driver</string>
+    <string name="gpu_driver_system_hint">The driver that came with the device</string>
+    <string name="gpu_driver_use">Use</string>
+    <string name="interp_fps">%d fps (interpolated)</string>
+    <string name="interp_off">30 fps (original)</string>
+    <string name="fps_generated">60 fps (generated)</string>
+    <string name="opt_about">About</string>
+    <string name="opt_aniso">16× anisotropic filtering</string>
+    <string name="opt_ao">Ambient occlusion</string>
+    <string name="opt_ao_hires">Full-size occlusion depth</string>
+    <string name="opt_area_blur">Smooth blur at high resolution</string>
+    <string name="opt_area_blur_hint">Above 1.5x resolution the game\'s light and bloom blur covers what it covers at 720p: no fine grid around things on the ground</string>
+    <string name="opt_aspect">Aspect ratio</string>
+    <string name="opt_auto_slot">Auto save %1$d</string>
+    <string name="opt_auto_state">Auto save state</string>
+    <string name="opt_auto_state_hint">Saves a state as you play, without stopping the game, into two auto slots that take turns</string>
+    <string name="opt_back">Back</string>
+    <string name="opt_bench">Find the best settings</string>
+    <string name="opt_bench_hint">Runs a short test of this device and sets the preset from it (the game restarts)</string>
+    <string name="opt_buttons">Controller buttons</string>
+    <string name="opt_buttons_custom">Custom</string>
+    <string name="opt_buttons_default">Default</string>
+    <string name="opt_buttons_hint">Which controller button presses which Wii U button</string>
+    <string name="opt_buttons_note">Choose a Wii U button, then press the controller button for it. A button that is already in use swaps places, so every Wii U button keeps one. Jump anywhere and the moon jump ask first on a button the game uses while playing. Home / Guide and holding Select always open the menu, and the menu keeps using the buttons by position.</string>
+    <string name="opt_buttons_press">Press the controller button for %1$s (now: %2$s).\n\nHome / Guide or Cancel keeps it as it is.</string>
+    <string name="opt_buttons_reset">Reset to default</string>
+    <string name="opt_extra_l1">L1 as an item button</string>
+    <string name="opt_extra_l1_hint">Takes over item button X, Y or R from its controller button (a jump there swaps over), with its item, the item page\'s slot and the item ring. L1 then no longer presses the Wii U\'s L: no page turns on the item page, no mic button for the songs.</string>
+    <string name="opt_extra_down">D-pad down as an item button</string>
+    <string name="opt_extra_down_hint">As L1, but only while playing; in menus it stays d-pad down. On the item page: hold ZL and press d-pad down to put the item under the cursor onto it.</string>
+    <string name="opt_slot_labels">Item button names</string>
+    <string name="opt_slot_labels_hint">On the game\'s buttons and the item slots of the GamePad. Auto: A1, A2, A3 by touch, with a controller the button that presses it</string>
+    <string-array name="slot_labels">
+        <item>Auto</item>
+        <item>A1, A2, A3</item>
+        <item>X, Y, R (the game\'s)</item>
+    </string-array>
+    <!-- the controller setup (ControllerSetup) -->
+    <string name="cs_title">Set up controller</string>
+    <string name="cs_menu_hint">Step by step: what the buttons do, a suggested layout, trying it out</string>
+    <string name="cs_no_controller">No controller is connected. Connect one (or press one of its buttons) and try again.</string>
+    <string name="cs_buttons_for">For: %1$s</string>
+    <string name="cs_offer_title">New controller</string>
+    <string name="cs_offer_text">%1$s is connected.\n\nSet it up? A few steps show what its buttons do in the game and suggest a layout, also one for Jump anywhere. All of it can be changed later at Controls › Set up controller.</string>
+    <string name="cs_offer_never">Don\'t ask</string>
+    <string name="cs_offer_later">Later</string>
+    <string name="cs_offer_yes">Set up</string>
+    <string name="cs_first_title">Controller detected</string>
+    <string name="cs_first_text">%1$s detected.\n\nOn-screen controls are hidden automatically while a controller or handheld gamepad is connected (you can change this anytime in Controls › On-screen controls).\n\nSet up its buttons now?</string>
+    <string name="cs_intro">%1$s\n\nThe game knows only the Wii U GamePad. Each of its buttons is pressed by one button of your controller. Which one can be changed freely, and each controller keeps its own.\n\nWhile playing, the game uses every button but L and d-pad down. So Jump anywhere and the moon jump either share L (L1 / LB), or take a button from the game: what that button did then moves to L or, for an item button, is taken off.</string>
+    <string name="cs_next">Next</string>
+    <string name="cs_letters_title">Letters on your controller (%1$d/4)</string>
+    <string name="cs_letters_first">Which letters are printed on the four buttons on the right? Brands put them in different places, and on some controllers they can be swapped.\n\nPress the button printed %1$s.\n\nThe game\'s item buttons and the GamePad\'s item slots then show your controller\'s letters, and the game\'s buttons on the TV sit as on your controller.</string>
+    <string name="cs_letters_next">Press the button printed %1$s.</string>
+    <string name="cs_letters_none">No letters</string>
+    <string name="cs_letters_keep">Keep</string>
+    <string name="cs_letters_not_face">That isn\'t one of the four buttons on the right.</string>
+    <string name="cs_letters_taken">That button is already %1$s.</string>
+    <string name="cs_place_text">Where is the button printed %1$s?\n\nThe game\'s buttons on the TV are then drawn as they sit on your controller.</string>
+    <string name="cs_place_south">South (bottom)</string>
+    <string name="cs_place_east">East (right)</string>
+    <string name="cs_place_north">North (top)</string>
+    <string name="cs_place_west">West (left)</string>
+    <string name="cs_place_marks">Nintendo %1$s · Xbox %2$s · PlayStation %3$s</string>
+    <string name="cs_face_title">Face buttons</string>
+    <string name="cs_face_text">How should the four buttons on the right work?\n\nBy position: as on the Wii U GamePad. The bottom one is the sword (the Wii U\'s B), the right one the action button (A). The game\'s item buttons show your controller\'s letters either way.\n\nBy letters: your controller\'s A is the game\'s A (action), B the sword, X and Y the item buttons A2 and A1.</string>
+    <string name="cs_face_letters">By letters</string>
+    <string name="cs_face_position">By position</string>
+    <string name="cs_preset_title">Layout</string>
+    <string name="cs_preset_text">Choose a starting point. Single buttons can be changed afterwards.</string>
+    <string name="cs_preset_original">Original</string>
+    <string name="cs_preset_original_text">Every button as on the Wii U. Jump anywhere and the moon jump (when on) on L1 / LB, which the game doesn\'t use while playing.</string>
+    <string name="cs_preset_takeoff">Jump on an item button, the item off</string>
+    <string name="cs_preset_takeoff_text">Jump anywhere on the button of an item button (A1, A2 or A3). That item button is taken off: its item can\'t be used from the controller, the other two stay. Switches Jump anywhere on.</string>
+    <string name="cs_preset_tol">Jump on any button, its use to L</string>
+    <string name="cs_preset_tol_text">Jump anywhere on a button of your choice, a face button for example. What that button did in the game moves to L1 / LB, so nothing is lost. Switches Jump anywhere on. For an item button, L1 becomes that item button; the Wii U\'s L then has no controller button (page turns on the item page, the songs\' mic button).</string>
+    <string name="cs_jump_title">Button for jumping</string>
+    <string name="cs_jump_takeoff">Press the item button that should jump: %1$s (A1), %2$s (A2) or %3$s (A3).\n\nThe moon jump, while it is on, takes the same button.</string>
+    <string name="cs_jump_tol">Press the button that should jump, a face button for example. What it does in the game moves to L1 / LB.\n\nThe moon jump, while it is on, takes the same button.</string>
+    <string name="cs_jump_not_item">%1$s presses the game\'s %2$s, not an item button: it can\'t be taken off.</string>
+    <string name="cs_jump_not_menu">%1$s opens menus. Choose another button.</string>
+    <string name="cs_try_title">Try it</string>
+    <string name="cs_try_text">Press the controller\'s buttons: each one lights up with what it does in the game. Hold %1$s to finish (Done), %2$s to change (Change). Single buttons: Controls › Controller buttons.</string>
+    <string name="cs_change">Change</string>
+    <string name="cs_done">Done</string>
+    <string name="cs_nothing">nothing</string>
+    <string name="cs_select_hold">held: this app\'s menu</string>
+    <string name="cs_tag_jump">Jump</string>
+    <string name="cs_tag_moon">Moon</string>
+    <string name="cs_takeoff_ring">With the item ring on, a d-pad direction works too (not down, the game doesn\'t use it): the ring has the Wind Waker, the cannon and the salvage arm.</string>
+    <string name="cs_jump_not_item_ring">%1$s presses the game\'s %2$s, neither an item button nor a d-pad direction the item ring has: it can\'t be taken off.</string>
+    <string name="cs_in_ring">also in the item ring</string>
+    <string name="cs_taken_off">No button: %1$s</string>
+    <string name="cs_ring_off_warn">No controller button presses %1$s any more (taken off for a jump while the item ring had it). Without the ring, what it did can\'t be used from the controller: give it a button at Controls › Controller buttons, or run Controls › Set up controller.</string>
+    <string-array name="cs_wiiu_actions">
+        <item>Action (talk, open, lift)</item>
+        <item>Sword</item>
+        <item>Item button A2</item>
+        <item>Item button A1</item>
+        <item>Not used while playing</item>
+        <item>Item button A3</item>
+        <item>Target</item>
+        <item>Crouch, shield</item>
+        <item>Not used</item>
+        <item>Pause, GamePad screen</item>
+        <item>Faster moving (Mods, if set to L3)</item>
+        <item>First person</item>
+        <item>Wind Waker</item>
+        <item>Not used while playing</item>
+        <item>Cannon (boat)</item>
+        <item>Salvage arm (boat)</item>
+    </string-array>
+    <string name="opt_cancel">Cancel</string>
+    <string name="opt_capture">Capture a frame</string>
+    <string name="opt_capture_hint">For debugging: written to the app\'s folder</string>
+    <string name="opt_cheats">Cheats</string>
+    <string name="opt_cheats_hint">Items, hearts, infinite health… for the save file you play</string>
+    <string name="opt_context_buttons">Context buttons</string>
+    <string name="opt_context_buttons_hint">A, B, X, Y, R and ZR appear when there is something to do and say what; the game\'s own button display is hidden</string>
+    <string name="opt_talk_hold">Hold to go on in talks</string>
+    <string name="opt_talk_hold_hint">Held, a talk\'s text goes on by itself, page by page, and stops at a question: A on a controller, or a finger anywhere on the picture (Flexible with context buttons). Off: each press goes on once</string>
+    <string name="opt_talk_hold_ff">Fast forward while held</string>
+    <string name="opt_talk_hold_ff_hint">The held talk also runs fast forward (up to 4×, as fast as this device draws)</string>
+    <string name="opt_controls">Controls</string>
+    <string name="opt_controls_edit">Edit on-screen layout</string>
+    <string name="opt_controls_edit_hint">Move, resize and hide each button; opacity and style (outline or filled)</string>
+    <string name="opt_controls_style">Touch controls</string>
+    <string name="opt_controls_style_hint">Flexible: the sticks appear where your thumb touches (left half: movement, right half: camera)</string>
+    <string name="opt_display_res">Display resolution</string>
+    <string name="opt_display_res_hint">Auto: the picture is drawn at the size it needs and the screen enlarges it, which is faster on high-resolution screens; Full: always at the screen\'s own resolution</string>
+    <string name="opt_drc_display">GamePad screen</string>
+    <string name="opt_drc_display_hint">A second display was found: the lower screen of a dual-screen device, or a TV by screen casting or an HDMI cable. On a TV choose the game picture: this device then shows the GamePad\'s.</string>
+    <string name="opt_drc_shape">GamePad picture</string>
+    <string name="opt_drc_shape_hint">Fill: the GamePad screen takes the display\'s shape, its background reaches the edges</string>
+    <string name="opt_dyn_res">Dynamic resolution</string>
+    <string name="opt_dyn_res_hint">Lowers the rendering resolution while the GPU keeps the game below its frame rate (the game slows down then), and raises it back up to the setting above when there is room. The performance overlay shows the current value</string>
+    <string name="opt_export">Export saves</string>
+    <string name="opt_export_hint">Save your game save and save states into one backup file</string>
+    <string name="opt_fg_choose_dll">Select Lossless.dll</string>
+    <string name="opt_fg_flow">Flow scale</string>
+    <string name="opt_fg_flow_hint">Resolution of the motion estimate: lower is faster</string>
+    <string name="opt_fg_multiplier">Multiplier</string>
+    <string name="opt_fg_multiplier_hint">Frames shown per game frame</string>
+    <string name="opt_fg_network">Network</string>
+    <string name="opt_fg_remove_confirm">Remove Lossless.dll from the app? Frame generation is switched off until you choose it again.</string>
+    <string name="opt_fg_remove_dll">Remove Lossless.dll</string>
+    <string name="opt_fg_replace_dll">Select Lossless.dll</string>
+    <string name="opt_fg_ui">UI detection</string>
+    <string name="opt_fg_ui_hint">Keeps menus and text sharp</string>
+    <string name="opt_framegen">Frame generation</string>
+    <string name="opt_game">Game</string>
+    <string name="opt_gpu_driver">GPU driver</string>
+    <string name="opt_gpu_driver_hint">The system\'s, or an installed driver package</string>
+    <string name="opt_graphics">Graphics</string>
+    <string name="opt_hearts_combat">Hearts only in combat</string>
+    <string name="opt_hearts_combat_hint">The hearts fade out while the sword is put away and fade in when it is drawn, when Link takes damage or when he heals; the magic bar shows on its own while magic is used</string>
+    <string name="opt_import">Import saves</string>
+    <string name="opt_import_hint">Restore them from their files; an imported game save restarts the game</string>
+    <string name="opt_interp">Frame rate</string>
+    <string name="opt_interp_hint">Frame interpolation: in-between frames from the game\'s 30 fps. Needs a fast CPU; where a frame doesn\'t fit in time it is left out and the game keeps its speed. 60 fps (generated): every other frame is made on the GPU from the last one, light on the CPU</string>
+    <string name="opt_invert_camera_y">Invert camera up/down</string>
+    <string name="opt_invert_camera_y_hint">Flips up and down on the right stick (and swipe). In first person and aiming the game itself already looks down when you push up: for up = look down everywhere, choose Normal camera only. Conducting the Wind Waker is never flipped</string>
+    <string name="opt_item_ring">Item ring</string>
+    <string name="opt_item_ring_hint">Hold X, Y or R (touch or controller) to pick the item for it; a tap uses the item as before</string>
+    <string name="opt_item_ring_pace">While the ring is open</string>
+    <string name="opt_ring_baton_button">Wind Waker button too</string>
+    <string name="opt_ring_baton_button_hint">Its own button stays while the ring is on (Flexible style with the context buttons)</string>
+    <string name="opt_ring_boat_buttons">Cannon and salvage arm buttons too</string>
+    <string name="opt_ring_boat_buttons_hint">In the boat their own buttons stay while the ring is on</string>
+    <string name="opt_language">Game language</string>
+    <string name="opt_language_hint">The languages of your copy of the game; applies after a restart</string>
+    <string name="opt_menu_language">Menu language</string>
+    <string name="opt_menu_language_hint">The language of the app\'s menus, hints and dialogs; applies after a restart</string>
+    <string name="opt_last_slot">Last session</string>
+    <string name="opt_layout">Screen layout</string>
+    <string name="opt_leave_state">Save state when leaving the app</string>
+    <string name="opt_leave_state_hint">Keeps where you were if Android closes the game while it\'s in the background</string>
+    <string name="opt_menu_overlay">Menu button in the game</string>
+    <string name="opt_menu_overlay_hint">Off: these options are a page of the + menu, behind the arrow left of the items. On: the ≡ button opens them over the game, as before</string>
+    <string name="opt_minigame_touch">Minigames by touch</string>
+    <string name="opt_minigame_touch_hint">Touch the game\'s picture: Sploosh Kaboom\'s squares, the picture puzzles\' pieces, mail slots, shop items, answers; aim the cannon, bid, turn figures and conduct by dragging. Off: the stick and buttons only, as in the original</string>
+    <string name="opt_conduct_pads">Note pads for conducting</string>
+    <string name="opt_conduct_pads_hint">Conducting shows two pads: the five note signs (the baton\'s directions, a d-pad) and the three times. Off: a finger on each half of the picture is a stick</string>
+    <string name="opt_mod_camera_speed">Direct camera speed</string>
+    <string name="opt_mod_climb">Climb any wall</string>
+    <string name="opt_mod_climb_fast">Faster climbing</string>
+    <string name="opt_mod_climb_fast_hint">Ladders, vines and moving along a ledge while hanging</string>
+    <string name="opt_mod_climb_hint">With a stamina wheel; B or A lets go</string>
+    <string name="opt_mod_leaf_lift">Deku Leaf: wave to rise</string>
+    <string name="opt_mod_leaf_lift_hint">While gliding, each wave of the leaf (its button again) lifts Link a little</string>
+    <string name="opt_mod_leaf_lift_height">Height of one wave</string>
+    <string name="opt_mod_leaf_lift_height_hint">How far each wave lifts Link; 100% is about his own height</string>
+    <string name="opt_mod_direct_camera">Direct right-stick camera</string>
+    <string name="opt_mod_direct_camera_hint">No easing: the camera follows the stick at once</string>
+    <string name="opt_mod_fast_scenes">Fast scene changes</string>
+    <string name="opt_mod_ff_cutscenes">Fast forward cutscenes</string>
+    <string name="opt_mod_ff_dialogues">Fast forward dialogues</string>
+    <string name="opt_skip_title">Skip the title screen</string>
+    <string name="opt_skip_title_hint">After the logos the game goes straight to the file select. B there still leads to the title screen. Takes effect at the next start</string>
+    <string name="opt_mod_instant_text">Instant text</string>
+    <string name="opt_mod_instant_text_hint">Message boxes show their whole text at once instead of letter by letter; B also skips, and boxes close without waiting for the arrow</string>
+    <string name="opt_mod_text_pauses">No pauses in texts</string>
+    <string name="opt_mod_text_pauses_hint">Also leaves out the short pauses written into some texts</string>
+    <string name="opt_hit_stops">Hit freezes</string>
+    <string name="opt_hit_stops_hint">The short stop of the world when a hit lands, by kind; switched off, the game goes straight on</string>
+    <string name="opt_hit_stop_hit">Hits</string>
+    <string name="opt_hit_stop_hit_hint">A hit on an enemy (1–2 frames)</string>
+    <string name="opt_hit_stop_strong">Strong hits</string>
+    <string name="opt_hit_stop_strong_hint">An enemy knocked down, a Darknut losing its armour, a Stalfos its head (4–6 frames)</string>
+    <string name="opt_hit_stop_defeat">Defeats</string>
+    <string name="opt_hit_stop_defeat_hint">The hit that defeats an enemy (6 frames)</string>
+    <string name="opt_hit_stop_boss">Bosses</string>
+    <string name="opt_hit_stop_boss_hint">Hits on a boss and its own stops (up to 8 frames)</string>
+    <string name="opt_hit_stop_sign">Signposts</string>
+    <string name="opt_hit_stop_sign_hint">Cutting a signpost (1 frame)</string>
+    <string name="opt_mod_picto_pages">Album pages</string>
+    <string name="opt_mod_picto_pages_hint">The Picto Box album gets any number of pages of 12 pictos: when it is full, a new picto starts a new page. In the album the bar at the top (or ZL / L) turns the pages. Your save keeps the page in play, the others are stored next to it</string>
+    <string name="picto_page">Page %1$d / %2$d</string>
+    <string name="opt_picto_subject">Picto subjects</string>
+    <string name="opt_picto_subject_hint">In the Picto Box album: who a picto caught, by the gallery figurine\'s name. A gold medal picto (★) is good enough for a figurine; else it says what is missing</string>
+    <string name="picto_mono">black and white</string>
+    <string name="picto_turned_away">turned away</string>
+    <string name="picto_hidden">partly hidden</string>
+    <string name="opt_postbox">Mail pictos at postboxes</string>
+    <string name="opt_postbox_hint">Show a postbox the Picto Box and choose a picto: it goes to Carlov, who makes the figurine as at the Nintendo Gallery. It is put in the gallery the next day, no visit needed</string>
+    <string name="opt_postbox_same_day">Same day delivery</string>
+    <string name="opt_postbox_same_day_hint">The mailed figurine is in the Nintendo Gallery at once</string>
+    <string name="postbox_mailed">Mailed to Carlov: %1$s. The figurine will be in the Nintendo Gallery tomorrow.</string>
+    <string name="postbox_delivered">The figurine of %1$s is now in the Nintendo Gallery.</string>
+    <string name="postbox_no_carlov">Meet Carlov at the Nintendo Gallery first.</string>
+    <string name="postbox_mono">Carlov needs a picto in colour.</string>
+    <string name="postbox_no_subject">Nothing in this picto can become a figurine.</string>
+    <string name="postbox_made">The figurine of %1$s is already in the gallery.</string>
+    <string name="postbox_queued">The figurine of %1$s is already on order.</string>
+    <string name="postbox_face">%1$s: the face doesn\'t show well enough.</string>
+    <string name="postbox_body">%1$s: not all of them is in the picto.</string>
+    <string name="postbox_full">Carlov has 12 figurines on order already.</string>
+    <string name="postbox_ask">Send a picto to Carlov at the Nintendo Gallery? He makes a figurine of it.</string>
+    <string name="postbox_ask_yes">Yes, choose a picto</string>
+    <string name="postbox_ask_no">No</string>
+    <string name="opt_link_clothes">Link\'s clothes</string>
+    <string name="opt_link_clothes_hint">Hero\'s clothes or his casual clothes (the lobster shirt) at any time; a change shows as a puff of smoke. As in the story: the game decides</string>
+    <string name="opt_gamepad_sounds">GamePad sounds</string>
+    <string name="opt_gamepad_sounds_hint">Sounds the Wii U plays on the GamePad speaker alone: its menus, switching items, saving; also the options menu\'s sounds</string>
+    <string name="opt_l_drc_pages">L turns the GamePad page</string>
+    <string name="opt_l_drc_pages_hint">In play L switches the GamePad screen between Items and Map, as on the Wii U (for a GamePad picture on a second screen); off: not in play</string>
+    <string name="opt_pad_zl_every">ZL locks every enemy</string>
+    <string name="opt_pad_zl_every_hint">While ZL is held, each enemy that comes in reach is locked on by itself, and a nearer enemy takes over the lock (the touch ZL has this as ZL when the target is defeated: Every enemy)</string>
+    <string name="clothes_story">As in the story</string>
+    <string name="clothes_hero">Hero\'s clothes</string>
+    <string name="clothes_casual">Casual clothes</string>
+    <string name="opt_mod_song_replay">Replay conducted songs</string>
+    <string name="opt_mod_song_replay_hint">As on the GameCube: after a song you conduct, Link plays it once more before it takes effect (the Wii U version goes straight to the effect)</string>
+    <string name="opt_mod_ff_hint">Faster (up to 4×, as fast as this device draws) while ZR (R2) is held; text boxes still wait for your button</string>
+    <string name="opt_mod_first_person">First person on the mouse wheel</string>
+    <string name="opt_mod_jump">Jump anywhere</string>
+    <string name="opt_mod_jump_double">Double jump</string>
+    <string name="opt_mod_jump_double_hint">The jump button once more in the air</string>
+    <string name="opt_mod_jump_hint">Its button jumps from standing or running, as off a ledge</string>
+    <string name="opt_mod_jump_noauto">No automatic ledge jumps</string>
+    <string name="opt_mod_jump_noauto_hint">Running off an edge, Link drops instead of leaping: you jump with the jump button</string>
+    <string name="opt_mod_quick_doors">Quick doors</string>
+    <string name="opt_mod_walk_doors">Walk-through doors</string>
+    <string name="opt_mod_walk_doors_hint">Dungeon and house doors open for you to walk through yourself and shut behind you: no door scene</string>
+    <string name="opt_mod_walk_doors_open">Doors open</string>
+    <string name="opt_mod_walk_doors_open_hint">When Link comes near, or with A on the game\'s Open prompt (then walk through yourself)</string>
+    <string name="opt_mod_walk_doors_near">When you come near</string>
+    <string name="opt_mod_walk_doors_a">With A</string>
+    <string name="opt_mod_run">Faster running</string>
+    <string name="opt_mod_run_always">Always</string>
+    <string name="opt_mod_run_hint">Link covers more ground while running; jumps and rolls stay as they are</string>
+    <string name="opt_mod_run_l3">L3</string>
+    <string name="opt_mod_run_l3_hold">Hold</string>
+    <string name="opt_mod_run_l3_switch">Press: on / off</string>
+    <string name="opt_mod_run_off">Off</string>
+    <string name="opt_mod_run_when">Applies</string>
+    <string name="opt_mod_run_with_l3">With L3</string>
+    <string name="opt_mod_sidle">Faster sidling</string>
+    <string name="opt_mod_sidle_hint">While Link moves with his back to a wall</string>
+    <string name="opt_mod_speed_hint">4× speed</string>
+    <string name="opt_mod_swim">Faster swimming</string>
+    <string name="opt_mod_swim_hint">The same while Link swims</string>
+    <string name="opt_mods">Mods</string>
+    <string name="opt_motion">Motion controls</string>
+    <string name="opt_motion_hint">Aim by tilting the device, or a controller with motion sensors</string>
+    <string name="opt_motion_hint_missing">Aim by tilting this device: %1$s\'s motion sensors don\'t reach apps on it (why: Controller &gt; Controller details)</string>
+    <string name="opt_off">OFF</string>
+    <string name="opt_on">ON</string>
+    <string name="opt_page_touch">Touch</string>
+    <string name="opt_page_touch_hint">Size, sticks, item buttons, icons, menu button</string>
+    <string name="opt_page_ring_hint">Pick items on a ring; item button names</string>
+    <string name="opt_page_camera">Camera</string>
+    <string name="opt_page_camera_hint">Up/down, direct camera, walking direction, swipe camera</string>
+    <string name="opt_page_minigames">Minigames &amp; hints</string>
+    <string name="opt_page_minigames_hint">Minigames and conducting by touch, touch hints</string>
+    <string name="opt_page_hud">Screen (HUD)</string>
+    <string name="opt_page_hud_hint">Hearts, rupees, mini map, Picto Box view</string>
+    <string name="opt_page_controller">Controller</string>
+    <string name="opt_page_controller_hint">Set up, buttons, controller details</string>
+    <string name="cd_title">Controller details</string>
+    <string name="cd_hint">Name, IDs, battery, rumble, motion sensors, lights, buttons, axes</string>
+    <string name="cd_sec_general">Controller</string>
+    <string name="cd_sec_app">In this app</string>
+    <string name="cd_sec_battery">Battery</string>
+    <string name="cd_sec_rumble">Rumble</string>
+    <string name="cd_sec_motion">Motion sensors</string>
+    <string name="cd_sec_lights">Lights</string>
+    <string name="cd_sec_buttons">Buttons</string>
+    <string name="cd_sec_axes">Sticks and triggers (axes)</string>
+    <string name="cd_name">Name</string>
+    <string name="cd_vendor">Vendor ID</string>
+    <string name="cd_product">Product ID</string>
+    <string name="cd_device_id">Device ID</string>
+    <string name="cd_player">Player number</string>
+    <string name="cd_descriptor">Descriptor</string>
+    <string name="cd_connection">Connection</string>
+    <string name="cd_external">External</string>
+    <string name="cd_builtin">Built in</string>
+    <string name="cd_enabled">Enabled</string>
+    <string name="cd_mic">Microphone</string>
+    <string name="cd_keyboard">Keyboard</string>
+    <string name="cd_kb_alpha">Letters</string>
+    <string name="cd_kb_buttons">Buttons only</string>
+    <string name="cd_sources">Input sources</string>
+    <string name="cd_face">Face buttons</string>
+    <string name="cd_face_sony">PlayStation symbols</string>
+    <string name="cd_face_nintendo">Nintendo letters (read by position)</string>
+    <string name="cd_face_xbox">Xbox letters</string>
+    <string name="cd_in_use">In use now</string>
+    <string name="cd_set_up">Set up</string>
+    <string name="cd_motion_from">Gyro aiming from</string>
+    <string name="cd_rumble_on">Rumble on</string>
+    <string name="cd_this_controller">This controller</string>
+    <string name="cd_this_device">This device</string>
+    <string name="opt_src_auto">Automatic</string>
+    <string name="opt_src_device">This device</string>
+    <string name="opt_src_controller">Controller</string>
+    <string name="opt_src_both">Both</string>
+    <string name="opt_motion_from_hint">Automatic: the controller while you play with it (if it has motion sensors), this device while you play by touch</string>
+    <string name="opt_rumble_on_hint">Automatic: the controller while you play with it (if it rumbles), this device while you play by touch</string>
+    <string name="cd_both">This controller and this device</string>
+    <string name="cd_battery">Battery</string>
+    <string name="cd_charge">Charge</string>
+    <string name="cd_status">Status</string>
+    <string name="cd_bat_charging">Charging</string>
+    <string name="cd_bat_discharging">Discharging</string>
+    <string name="cd_bat_not_charging">Not charging</string>
+    <string name="cd_bat_full">Full</string>
+    <string name="cd_motors">Motors</string>
+    <string name="cd_motor">Motor %1$d</string>
+    <string name="cd_amplitude">Strength control</string>
+    <string name="cd_on_off_only">On / off only</string>
+    <string name="cd_resonance">Resonance %1$s Hz</string>
+    <string name="cd_effects">Effects: %1$s</string>
+    <string name="cd_sensors">Sensors</string>
+    <string name="cd_gyro">Gyroscope</string>
+    <string name="cd_accel">Accelerometer</string>
+    <string name="cd_range">Range ±%1$s, resolution %2$s</string>
+    <string name="cd_rate">up to %1$s Hz</string>
+    <string name="cd_lights">Lights</string>
+    <string name="cd_light">Light</string>
+    <string name="cd_light_mic">Microphone light</string>
+    <string name="cd_light_input">Input light</string>
+    <string name="cd_light_player">Player light</string>
+    <string name="cd_light_keyboard">Keyboard backlight</string>
+    <string name="cd_light_colour">colour</string>
+    <string name="cd_light_brightness">brightness</string>
+    <string name="cd_button_count">%1$d buttons</string>
+    <string name="cd_axes">Axes</string>
+    <string name="cd_axis_left">left stick</string>
+    <string name="cd_axis_right">right stick</string>
+    <string name="cd_axis_dpad">d-pad</string>
+    <string name="cd_axis_lt">left trigger</string>
+    <string name="cd_axis_rt">right trigger</string>
+    <string name="cd_resolution">resolution %1$s</string>
+    <string name="cd_yes">Yes</string>
+    <string name="cd_no">No</string>
+    <string name="cd_none">None</string>
+    <string name="cd_none_reported">None reported</string>
+    <string name="cd_why_motion">Why none: Android hands a controller\'s motion sensors to apps only when the device\'s Linux kernel drives the controller with its own driver, for this one %1$s. This device\'s kernel (%2$s) has none for it, so the controller runs as a plain HID gamepad: buttons and sticks work, but Android makes no motion sensors of it (no \"Motion Sensors\" input device). An app can\'t get past that: over Bluetooth the system keeps the controller\'s raw data to itself. A system update or a kernel with the driver (on a custom ROM: ask its maker) brings them; until then motion controls use this device\'s sensors.</string>
+    <string name="cd_why_rumble">Why none: Android hands a controller\'s rumble motors to apps only when the device\'s Linux kernel drives the controller with its own driver, for this one %1$s. This device\'s kernel (%2$s) has none for it, so the controller runs as a plain HID gamepad: buttons and sticks work, but Android gets no rumble (force feedback) for it. An app can\'t get past that: over Bluetooth the system keeps the controller to itself. A system update or a kernel with the driver (on a custom ROM: ask its maker) brings it; until then this device rumbles.</string>
+    <string name="cd_why_motion_android">Why none: Android hands a controller\'s motion sensors to apps from Android 12 on; this device has Android %1$s. Motion controls use this device\'s sensors.</string>
+    <string name="cd_unknown">Unknown</string>
+    <string name="opt_page_res">Resolution &amp; upscaling</string>
+    <string name="opt_page_res_hint">Dynamic resolution, upscaling, display resolution</string>
+    <string name="opt_page_quality">Picture quality</string>
+    <string name="opt_page_quality_hint">Ambient occlusion, texture filtering</string>
+    <string name="opt_page_screen">Screens</string>
+    <string name="opt_page_screen_hint">Widescreen, field of view, aspect ratio, TV and GamePad screens</string>
+    <string name="opt_page_advanced">Advanced</string>
+    <string name="opt_page_advanced_hint">GPU driver, VSync, recording thread, shader cache</string>
+    <string name="opt_page_songs">Songs</string>
+    <string name="opt_page_songs_hint">Replay, sing into the microphone, play buttons</string>
+    <string name="opt_progress">Game progress</string>
+    <string name="opt_progress_hint">What this file has collected and what is still missing, as a checklist</string>
+    <string name="progress_on_screen">Percent on screen</string>
+    <string name="progress_on_screen_hint">In play, at the top of the game picture. A tap on it opens this list</string>
+    <string name="progress_show">Show</string>
+    <string name="progress_no_game">Load a save file first: the list shows the file in play.</string>
+    <string name="progress_about">Each of the %1$d parts counts the same. Not counted: the Tingle Statues, the Hurricane Spin, the delivery bag\'s trades and the last fight (the game saves nothing after it).</string>
+    <string name="progress_part_done">All collected.</string>
+    <string name="progress_part_dungeons">Dungeons</string>
+    <string name="progress_part_hearts">Hearts</string>
+    <string name="progress_part_items">Items</string>
+    <string name="progress_part_equipment">Equipment</string>
+    <string name="progress_part_upgrades">Upgrades</string>
+    <string name="progress_part_songs">Songs</string>
+    <string name="progress_part_quest">Pearls and Triforce</string>
+    <string name="progress_part_charts">Treasure charts</string>
+    <string name="progress_part_sea">Sea chart</string>
+    <string name="progress_part_figurines">Nintendo Gallery</string>
+    <string name="progress_fire_ice">Fire and Ice Arrows</string>
+    <string name="progress_light">Light Arrows</string>
+    <string name="progress_master_half">Master Sword (half power)</string>
+    <string name="progress_master_full">Master Sword (full power)</string>
+    <string name="progress_pirate">Pirate\'s Charm</string>
+    <string name="progress_salvaged">Treasures salvaged</string>
+    <string name="progress_magic">Magic ×2</string>
+    <string name="progress_deluxe">Deluxe Picto Box</string>
+    <string name="progress_square">Square %1$d</string>
+    <string name="progress_figurine">Figurine %1$d</string>
+    <string name="pmap_title">Map</string>
+    <string name="pmap_hint">Where each thing was found on the sea chart, and if you like what is still missing</string>
+    <string name="pmap_show">Marks</string>
+    <string name="pmap_kind">Things</string>
+    <string name="pmap_about">A tap on a square lists its things. A mark sits where a thing is; the number on a square counts its things, also those inside caves, ships and dungeons. In the unchanged game each thing has one place of its own, so what the file has shows as found there.</string>
+    <string name="pmap_boss">Boss · %1$s</string>
+    <string name="pmap_inside">inside</string>
+    <string name="pmap_src_chest">Chest</string>
+    <string name="pmap_src_sub">Submarine</string>
+    <string name="pmap_src_sunken">Sunken treasure</string>
+    <string name="pmap_src_octo">Big Octo</string>
+    <string name="pmap_src_gunboat">Gunboat</string>
+    <string name="pmap_src_ground">On the ground</string>
+    <string name="pmap_src_reward">Reward</string>
+    <string name="pmap_src_auction">Auction</string>
+    <string name="pmap_src_minigame">Minigame</string>
+    <string name="pmap_src_letter">Letter</string>
+    <string name="pmap_src_shop">Shop</string>
+    <string name="pmap_src_boss">Boss</string>
+    <string name="pmap_src_fishman">Fishman</string>
+    <string name="pmap_src_fairy">Great Fairy</string>
+    <string name="pmap_src_unknown">Place not known</string>
+    <string name="pmap_dungeon_map">Dungeon map</string>
+    <string name="pmap_sea">Sea chart</string>
+    <string name="pmap_floor">Floor</string>
+    <string name="pmap_elsewhere">No fixed place</string>
+    <string name="pmap_elsewhere_hint">Things that move (the Ghost Ship) or whose place isn\'t known. Found in play, the island Link was at is kept.</string>
+    <string name="pmap_found_on">found %1$s</string>
+    <string name="pmap_maybe">found, not sure which of these</string>
+    <string name="pmap_none">Nothing here for this choice.</string>
+    <string name="pmap_game_map">On the game\'s map</string>
+    <string name="pmap_game_map_hint">Marks on the game\'s own sea chart (the GamePad screen of +), also in a square\'s close-up</string>
+    <string name="pmap_mini_map_hint">The same marks on the mini map in play (also in Controls > Screen (HUD))</string>
+    <!-- achievements (Achievements.java) -->
+    <string name="opt_achievements">Achievements</string>
+    <string name="opt_achievements_hint">Goals to reach in the game, earned once for good</string>
+    <string name="ach_total">%1$d of %2$d earned · %3$d of %4$d points</string>
+    <string name="ach_popups">Pop-up on screen</string>
+    <string name="ach_popups_hint">When one is earned, at the top of the game picture for a few seconds</string>
+    <string name="ach_link">Link holds it up</string>
+    <string name="ach_link_hint">In the pop-up Link turns round and lifts the achievement up, as when he finds a treasure</string>
+    <string name="ach_sound">Jingle</string>
+    <string name="ach_sound_hint">The game\'s fanfare for finding an important item, with the pop-up</string>
+    <string name="ach_sound_volume">Jingle volume</string>
+    <string name="opt_ach_settings">Achievement settings</string>
+    <string name="opt_ach_settings_hint">Pop-up, Link, save games, reset</string>
+    <string name="ach_each_file">Pop-ups in every save game</string>
+    <string name="ach_each_file_hint">On: each save game earns its own and shows them again. Off: only achievements no save game had before</string>
+    <string name="ach_with_cheats">Earn with cheats</string>
+    <string name="ach_with_cheats_hint">On: cheats and story presets no longer pause achievements</string>
+    <string name="ach_files_about">Each save game (its file number and name) keeps its own achievements, besides the list for all save games. A new file started in a slot starts that list again.</string>
+    <string name="ach_scope">Save games</string>
+    <string name="ach_scope_all">All save games</string>
+    <string name="ach_scope_file">This save game</string>
+    <string name="ach_file">%1$s · file %2$d</string>
+    <string name="ach_file_no">File %1$d</string>
+    <string name="ach_no_file">No save game is in play: load one to see its own achievements.</string>
+    <string name="ach_about">All save games: earned with any save game and kept even when it is deleted. A save game: what it has earned itself. Goals already reached count when the save game is loaded. Nothing is earned while a cheat is on, nor until the app is restarted after a one-shot cheat or a story preset.</string>
+    <plurals name="ach_paused_on">
+        <item quantity="one">Paused now, because this cheat is on: %1$s</item>
+        <item quantity="other">Paused now, because these cheats are on: %1$s</item>
+    </plurals>
+    <string name="ach_paused_used">Paused until the app is started again, used in this run: %1$s</string>
+    <string name="ach_paused_title">Achievements paused</string>
+    <string name="ach_paused_many">Paused now: %1$d cheats</string>
+    <string name="ach_paused_many_hint">Tap to see which</string>
+    <string name="ach_paused_on_list">On now:</string>
+    <string name="ach_paused_used_list">Used in this run (paused until the app is started again):</string>
+    <string name="ach_earned_on">Earned %1$s</string>
+    <string name="ach_points">%1$d points</string>
+    <string name="ach_popup">Achievement earned</string>
+    <string name="ach_popup_many">%1$d achievements earned</string>
+    <string name="ach_reset">Reset achievements</string>
+    <string name="ach_reset_hint">All of them become open again, for every save game; goals the save game in play has reached are earned again at once</string>
+    <string name="ach_reset_ask">Reset all achievements?</string>
+    <string name="ach_group_story">Story</string>
+    <string name="ach_group_items">Items and upgrades</string>
+    <string name="ach_group_songs">Songs</string>
+    <string name="ach_group_quests">Side quests</string>
+    <string name="ach_group_collect">Collections</string>
+    <string name="ach_group_gallery">Nintendo Gallery</string>
+    <string name="ach_get">Get the %1$s.</string>
+    <string name="ach_learn">Learn the %1$s.</string>
+    <string name="ach_d_chests">Open every chest in the %1$s.</string>
+    <string name="ach_t_set_sail">Off to Sea</string>
+    <string name="ach_d_set_sail">Leave %1$s on the pirate ship.</string>
+    <string name="ach_t_king_red_lions">A Boat That Talks</string>
+    <string name="ach_d_king_red_lions">Meet the King of Red Lions.</string>
+    <string name="ach_t_pearl_din">Gift of the Rito</string>
+    <string name="ach_t_pearl_farore">Gift of the Forest</string>
+    <string name="ach_t_pearl_nayru">Gift of the Sea</string>
+    <string name="ach_t_tower_rises">Rising Tower</string>
+    <string name="ach_d_tower_rises">Raise the %1$s from the sea.</string>
+    <string name="ach_t_bell">The Bell Tolls</string>
+    <string name="ach_d_bell">Ring the bell at the top of the %1$s.</string>
+    <string name="ach_t_master_sword">The Blade of Evil\'s Bane</string>
+    <string name="ach_t_tetra">Pirate Princess</string>
+    <string name="ach_d_tetra">Find out who Tetra really is.</string>
+    <string name="ach_t_sword_half">Half Awake</string>
+    <string name="ach_d_sword_half">Restore half of the Master Sword\'s power.</string>
+    <string name="ach_t_sword_full">Fully Awake</string>
+    <string name="ach_d_sword_full">Restore the Master Sword\'s full power.</string>
+    <string name="ach_t_triforce">Courage Made Whole</string>
+    <string name="ach_d_triforce">Find all eight Triforce Shards.</string>
+    <string name="ach_t_the_end">A New Land</string>
+    <string name="ach_d_the_end">Beat the game and save the cleared file.</string>
+    <string name="ach_t_hero_mode">No Hearts to Spare</string>
+    <string name="ach_d_hero_mode">Play a file in Hero Mode.</string>
+    <string name="ach_t_the_end_hero">Hero of Legend</string>
+    <string name="ach_d_the_end_hero">Beat the game in Hero Mode and save the cleared file.</string>
+    <string name="ach_t_bait_bag">Ready to Bait</string>
+    <string name="ach_t_wind_waker">Maestro</string>
+    <string name="ach_t_bottle">Bottled Up</string>
+    <string name="ach_t_grappling_hook">Swing Time</string>
+    <string name="ach_t_deku_leaf">Gone with the Wind</string>
+    <string name="ach_t_boomerang">Comes Back Around</string>
+    <string name="ach_t_bombs">Explosive Start</string>
+    <string name="ach_t_tingle_bottle">Message in a Bottle</string>
+    <string name="ach_t_bow">Bowstring</string>
+    <string name="ach_t_skull_hammer">Hammer Time</string>
+    <string name="ach_t_fire_ice">Hot and Cold</string>
+    <string name="ach_t_iron_boots">Heavy Footed</string>
+    <string name="ach_t_power_bracelets">Strong Arms</string>
+    <string name="ach_t_mirror_shield">Reflections</string>
+    <string name="ach_t_hookshot">Reach Out</string>
+    <string name="ach_t_light_arrows">Arrow of Light</string>
+    <string name="ach_t_magic_armor">Impenetrable</string>
+    <string name="ach_t_heros_charm">Face of a Hero</string>
+    <string name="ach_t_deluxe_picto">Full Colour</string>
+    <string name="ach_t_swift_sail">Full Speed Ahead</string>
+    <string name="ach_t_bottles">Bottle Collector</string>
+    <string name="ach_d_bottles">Have all four bottles.</string>
+    <string name="ach_t_magic">Twice the Magic</string>
+    <string name="ach_d_magic">Double your magic meter.</string>
+    <string name="ach_t_hearts">Big Hearted</string>
+    <string name="ach_d_hearts">Have 20 hearts.</string>
+    <string name="ach_t_wallet_1000">Pocket Money</string>
+    <string name="ach_t_wallet_5000">Rolling in Rupees</string>
+    <string name="ach_t_bombs_60">More Bombs</string>
+    <string name="ach_t_bombs_99">Bombs Away</string>
+    <string name="ach_t_arrows_60">More Arrows</string>
+    <string name="ach_t_arrows_99">Arrows Galore</string>
+    <string name="ach_t_song_requiem">Change of Wind</string>
+    <string name="ach_t_song_ballad">Ride the Gale</string>
+    <string name="ach_t_song_command">In Command</string>
+    <string name="ach_t_song_earth">Song of the Earth</string>
+    <string name="ach_t_song_wind">Song of the Wind</string>
+    <string name="ach_t_song_passing">Day and Night</string>
+    <string name="ach_t_grandma_chest">Grandma\'s Secret</string>
+    <string name="ach_d_grandma_chest">Open the chest hidden in Grandma\'s house.</string>
+    <string name="ach_t_grandma_soup">Feeling Better</string>
+    <string name="ach_d_grandma_soup">Cheer Grandma up with a fairy and get her soup.</string>
+    <string name="ach_t_black_pig">Truffle Hunter</string>
+    <string name="ach_d_black_pig">Let the black pig dig up its treasure on %1$s.</string>
+    <string name="ach_t_orca_500">Sword Training</string>
+    <string name="ach_d_orca_500">Land 500 hits in Orca\'s training.</string>
+    <string name="ach_t_orca_1000">A Thousand Hits</string>
+    <string name="ach_d_orca_1000">Land 1,000 hits in Orca\'s training.</string>
+    <string name="ach_t_hurricane_spin">Spin to Win</string>
+    <string name="ach_d_hurricane_spin">Learn Orca\'s last sword technique.</string>
+    <string name="ach_t_killer_bees">Hide and Seek</string>
+    <string name="ach_d_killer_bees">Find all the Killer Bees on %1$s.</string>
+    <string name="ach_t_joy_pendant">Birthday Gift</string>
+    <string name="ach_d_joy_pendant">Bring Mrs. Marie a birthday present.</string>
+    <string name="ach_t_lenzo">Picto Assistant</string>
+    <string name="ach_d_lenzo">Take all three pictos Lenzo asks for.</string>
+    <string name="ach_t_anton_linda">Matchmaker</string>
+    <string name="ach_d_anton_linda">Bring Anton and Linda together.</string>
+    <string name="ach_t_maggie_moe">Love Letters</string>
+    <string name="ach_d_maggie_moe">Carry the letters between Maggie and Moe and take Maggie\'s thanks.</string>
+    <string name="ach_t_lighthouse">Light the Way</string>
+    <string name="ach_d_lighthouse">Get the lighthouse of %1$s working again and take the reward.</string>
+    <string name="ach_t_potions">Potion Master</string>
+    <string name="ach_d_potions">Help Doc Bandam brew the green and the blue potion.</string>
+    <string name="ach_t_letter_sorting">Sorted</string>
+    <string name="ach_d_letter_sorting">Sort 25 letters for Baito on %1$s.</string>
+    <string name="ach_t_golden_feathers">Birds of a Feather</string>
+    <string name="ach_d_golden_feathers">Help the Rito guard win his sweetheart and get his letter.</string>
+    <string name="ach_t_aryll_letter">Letter from Home</string>
+    <string name="ach_d_aryll_letter">Read Aryll\'s letter.</string>
+    <string name="ach_t_flight_record">Up and Away</string>
+    <string name="ach_d_flight_record">Beat the record at the %1$s.</string>
+    <string name="ach_t_squid_hunt">Battleship Champion</string>
+    <string name="ach_d_squid_hunt">Win all three prizes of the squid game on %1$s.</string>
+    <string name="ach_t_beedle_silver">Silver Member</string>
+    <string name="ach_d_beedle_silver">Earn the silver membership of Beedle\'s Shop Ship.</string>
+    <string name="ach_t_beedle_gold">Gold Member</string>
+    <string name="ach_d_beedle_gold">Earn the gold membership of Beedle\'s Shop Ship.</string>
+    <string name="ach_t_trading">Master Trader</string>
+    <string name="ach_d_trading">Finish the traveling merchants\' trades and get the last reward.</string>
+    <string name="ach_t_puzzle_1">Sliding Start</string>
+    <string name="ach_d_puzzle_1">Solve a slide puzzle in the cabana (%1$s).</string>
+    <string name="ach_t_puzzle_8">Sliding Adept</string>
+    <string name="ach_d_puzzle_8">Solve 8 slide puzzles in the cabana (%1$s).</string>
+    <string name="ach_t_puzzle_16">Sliding Master</string>
+    <string name="ach_d_puzzle_16">Solve all 16 slide puzzles in the cabana (%1$s).</string>
+    <string name="ach_t_fire_mountain_fast">Cold Feet, Hot Hands</string>
+    <string name="ach_d_fire_mountain_fast">Open the chest inside %1$s within 1:15 of freezing it.</string>
+    <string name="ach_t_ice_ring_fast">Quick Thaw</string>
+    <string name="ach_d_ice_ring_fast">Open the chest inside %1$s within 1:15 of melting it.</string>
+    <string name="ach_t_trees_fast">Green Thumb</string>
+    <string name="ach_d_trees_fast">Water all 8 withered trees within 20 minutes of the first.</string>
+    <string name="ach_t_platforms">Platform Raider</string>
+    <string name="ach_d_platforms">Open every chest on the platforms at sea.</string>
+    <string name="ach_t_unarmed_robbery">Unarmed Robbery</string>
+    <string name="ach_d_unarmed_robbery">Open all four chests of the %1$s before you have your sword back.</string>
+    <string name="ach_t_labyrinth_30">Through Fire and Water</string>
+    <string name="ach_d_labyrinth_30">Reach the treasure 30 floors down in the cave of trials on %1$s.</string>
+    <string name="ach_t_special_charts">Cartophile</string>
+    <string name="ach_d_special_charts">Collect all 12 special charts (Tingle, Ghost Ship, Octo, Great Fairy, Hearts, Secret Cave, Light Ring, Platform, Beedle, Submarine and the IN-credible Chart).</string>
+    <string name="ach_t_tingle_statues">Idol Collector</string>
+    <string name="ach_d_tingle_statues">Find the Tingle Statue in each of the five dungeons.</string>
+    <string name="ach_t_chests_drc">Hot Loot</string>
+    <string name="ach_t_chests_fw">Forest Finds</string>
+    <string name="ach_t_chests_totg">Divine Treasures</string>
+    <string name="ach_t_chests_et">Buried Treasures</string>
+    <string name="ach_t_chests_wt">Gone with the Treasure</string>
+    <string name="ach_t_submarines">Sub Hunter</string>
+    <string name="ach_d_submarines">Open the chests of all 7 submarines.</string>
+    <string name="ach_t_big_octos">Octo Slayer</string>
+    <string name="ach_d_big_octos">Defeat all 6 Big Octos.</string>
+    <string name="ach_t_charts_20">Chart Reader</string>
+    <string name="ach_d_charts_20">Collect 20 charts.</string>
+    <string name="ach_t_charts_all">Every Chart</string>
+    <string name="ach_d_charts_all">Collect all 49 charts.</string>
+    <string name="ach_t_salvage_all">Sunken Riches</string>
+    <string name="ach_d_salvage_all">Salvage the treasure of all 49 charts.</string>
+    <string name="ach_t_sea_half">Half the Sea</string>
+    <string name="ach_d_sea_half">Fill in 25 squares of the sea chart.</string>
+    <string name="ach_t_sea_all">Charted Waters</string>
+    <string name="ach_d_sea_all">Fill in all 49 squares of the sea chart.</string>
+    <string name="ach_t_progress_100">One Hundred Percent</string>
+    <string name="ach_d_progress_100">Reach 100 % in Game progress.</string>
+    <string name="ach_t_gallery_open">Art Lover</string>
+    <string name="ach_d_gallery_open">Open the way into the Nintendo Gallery.</string>
+    <string name="ach_t_figurine_first">First Figurine</string>
+    <string name="ach_d_figurine_first">Get a figurine made in the Nintendo Gallery.</string>
+    <string name="ach_t_room_outset">Back Home</string>
+    <string name="ach_d_room">Complete the gallery room of %1$s.</string>
+    <string name="ach_t_room_windfall">Busy Town</string>
+    <string name="ach_t_room_sea">Sea Folk</string>
+    <string name="ach_d_room_sea">Complete the Great Sea room of the gallery.</string>
+    <string name="ach_t_room_dragon">Feathered Friends</string>
+    <string name="ach_t_room_forest">Little Leaves</string>
+    <string name="ach_t_room_enemies">Know Your Enemy</string>
+    <string name="ach_d_room_enemies">Complete the enemies room of the gallery.</string>
+    <string name="ach_t_room_fortress">Fortress Figures</string>
+    <string name="ach_t_figurines_all">Gallery Complete</string>
+    <string name="ach_d_figurines_all">Get all 134 figurines.</string>
+    <!-- end of achievements -->
+    <string name="opt_onscreen">On-screen controls</string>
+    <string name="opt_onscreen_hint">Off: no buttons or sticks on the screen, only the menu button (for playing with a controller only)</string>
+    <string name="opt_onscreen_mode_hint">Auto hides on-screen buttons and sticks whenever a controller or handheld gamepad is connected; Always on keeps them visible; Off leaves only the menu button</string>
+    <string name="opt_onscreen_auto">Auto (hide with controller)</string>
+    <string name="opt_onscreen_always">Always on</string>
+    <string name="opt_onscreen_size">On-screen controls size</string>
+    <string name="opt_packs">Mod packs</string>
+    <string name="opt_packs_hint">Cemu graphic packs and game file mods, imported from .zip, .rar and .7z files</string>
+    <string name="opt_pad_hint">Controller: hold Select or press Home to open and close · L / R switch tabs · D-pad moves and changes values · right button selects · bottom button goes back</string>
+    <string name="opt_fps_display">FPS counter</string>
+    <string name="opt_fps_display_hint">Show live frame rate on screen (compact FPS or full performance overlay)</string>
+    <string name="fps_mode_off">Off</string>
+    <string name="fps_mode_fps">FPS only</string>
+    <string name="fps_mode_full">Full overlay</string>
+    <string name="opt_perf">Performance overlay</string>
+    <string name="opt_perf_hint">Metrics, position and layout</string>
+    <string name="opt_perf_move">Move the overlay</string>
+    <string name="opt_perf_move_hint">Closes the menu: drag the overlay with a finger, tap elsewhere when done</string>
+    <string name="opt_perf_reset">Reset its position</string>
+    <string name="opt_picto_big">Large Picto Box view</string>
+    <string name="opt_picto_big_hint">With context buttons: the Picto Box\'s viewfinder fills the screen, pinch to zoom (also the telescope). Off: the game\'s original Picto Box and telescope screens</string>
+    <string name="opt_preset">Preset</string>
+    <string name="opt_preset_hint">Sets rendering resolution, dynamic resolution and frame rate together (with frame generation on: 30 fps doubled, higher resolutions). Changing one of them by hand makes it Custom</string>
+    <string name="opt_quit">Quit</string>
+    <string name="opt_record_thread">Command recording thread</string>
+    <string name="opt_record_thread_hint">A second CPU thread prepares the GPU work: faster on most devices, slower on some (e.g. Snapdragon 855)</string>
+    <string name="opt_vsync">VSync</string>
+    <string name="opt_vsync_hint">Each frame waits for the screen\'s refresh. Turn it on if the picture stutters badly or turns into a slideshow on your device; it may add a little input lag. Off: only with frame generation</string>
+    <string name="st_touch_title">New touch controls</string>
+    <string name="st_touch_text">Try the new touch controls?\n\nThe sticks appear where your thumbs land (on the right the camera turns by swiping), buttons show up only when they do something and say what, items are aimed and shot by tapping, and holding an item button opens a ring of all your items. Minigames are played by touching the picture.\n\nEverything can be changed later under Controls; Classic brings back the fixed on-screen GamePad.</string>
+    <string name="st_touch_yes">Use the new controls</string>
+    <string name="st_touch_no">Keep Classic</string>
+    <string name="st_jump_title">Jump anywhere</string>
+    <string name="st_jump_text">Jump whenever you like? A button of its own makes Link jump from standing or running, as off a ledge. (Mods › Jump anywhere)</string>
+    <string name="st_double_text">And a second jump in the air?</string>
+    <string name="st_sing_title">Sing the songs</string>
+    <string name="st_sing_text">Would you like to try playing the Wind Waker\'s songs by singing, humming or whistling them into the microphone? (experimental; the sound is only analysed on this device, never recorded)\n\nOtherwise you conduct with two note pads on the screen.</string>
+    <string name="st_sing_yes">Try singing</string>
+    <string name="st_sing_no">Note pads</string>
+    <string name="st_yes">Yes</string>
+    <string name="st_no">No</string>
+    <string name="opt_render_aspect">Screen aspect ratio</string>
+    <string name="opt_render_aspect_hint">Picture shape the game renders at: Auto detects your display ratio (e.g. 4:3 handhelds, 16:9, or 20:9/21:9 phones), or pick a fixed aspect manually (Hor+ / Vert+)</string>
+    <string name="opt_view_zoom">Field of view</string>
+    <string name="opt_view_zoom_original">Original</string>
+    <string name="opt_view_zoom_hint">Zoom out to see more around Link. Pinching with two fingers on the picture changes it too</string>
+    <string name="opt_view_pinch">Pinch to zoom</string>
+    <string name="opt_view_pinch_hint">Two fingers on the picture change the field of view. Off: the view goes back to Original and only Graphics &gt; Screens &gt; Field of view changes it</string>
+    <string name="opt_resolution">Rendering resolution</string>
+    <string name="opt_rumble">Rumble</string>
+    <string name="opt_rumble_hint">On the controller, or this device if the controller has no rumble or while playing by touch</string>
+    <string name="opt_rumble_hint_missing">On this device: %1$s\'s rumble doesn\'t reach apps on it (why: Controller &gt; Controller details)</string>
+    <string name="opt_rupees_change">Rupees only when they change</string>
+    <string name="opt_rupees_change_hint">The rupee count fades in when you collect or spend rupees, and out again after a few seconds</string>
+    <string name="opt_minimap">Mini map</string>
+    <string name="opt_minimap_hint">A map in a corner of the TV picture, in the GamePad map\'s style: on the Great Sea the charted islands and the King of Red Lions, in the dungeons their rooms, elsewhere a floor plan. Tap it for the next size; drag it in Screen layout. Hold it for the full map</string>
+    <string name="opt_minimap_style">Map style</string>
+    <string name="opt_minimap_inside">Map inside</string>
+    <string name="opt_minimap_pictures">Map pictures</string>
+    <string name="opt_minimap_pictures_hint">The islands, dungeon rooms and indoor floor plans: Redrawn draws them anew with smooth, sharp edges, HD enlarges the GamePad pictures with crisp edges, Original shows them as they are (softer on large screens), Terrain shows the islands and the floors as they really are from above, coloured by their ground (in dungeons the rooms you have visited)</string>
+    <string name="opt_fullmap">Full map</string>
+    <string name="opt_fullmap_hint">The whole sea chart on the screen: pinch or zoom from all squares down to an island\'s ground. Also opens by holding the mini map, or with the map button on the + menu\'s chart</string>
+    <string name="opt_fullmap_pictures">Full map pictures</string>
+    <string name="opt_fullmap_deco">Map decorations</string>
+    <string name="opt_fullmap_deco_hint">A paper frame with the squares\' letters and numbers, the wind compass and the menus\' blue background; off: the plain map</string>
+    <string name="opt_chart_pictures">+ menu chart</string>
+    <string name="opt_chart_pictures_hint">The sea chart and the dungeon map in the + menu: the game\'s own, or drawn anew in a Map pictures style (taps work as before)</string>
+    <string name="fullmap_button">Full map</string>
+    <string name="opt_minimap_sea_zoom">Sea zoom</string>
+    <string name="opt_minimap_sea_zoom_hint">How much of the Great Sea the map shows: Auto = a quarter of a chart square with Terrain (the islands at their true size), else one square</string>
+    <string name="opt_minimap_face">Link\'s face</string>
+    <string name="opt_minimap_face_hint">Link\'s face on his place on the map; off: only his red arrow, so the islands aren\'t covered</string>
+    <string name="opt_minimap_mark_size">Link\'s mark size</string>
+    <string name="opt_minimap_arrow_colour">Arrow colour</string>
+    <string name="opt_minimap_move_zoom">Zoom while moving</string>
+    <string name="opt_minimap_move_zoom_hint">The map zooms in while Link runs or the boat sails, and back out when he stands still</string>
+    <string name="opt_minimap_names">Island names</string>
+    <string name="opt_minimap_names_hint">On the Great Sea: each charted island\'s name under it</string>
+    <string name="opt_minimap_opacity">Map opacity</string>
+    <string name="opt_minimap_fade">Fainter while moving</string>
+    <string name="opt_minimap_fade_hint">The map turns see-through while Link or the boat moves and comes back when he stops</string>
+    <string name="opt_minimap_fade_opacity">Opacity while moving</string>
+    <string name="opt_minimap_wind">Wind arrow</string>
+    <string name="opt_minimap_wind_hint">An arrow on a small dial in the map\'s corner shows which way the wind blows</string>
+    <string name="opt_minimap_wind_swipe">Change the wind (dial)</string>
+    <string name="opt_minimap_wind_swipe_hint">Swipe from the wind dial to turn the wind that way at once, without a pause, anywhere and without the Wind\'s Requiem. On a controller: hold − and tilt the right stick, let go of − to set it</string>
+    <string name="opt_minimap_charts">Treasure charts</string>
+    <string name="opt_minimap_charts_hint">On the Great Sea: when Link has the chart of the square he is in and its treasure is still down there, the chart shows beside the map with its X and Link on it</string>
+    <string name="opt_minimap_buttons">Map buttons</string>
+    <string name="opt_minimap_buttons_hint">A button by the map hides it (a map button brings it back)</string>
+    <string name="minimap_chart_treasure">Treasure Chart %1$d</string>
+    <string name="minimap_chart_triforce">Triforce Chart %1$d</string>
+    <string name="opt_minimap_corner">Corner</string>
+    <string name="opt_minimap_size">Size</string>
+    <string name="opt_minimap_size_hint">Also a tap on the map or a short press of − on a controller: the next size</string>
+    <string name="opt_minimap_turn">Map facing</string>
+    <string name="opt_minimap_marks">Progress marks</string>
+    <string name="opt_minimap_marks_hint">The things of Game progress at their places: what is still missing, or everything</string>
+    <string name="opt_saves">Saves</string>
+    <string name="opt_shaders">Delete shader cache</string>
+    <string name="opt_shaders_hint">Restarts the game as on its first start</string>
+    <string name="opt_verbose_log">Verbose logging</string>
+    <string name="opt_verbose_log_hint">Logs detailed frame, memory, and Vulkan validation diagnostics to the session log</string>
+    <string name="opt_export_logs">Export logs</string>
+    <string name="opt_export_logs_hint">Save session and crash logs to Downloads, choose a folder, or share them</string>
+    <string name="opt_controls_blind">Eyes-free controller view</string>
+    <string name="opt_controls_blind_hint">With the game on another screen: every button always at its place, big face buttons, floating sticks, a vibration per button. Off: your touch layout</string>
+    <string name="opt_controls_edit_blind">Edit eyes-free layout</string>
+    <string name="opt_controls_edit_blind_hint">The eyes-free controller view\'s own layout: move, resize, reshape and hide each button. Reset gives its first places back</string>
+    <string name="opt_blind_face">Face buttons</string>
+    <string name="opt_blind_face_hint">Diamond: A, B, X and Y at their places. Swipe: put the thumb down anywhere in their circle and slide it: up X, right A, down B, left Y (held while the thumb stays). A tap is A</string>
+    <string name="opt_classic_face">Face buttons (Classic)</string>
+    <string name="blind_face_diamond">Diamond</string>
+    <string name="blind_face_swipe">Swipe</string>
+    <string name="opt_controls_tv_backdrop">TV picture in the controller view</string>
+    <string name="opt_controls_tv_backdrop_hint">With the game on another screen: the TV picture faded in behind the controls instead of the dimmed GamePad picture, so a look at the phone misses nothing. The screen button still shows the GamePad</string>
+    <string name="opt_show_sticks">Show sticks</string>
+    <string name="opt_show_sticks_hint">Off: the sticks work from a blank screen</string>
+    <string name="opt_stick_follows">Left stick follows the thumb</string>
+    <string name="opt_stick_follows_hint">A thumb sliding past the left stick\'s edge pulls the stick along. Off: the stick keeps its place</string>
+    <string name="opt_z_latch">ZL / ZR stay on after a tap</string>
+    <string name="opt_z_latch_hint">On: a tap on ZL keeps targeting until the next tap, and ZR stays held for crouching or the shield. Off: ZL and ZR work only while held</string>
+    <string name="opt_slot">Save state %1$d</string>
+    <string name="opt_slot_empty">Empty</string>
+    <string name="opt_slot_incompatible">%1$s · from another build, can\'t be loaded</string>
+    <string name="opt_slot_load">Load</string>
+    <string name="opt_slot_save">Save</string>
+    <string name="opt_start_mode">At start</string>
+    <string name="opt_start_mode_hint">Before the intro: pick a save state, or go straight back to where you left the game</string>
+    <string name="opt_steer">Walking direction</string>
+    <string name="opt_steer_hint">Link keeps the direction he walks in when the camera turns. Move the stick (or let go) to walk relative to the camera again</string>
+    <string name="opt_steer_resync">Stick re-syncs after</string>
+    <string name="opt_steer_resync_hint">How far the stick moves before Link walks relative to the camera again. Lower is snappier</string>
+    <string name="opt_steer_swing">Camera swings behind Link</string>
+    <string name="opt_steer_swing_delay">Swing starts after</string>
+    <string name="opt_steer_swing_delay_hint">Time without the right stick, or running towards the camera</string>
+    <string name="opt_steer_swing_hint">While he runs and the right stick is left alone</string>
+    <string name="opt_swipe_boat">Swipe speed on the boat</string>
+    <string name="opt_swipe_boat_hint">Swipes turn the camera this much faster while Link sails. The telescope and other first-person views stay as they are</string>
+    <string name="opt_swipe_speed">Swipe speed</string>
+    <string name="opt_to_inventory">Back to the items</string>
+    <string name="opt_touch_camera">Camera (right half)</string>
+    <string name="opt_touch_camera_hint">Stick: like the right analog stick. Swipe: the camera turns with your finger</string>
+    <string name="opt_touch_hints">Touch hints</string>
+    <string name="opt_touch_hints_hint">The first time a minigame or a menu of the game is played by touch, a message explains how. On again: every hint shows once more</string>
+    <string name="opt_link_poses">Link in the button icons</string>
+    <string name="opt_link_poses_hint">Jump, crouch, roll, sidle, lift, throw, put down, open, grab and pick up show Link himself doing it, drawn from the game\'s own model and animated. Off: the plain pictograms</string>
+    <string name="opt_zl_defeat">ZL when the target is defeated</string>
+    <string name="opt_zl_defeat_hint">When the enemy ZL locks on is defeated. Let go: a tapped ZL lets go (a held one works as in the game). Next target: ZL locks the next enemy in reach (a tapped ZL lets go if there is none). Every enemy: ZL stays on, also with none in reach, and locks each enemy that comes in reach; a nearer enemy takes over the lock. For ZL tapped or held</string>
+    <string name="opt_zl_defeat_release">Let go</string>
+    <string name="opt_zl_defeat_next">Next target</string>
+    <string name="opt_zl_defeat_every">Every enemy</string>
+    <string name="opt_upscale">Upscaling</string>
+    <string name="opt_upscale_hint">How the picture is enlarged to the screen: Sharp keeps edges crisp at lower rendering resolutions, Pixel perfect shows each rendered pixel as a crisp block</string>
+    <string name="opt_warp">Warp (developer)</string>
+    <string name="opt_warp_hint">Go to any place, room and spawn point of the game</string>
+    <string name="packs_about">Imports mods from .zip, .rar and .7z files: Cemu graphic packs (for example from GameBanana or GitHub) and plain game file mods (a content folder). Code patches (patch_*.asm), game file replacements, pixel shader replacements and texture filtering rules work; vertex shaders and texture resolution rules don\'t yet. A code patch only applies to the game version it was made for. Turning packs on or off, or changing their settings, takes effect after a restart.</string>
+    <string name="packs_delete">Delete pack</string>
+    <string name="packs_delete_confirm">Delete this pack from the device?</string>
+    <string name="packs_details">Details</string>
+    <string name="packs_order">Loading order</string>
+    <string name="packs_order_note">Top loads first. Where packs change the same game file, shader or code, the lower one wins. Drag ≡ to move a pack; with a controller pick it up with A and move it up or down.</string>
+    <string name="packs_per_file">Per save file</string>
+    <string name="packs_per_file_hint">Each save file has its own packs, presets and loading order. Choosing a file with other packs restarts the game with them</string>
+    <string name="packs_file_hint">The packs below are this save file\'s</string>
+    <string name="packs_file_running">The game runs with File %1$d\'s packs now. Another file\'s changes need no restart: they load when you choose that file.</string>
+    <string name="packs_switched">File %1$d\'s mod packs are on now. Choose File %1$d again to play it.</string>
+    <string name="packs_switch_ask">File %1$d uses other mod packs. Restart the game with them now? Cancel goes back to the file select.</string>
+    <string name="packs_loading">Loading File %1$d with its mod packs…</string>
+    <string name="packs_order_moving">Moving: up / down, press again to put it down</string>
+    <string name="packs_order_over">Over %1$s</string>
+    <plurals name="packs_order_files">
+        <item quantity="one">%1$s: %2$d file</item>
+        <item quantity="other">%1$s: %2$d files</item>
+    </plurals>
+    <string name="packs_folder">Folder: packs/%s</string>
+    <string name="packs_groups">Patch groups: %1$d for this game version, %2$d for others</string>
+    <string name="packs_import">Import packs</string>
+    <string name="packs_import_hint">Pick one or more .zip, .rar or .7z files; also GameCube player models (a model pack with a Link.arc, made for the GameCube randomizer): they are converted for HD</string>
+    <string name="packs_gc_model_name">GameCube player model: %1$s</string>
+    <string name="packs_gc_model_desc">Converted from a GameCube player model. Choose it for a save file on the player models page</string>
+    <string name="packs_gc_model_desc_by">Converted from a GameCube player model by %1$s. Choose it for a save file on the player models page</string>
+    <string name="packs_gc_converting" formatted="true">Converting player model %1$d of %2$d: %3$s (%4$d %%)</string>
+    <string name="packs_gc_imported_n">%1$d GameCube player models</string>
+    <string name="packs_gc_model">GameCube player model</string>
+    <string name="packs_gc_model_hint">Who each save file plays as: Link or one of the %1$d imported models</string>
+    <string name="packs_gc_off">Link (none)</string>
+    <string name="packs_gc_current">Playing</string>
+    <string name="packs_gc_switching">Preparing %1$s…</string>
+    <string name="packs_gc_model_about">Models imported from GameCube custom model packs. Each save file plays as its own: pick the file, then the model. It changes in the game at once, no restart; randomized games too.</string>
+    <string name="packs_gc_file_hint">Each save file has its own model; it changes as soon as that file is played</string>
+    <string name="packs_gc_report">What was converted</string>
+    <string name="packs_gc_trimming">Making room: player models from before keep only what they need…</string>
+    <string name="packs_none">No packs imported yet.</string>
+    <string name="packs_on_count">%d on</string>
+    <string name="packs_preset">Setting</string>
+    <string name="packs_restart">Restart now</string>
+    <string name="packs_restart_note">Changes apply after a restart; changed code is then recompiled (a short compile, or none for a combination used before).</string>
+    <string name="packs_title_hint">After turning on a pack that patches code, start from the title screen once and load your quest log there: the pack sets itself up while the game loads. Save states made without the pack don\'t have it set up.</string>
+    <string name="packs_unsupported">Not supported yet: %s</string>
+    <string name="packs_versions">Made for: %s (not this game version)</string>
+    <string name="perf_show">Show the overlay</string>
+    <string name="preset_about">A preset is the story part of a save (items, hearts, songs, chart, each place\'s switches and chests, story flags) plus a place. Warping to it loads that story into the game you are playing; your save file only changes if you save in the game. Presets stay on this device.</string>
+    <string name="preset_ask">%1$s\n\nWarp there with this story? It replaces the story of the game you are playing until you load your save again.</string>
+    <string name="preset_custom">Custom</string>
+    <string name="preset_delete">Delete</string>
+    <string name="preset_guess_hint">Suggested for this device: %1$s</string>
+    <string name="preset_hint">Load the story of a save file or a saved moment and warp to its place</string>
+    <string name="preset_song_scenes">Song scenes</string>
+    <string name="preset_song_scenes_hint">The story just before a song is learned, Link right in front of its stone tablet or teacher</string>
+    <string name="preset_song_scenes_about">Each loads the built-in story preset from just before that song is learned and puts Link in front of where the game teaches it (a stone tablet, Tott). Read the tablet or talk to the teacher, then take out the Wind Waker when the game asks for the song.</string>
+    <string name="preset_import">Import a save file…</string>
+    <string name="preset_import_hint">Pick a WWHD cking.sav, GameCube .gci saves (USA, Europe, Japan) or presets (.wwp); several at once: each used slot becomes a preset</string>
+    <string name="preset_save">Save the current story as a preset</string>
+    <string name="preset_save_hint">Here and now: the story so far and the place you entered</string>
+    <string name="preset_title">Story presets</string>
+    <string name="preset_warp">Warp</string>
+    <string name="start_states_loading">Loading the save state…</string>
+    <string name="start_states_pad_hint">Controller: D-pad moves · right button selects · bottom button starts the game</string>
+    <string name="start_states_title">Continue</string>
+    <string name="start_states_title_hint">Start the game as usual</string>
+    <string name="state_overwrite">Replace the state in slot %1$d?</string>
+    <string name="touch_camera_stick">Stick</string>
+    <string name="touch_camera_swipe">Swipe</string>
+    <string name="warp_about">Takes Link to the place at once, as a door would. The story stays as in your save file: who and what is there depends on it (or pick a layer). Save in the game only if you want to keep the new place.</string>
+    <string name="warp_going">Warping to %1$s</string>
+    <string name="warp_layer">Layer</string>
+    <string name="warp_layer_auto">Story</string>
+    <string name="warp_layer_hint">Which version of the place loads; Story picks it from your progress</string>
+    <string name="warp_no_save">Load a save file first.</string>
+    <string name="warp_reading">Reading the places from your game files… (a few seconds, only this once)</string>
+    <string name="warp_spawn">Room %1$d · spawn %2$d</string>
+    <string name="warp_test">Test overlay</string>
+    <string name="warp_test_hint">A panel over the game: ✓ / ✗ rate the spot and warp to the next; results in warp_tests.tsv</string>
+    <string name="warp_where">Now: %1$s · room %2$s · spawn %3$s · layer %4$s</string>
+    <string-array name="ao_modes">
+        <item>Original (as on Wii U)</item>
+        <item>Centre fix</item>
+        <item>Centre + noise fix</item>
+    </string-array>
+    <string-array name="aspect_modes">
+        <item>Original 16:9 (bars)</item>
+        <item>Stretch to screen</item>
+        <item>Fill screen (cut edges)</item>
+    </string-array>
+    <string-array name="minimap_styles">
+        <item>Square (parchment)</item>
+        <item>Round (compass)</item>
+    </string-array>
+    <string-array name="minimap_insides">
+        <item>Filled</item>
+        <item>Outlines only (see-through)</item>
+    </string-array>
+    <string-array name="minimap_pictures">
+        <item>Redrawn</item>
+        <item>HD</item>
+        <item>Original</item>
+        <item>Terrain</item>
+    </string-array>
+    <string-array name="chart_pictures">
+        <item>The game\'s</item>
+        <item>Redrawn</item>
+        <item>HD</item>
+        <item>Terrain</item>
+    </string-array>
+    <string-array name="minimap_mark_sizes">
+        <item>Small</item>
+        <item>Normal</item>
+        <item>Large</item>
+        <item>Very large</item>
+    </string-array>
+    <string-array name="minimap_arrow_colours">
+        <item>Red</item>
+        <item>Orange</item>
+        <item>Yellow</item>
+        <item>Green</item>
+        <item>Cyan</item>
+        <item>Blue</item>
+        <item>Pink</item>
+        <item>White</item>
+    </string-array>
+    <string-array name="minimap_move_zooms">
+        <item>Off</item>
+        <item>1.5x</item>
+        <item>2x</item>
+        <item>3x</item>
+    </string-array>
+    <string-array name="minimap_sea_zooms">
+        <item>Auto</item>
+        <item>1 square</item>
+        <item>1/2 square</item>
+        <item>1/3 square</item>
+        <item>1/4 square</item>
+    </string-array>
+    <string-array name="minimap_corners">
+        <item>Bottom left</item>
+        <item>Top left</item>
+        <item>Top right</item>
+        <item>Bottom right</item>
+        <item>Own place (Screen layout)</item>
+    </string-array>
+    <string-array name="minimap_sizes">
+        <item>Small</item>
+        <item>Medium</item>
+        <item>Large</item>
+    </string-array>
+    <string-array name="minimap_turns">
+        <item>North up</item>
+        <item>Turns with Link</item>
+    </string-array>
+    <string-array name="minimap_marks">
+        <item>Off</item>
+        <item>Missing only</item>
+        <item>Everything</item>
+    </string-array>
+    <string-array name="progress_filters">
+        <item>Everything</item>
+        <item>What\'s missing</item>
+    </string-array>
+    <string-array name="pmap_shows">
+        <item>Found</item>
+        <item>Found and missing</item>
+        <item>Missing only</item>
+    </string-array>
+    <string-array name="pmap_kinds">
+        <item>Everything</item>
+        <item>Hearts</item>
+        <item>Charts and treasure</item>
+        <item>Items</item>
+        <item>Dungeons</item>
+    </string-array>
+    <string-array name="auto_state_modes">
+        <item>Off</item>
+        <item>Every 2 min</item>
+        <item>Every 5 min</item>
+        <item>Every 10 min</item>
+    </string-array>
+    <string-array name="display_res_modes">
+        <item>Auto</item>
+        <item>Full (classic)</item>
+    </string-array>
+    <string-array name="invert_camera_y_modes">
+        <item>Off</item>
+        <item>First person and aiming</item>
+        <item>Always</item>
+        <item>Normal camera only</item>
+    </string-array>
+    <string-array name="item_ring_paces">
+        <item>Keep running</item>
+        <item>Slow motion</item>
+        <item>Pause</item>
+    </string-array>
+    <string-array name="layouts">
+        <item>TV with GamePad inset</item>
+        <item>TV and GamePad side by side</item>
+        <item>TV, GamePad on +</item>
+        <item>GamePad with TV inset</item>
+        <item>TV, GamePad on demand</item>
+    </string-array>
+    <string-array name="preset_steps">
+        <item>Lowest</item>
+        <item>Low</item>
+        <item>Medium</item>
+        <item>High</item>
+    </string-array>
+    <string-array name="record_thread_modes">
+        <item>Automatic</item>
+        <item>On</item>
+        <item>Off</item>
+    </string-array>
+    <string-array name="render_aspect_modes">
+        <item>Original 16:9</item>
+        <item>Auto (Screen shape)</item>
+        <item>16:10</item>
+        <item>21:9 (Ultrawide)</item>
+        <item>32:9 (Super ultrawide)</item>
+        <item>4:3 (Original GameCube)</item>
+    </string-array>
+    <string name="opt_bloom">Bloom strength</string>
+    <string name="opt_bloom_hint">Glow around bright areas. 100% matches the original game</string>
+    <string name="opt_drawdone">Experimental: GX2DrawDone</string>
+    <string name="opt_drawdone_hint">Lets the game prepare the next frame while the renderer works. May cause visual glitches: for testing only</string>
+    <string-array name="drawdone_modes">
+        <item>Wait (default)</item>
+        <item>One behind</item>
+        <item>No wait</item>
+    </string-array>
+    <string name="opt_core_mode">CPU cores</string>
+    <string name="opt_core_mode_hint">Where the game and renderer run. Performance cores: least heat for steady play. Prime core: fastest renderer, hottest</string>
+    <string-array name="core_modes">
+        <item>Automatic</item>
+        <item>Performance cores</item>
+        <item>Prime core (renderer)</item>
+        <item>Prime core (game)</item>
+    </string-array>
+    <string name="opt_combat_buttons">Combat quick moves</string>
+    <string name="opt_combat_buttons_hint">Jump attack (JA), vertical slash (VS), spin attack (SP) and dodge (DG) in one touch</string>
+    <string-array name="combat_buttons">
+        <item>With a sword</item>
+        <item>Always</item>
+        <item>Hidden</item>
+    </string-array>
+    <string-array name="start_modes">
+        <item>Intro</item>
+        <item>Offer save states</item>
+        <item>Load the last session</item>
+    </string-array>
+    <string-array name="steer_modes">
+        <item>Follows the camera (original)</item>
+        <item>Kept when you turn the camera</item>
+        <item>Kept while the stick is held</item>
+    </string-array>
+    <string-array name="upscale_modes">
+        <item>Bilinear (classic)</item>
+        <item>Sharp</item>
+        <item>Pixel perfect</item>
+    </string-array>
+    <string-array name="wiiu_buttons">
+        <item>A</item>
+        <item>B</item>
+        <item>X</item>
+        <item>Y</item>
+        <item>L</item>
+        <item>R</item>
+        <item>ZL</item>
+        <item>ZR</item>
+        <item>− (minus)</item>
+        <item>+ (plus)</item>
+        <item>Left stick click</item>
+        <item>Right stick click</item>
+        <item>D-pad up</item>
+        <item>D-pad down</item>
+        <item>D-pad left</item>
+        <item>D-pad right</item>
+    </string-array>
+    <!-- setup, dialogs and screens around the menu -->
+    <string name="setup_text">The game files were not found or don\'t match this build.\n\nThis app contains only the recompiled code built from your own copy of the game; it needs the extracted game files from the same dump. Extract them on a computer (see README.md: tools/wudextract.py), then copy the resulting folder (with code/, content/ and meta/ inside) to:\n\n%1$s\n\nFor example: adb push game /sdcard/Android/data/org.wwhdrecomp.app/files/\n\nProblem: %2$s</string>
+    <string name="setup_retry">Check again</string>
+    <string name="setup_welcome">Welcome!\n\nThis app contains no game files. It plays your own copy of The Legend of Zelda: The Wind Waker HD for Wii U (USA, European or Japanese version).\n\nChoose one of the following:\n•  your disc image (.wux or .wud) + its disc key (.key) + common.key\n•  a Cemu archive (.wua, no keys needed)\n•  an already extracted game folder (containing code/ and content/)\n\nThe app then prepares the game files and compiles the code for this device once.</string>
+    <string name="setup_problem">The game files found don\'t work: %1$s</string>
+    <string name="setup_extract">Extract from your disc image or .wua…</string>
+    <string name="setup_extract_files">Choose your game files…</string>
+    <string name="setup_choose_folder">Choose game folder…</string>
+    <string name="setup_choose_folder_title">Game folder</string>
+    <string name="folder_scanning">Checking the selected folder…</string>
+    <string name="folder_importing">Importing the game folder…</string>
+    <string name="folder_invalid_root">The selected folder does not contain code/cking.rpx and content/.\n\nSelect the extracted game folder itself (for example, inside Download, open the game folder first and tap "Use this folder").</string>
+    <string name="folder_bad_rpx">Could not read a valid cking.rpx inside the selected folder.</string>
+    <string name="folder_bad_generic">This folder cannot be used: %1$s</string>
+    <string name="extract_cancelled">Game import was cancelled.</string>
+    <string name="extract_missing">Choose your disc image, its disc key and the console\'s common key together (long-press the first, then tap the others):
+
+%1$s the image (.wux or .wud)
+%2$s its disc key (the image\'s name with .key)
+%3$s common.key
+
+Or a Cemu archive of your game (.wua).
+
+If the picker doesn\'t show your files, put them directly into Download and open Downloads there.</string>
+    <string name="extract_bad_key">A key file must hold 16 bytes or 32 hex digits.</string>
+    <string name="extract_running">Extracting the game from your disc image…</string>
+    <string name="extract_detail">%1$d of %2$d MB (%3$.0f MB/s)</string>
+    <string name="extract_detail_short">%1$d of %2$d MB</string>
+    <string name="work_channel">Game setup</string>
+    <string name="work_extracting">Extracting the game files</string>
+    <string name="work_compiling">Preparing the game code</string>
+    <string name="space_title">Not enough free storage</string>
+    <string name="space_text">This step needs about %1$d MB of free storage; %2$d MB are free. Free up some space and try again.</string>
+    <string name="extract_failed">Extraction failed: %1$s</string>
+    <string name="compile_running">Preparing the game code for this device…\n\nThis happens once and takes a while, depending on this device\'s processor: a few minutes on fast devices, longer on slower ones. You can leave the app meanwhile: it continues in the background (see the notification), and if it is closed, it continues where it stopped.</string>
+    <string name="compile_detail">%1$d of %2$d parts (%3$d:%4$02d)</string>
+    <string name="compile_detail_split">Dividing the game code into parts (%1$d:%2$02d)</string>
+    <string name="compile_failed">Preparing the game code failed: %1$s</string>
+    <string name="menu_about">About and licenses</string>
+    <string name="compile_continue">Continue</string>
+    <string name="compile_stopping">Stopping…</string>
+    <string name="compile_cancelled">Preparing the game code was cancelled. It continues where it stopped when you start again.</string>
+    <string name="res_original">Original (%1$s)</string>
+    <string name="res_scaled_up">%1$s× (%2$s, more GPU load)</string>
+    <string name="res_scaled_down">%1$s× (%2$s, less GPU load)</string>
+    <string name="res_restart_now">Restart now</string>
+    <string name="res_restart_later">Later</string>
+    <string name="backup_title">Import / export saves</string>
+    <string name="backup_export_title">Export</string>
+    <string name="backup_game_save">Game save</string>
+    <string name="backup_states">Save states (%1$d MB)</string>
+    <string name="backup_save_file">Save as file…</string>
+    <string name="backup_scanning">Looking for saves…</string>
+    <string name="backup_exporting">Exporting…</string>
+    <string name="backup_exported">Exported to \"%1$s\".</string>
+    <string name="backup_import_how">Choose a backup made with Export (WindWakerHD backup ….zip), a GameCube Wind Waker save (.gci, USA, Europe or Japan: it becomes your game save, all three quest logs), or the files themselves together (long-press the first, then tap the others): cking.sav with the other cking….sav files of a game save, slot1–5.bin and .png of save states. If the picker doesn\'t show them, put the files directly into Download and open Downloads there.</string>
+    <string name="backup_choose_files">Choose files…</string>
+    <string name="backup_picked_files">the files picked</string>
+    <string name="backup_from_gc">GameCube save %1$s, converted: all three quest logs</string>
+    <string name="backup_nothing_files">No game save (cking.sav) or save states (slot1–5.bin) among the files picked.</string>
+    <string name="backup_import_title">Import (replaces what is there)</string>
+    <string name="backup_import_save">Game save (from %1$s)</string>
+    <string name="backup_import_states">Save states: slot %1$s</string>
+    <string name="backup_import_go">Import</string>
+    <string name="backup_importing">Importing…</string>
+    <string name="backup_imported_states">Save states imported. States from another build of the app can\'t be loaded.</string>
+    <string name="backup_imported_save">Game save imported. The game restarts now to use it (the previous save is kept in save-before-import).</string>
+    <string name="backup_failed">Failed: %1$s</string>
+    <string name="fg_title">Frame generation (Lossless Scaling)</string>
+    <string name="fg_no_dll">needs Lossless.dll</string>
+    <string name="fg_bad_dll">This file can\'t be used: %1$s</string>
+    <string name="fg_dll_untested">Lossless.dll is installed and frame generation is on, but this version of its shaders hasn\'t been tested with the app: generated frames may look wrong. If they do, select another Lossless.dll (the README names the tested one).</string>
+    <string name="fg_not_working">not working</string>
+    <string name="fg_risk_title">Frame generation on this GPU</string>
+    <string name="fg_risk_text">On this GPU (%1$s), frame generation can make the GPU hang. The game may crash, and in rare cases the whole device may freeze or restart.\n\nIf the game crashes, the dialog at its next start offers to start without frame generation.</string>
+    <string name="fg_risk_accept">Turn on anyway</string>
+    <string name="fg_risk_keep_off">Keep it off</string>
+    <string name="fg_dll_ok">Lossless.dll is ready and frame generation is on.</string>
+    <string name="perf_fps">Frame rate</string>
+    <string name="perf_frame">Frame time</string>
+    <string name="perf_cpu">CPU load (this app)</string>
+    <string name="perf_gpu">GPU load (and frame generation time)</string>
+    <string name="perf_temp_cpu">CPU temperature</string>
+    <string name="perf_temp_gpu">GPU temperature</string>
+    <string name="perf_temp_bat">Battery temperature</string>
+    <string name="perf_settings">Settings (resolution, effects, GPU driver)</string>
+    <string name="perf_move_hint">Drag to move · tap elsewhere when done</string>
+    <string name="start_last_loading">Loading the last session…</string>
+    <string name="quit_saving">Saving the last session…</string>
+    <string name="opt_ok">OK</string>
+    <string name="bench_offer_title">Find the best settings</string>
+    <string name="bench_offer_text">A short test (about 2 minutes) finds the graphics settings for this device. The game starts for it, but its picture stays hidden and there is no sound. Your saves are not touched. Afterwards you choose whether to use the result.</string>
+    <string name="bench_offer_dll">Frame generation: if you own Lossless Scaling (Steam) and want frame generation, choose its Lossless.dll now, so the test includes it.</string>
+    <string name="bench_wide">Widescreen (your screen\'s shape)</string>
+    <string name="bench_show_game">Show the game while measuring</string>
+    <string name="bench_with_fg">Include frame generation</string>
+    <string name="bench_choose_dll">Choose Lossless.dll</string>
+    <string name="bench_not_now">Not now</string>
+    <string name="bench_start">Start test</string>
+    <string name="bench_step_boot">Starting the game…</string>
+    <string name="bench_shaders">Preparing the shaders: %1$d done</string>
+    <string name="bench_step_warm">Preparing…</string>
+    <string name="bench_step_warp">Loading the island…</string>
+    <string name="bench_step_island">Measuring: island</string>
+    <string name="bench_step_check">Checking the result…</string>
+    <string name="bench_live">%1$.1f fps · %2$.2f× · %3$d×%4$d</string>
+    <string name="bench_failed_title">The test couldn\'t finish</string>
+    <string name="bench_failed_text">It stopped at: %1$s. Your settings stay as they were. You can run it again under Options > Graphics.</string>
+    <string name="bench_close">Close</string>
+    <string name="bench_again">Try again</string>
+    <string name="bench_interrupted">the app left the screen (screen off or another app) while measuring</string>
+    <string name="bench_result_title">Recommended for this device</string>
+    <string name="bench_result_60">%1$s: 60 fps, rendering resolution up to %2$s× (lowered when needed)</string>
+    <string name="bench_result_30">%1$s: 30 fps, rendering resolution up to %2$s× (lowered when needed)</string>
+    <string name="bench_result_fg">%1$s with frame generation: 30 fps doubled to 60, rendering resolution up to %2$s× (lowered when needed)</string>
+    <string name="bench_fg_no">Frame generation didn\'t reach 60 fps on this device, so the recommendation is without it.</string>
+    <string name="bench_fg_crashed">The game stopped while the test tried frame generation, so it is not recommended on this device.</string>
+    <string name="bench_now">now: %1$s</string>
+    <string name="bench_keep">Keep my settings</string>
+    <string name="bench_apply">Use it</string>
+    <string name="packs_importing">Importing…</string>
+    <string name="packs_imported">Imported:</string>
+    <string name="packs_import_failed">Not imported:</string>
+    <string name="packs_applies">Patches the game code of this game version</string>
+    <string name="packs_other_version">Made for another game version: does nothing here</string>
+    <string name="packs_error">Doesn\'t work: %s</string>
+    <string name="packs_nothing">Nothing this port can use</string>
+    <string name="packs_restart_ask">Your mod pack changes only take effect after a restart. Restart the game now? Progress since your last save is lost.</string>
+    <string name="language_restart">The game uses the new language after a restart.</string>
+    <string name="menu_language_restart">The menus use the new language after a restart.</string>
+    <string name="cache_loading">Loading the shader cache…</string>
+    <string name="cache_loading_detail">%1$,d shader variants prepared</string>
+    <string name="headstart_building">Finding the game\'s shaders in your game files… (only this once)</string>
+    <string name="headstart_building_detail">%1$,d shaders found</string>
+    <string name="preset_imported">%1$d preset(s) imported</string>
+    <string name="preset_import_none">No used Wind Waker save slots found in this file</string>
+    <string name="preset_import_skipped">%1$d file(s) skipped</string>
+    <string name="warp_test_title">Warp test</string>
+    <string name="warp_test_auto_off">Auto: off</string>
+    <string name="warp_test_auto_on">Auto: on</string>
+    <string name="warp_test_auto_secs">%1$d s</string>
+    <string name="warp_test_auto_event">Loaded; Auto waits for the cutscene / dialogue to end (at most 20 s)</string>
+    <string name="warp_test_last">Last result: %1$s</string>
+    <string name="warp_test_ready">Warp, or rate and go on with ✓ / ✗</string>
+    <string name="warp_test_loading">Loading… %1$.0f s</string>
+    <string name="warp_test_loaded">Loaded in %1$.1f s</string>
+    <string name="warp_test_stuck">No end after %1$.0f s: stuck. Restart the app (it is written down and skipped).</string>
+    <string name="warp_test_refused">Not taken: a scene change was under way. Tap Warp again.</string>
+    <string name="cheat_keep">Applied once a save file is loaded; save in the game to keep it.</string>
+    <string name="record_thread_restart">The setting applies after a restart.</string>
+    <string name="gpu_driver_installing">Installing the driver package…</string>
+    <string name="gpu_driver_install_failed">The driver package couldn\'t be installed: %1$s</string>
+    <string name="gpu_driver_not_package">this is not a driver package (a .zip with meta.json and the driver\'s .so file)</string>
+    <string name="gpu_driver_installed">%1$s is installed. Use it now? The game restarts.</string>
+    <string name="gpu_driver_use_now">Use and restart</string>
+    <string name="gpu_lost_title">The GPU driver stopped responding</string>
+    <string name="gpu_lost_system">The game closed last time because the phone\'s GPU driver hung:\n%1$s\n\nThis can happen with buggy system drivers. A Turnip driver usually runs the game. Choose a driver package (a .zip in the AdrenoTools format, e.g. a recent Turnip build for your Adreno) to use it from now on, or start the game as it is.</string>
+    <string name="gpu_lost_custom">The game closed last time because the installed GPU driver hung:\n%1$s\n\nGo back to the system driver, choose another driver package, or start the game with this one again.</string>
+    <string name="gpu_lost_unknown_driver">(unknown driver)</string>
+    <string name="gpu_lost_start">Start the game</string>
+    <string name="gpu_lost_choose">Choose a driver file…</string>
+    <string name="gpu_lost_choose_other">Another driver file…</string>
+    <string name="gpu_lost_system_driver">Back to the system driver</string>
+    <string name="gpu_driver_later">Later</string>
+    <string name="gpu_driver_switch">Switch to %1$s? The game restarts; the first start with another driver compiles its pipelines again and takes longer.</string>
+    <string name="gpu_driver_remove_active">This driver is in use. Remove it and restart with the system driver?</string>
+    <string name="gpu_driver_failed">The game didn\'t start with the GPU driver %1$s, so it runs on the system driver again. You can choose the driver again under Graphics › GPU driver.</string>
+    <string name="crash_title">The game closed unexpectedly</string>
+    <string name="crash_text">A crash log was saved. If you report the problem (for example as an issue on GitHub), please attach it. It shows where the game crashed, the app version, the game version, your device model and the settings in use. It contains no personal data.</string>
+    <string name="crash_share">Share crash log</string>
+    <string name="crash_without_fg">Start without frame generation</string>
+    <string name="crash_share_all">Share crash logs</string>
+    <string name="game_log_share">Export game log</string>
+    <string name="game_log_subject">Wind Waker HD game log</string>
+    <string name="game_log_failed">The game log could not be collected.</string>
+    <string name="game_log_text">Collects the session logs (current and previous run, captures/session_*.log), recent crash logs, and live logcat along with what is needed to reproduce a problem: app and game version, device, GPU and driver, and settings. Nothing personal is included: paths, URIs, email, MAC/IP addresses are stripped.\n\nWith the switch on, the save files are added too (with Link\'s name replaced by \"Link\" in that copy).</string>
+    <string name="game_log_saves">Include save files</string>
+    <string name="game_log_save_downloads">Save to Downloads (ZeldaWWHD)</string>
+    <string name="game_log_save_as">Choose folder / file…</string>
+    <string name="game_log_saved_downloads">Saved to %1$s</string>
+    <string name="game_log_saved_ok">Log archive saved.</string>
+    <string name="game_log_share_button">Share</string>
+    <string name="crash_start_game">Start game</string>
+    <string name="crash_without_packs">Start without mod packs</string>
+    <string name="crash_subject">Wind Waker HD crash log</string>
+    <string name="clear_shaders_text">The game restarts without its shader cache, as on the first start: shaders are compiled again as scenes appear, so the first visit to each scene loads slower and may stutter. Saves, save states and settings stay. (Unsaved progress is lost.)</string>
+    <string name="clear_shaders_restart">Delete and restart</string>
+    <string name="on">on</string>
+    <string name="off">off</string>
+    <string name="text_title">Enter text</string>
+    <string name="text_message">Up to %1$d characters.</string>
+    <!-- touch controls: the on-screen layout editor (ControlsView), button labels -->
+    <string name="edit_size_minus">Size −</string>
+    <string name="edit_size_plus">Size +</string>
+    <string name="edit_hide">Hide</string>
+    <string name="edit_show">Show</string>
+    <string name="edit_shape">Shape: %1$s</string>
+    <string name="edit_shape_default">standard</string>
+    <string name="edit_shape_round">round</string>
+    <string name="edit_shape_oval">oval</string>
+    <string name="edit_shape_square">square</string>
+    <string name="edit_shape_rect">rectangle</string>
+    <string name="edit_shape_hex">hexagon</string>
+    <string name="edit_shape_diamond">diamond</string>
+    <string name="edit_opacity">Opacity %1$d%%</string>
+    <string name="edit_style_filled">Style: filled</string>
+    <string name="edit_style_outline">Style: outline</string>
+    <string name="edit_grid_on">Grid: on</string>
+    <string name="edit_grid_off">Grid: off</string>
+    <string name="edit_presets">Presets</string>
+    <string name="edit_reset">Reset</string>
+    <string name="edit_done">Done</string>
+    <string name="edit_help">Drag to move (locks on the grid while Grid is on), pinch or Size to resize, tap to select.</string>
+    <string name="edit_opacity_one">Opacity: only the selected control (tap an empty spot for all)</string>
+    <string name="edit_opacity_all">Opacity: all controls (tap a control for only that one)</string>
+    <string name="lp_title">Layout presets</string>
+    <string name="lp_none">No saved layouts yet. Save current keeps the layout you are editing under a name.</string>
+    <string name="lp_import">Import</string>
+    <string name="lp_export_all">Export all</string>
+    <string name="lp_save">Save current</string>
+    <string name="lp_preset_info">A layout for the %1$s touch controls. Load puts it into the editor; Done keeps it.</string>
+    <string name="lp_delete">Delete</string>
+    <string name="lp_delete_confirm">Delete this saved layout?</string>
+    <string name="lp_export">Export</string>
+    <string name="lp_load">Load</string>
+    <string name="lp_save_title">Save layout (%1$s)</string>
+    <string name="lp_saved">Saved: %1$s</string>
+    <string name="lp_replace">A saved layout of this style already has this name. Replace it?</string>
+    <string name="lp_replace_yes">Replace</string>
+    <string name="lp_switch_style">This layout is for the %1$s touch controls. Load it and switch the touch controls to %1$s?</string>
+    <string name="lp_file_all">Touch layouts</string>
+    <string name="lp_exported">Exported %1$d layouts</string>
+    <string name="lp_failed">Export failed: %1$s</string>
+    <string name="lp_imported">Imported %1$d layouts</string>
+    <string name="lp_import_skipped">%1$d skipped</string>
+    <string name="edit_layout_classic">Classic layout</string>
+    <string name="edit_layout_flexible">Flexible layout: the sticks appear where your thumbs land</string>
+    <string name="touch_selfie">Selfie</string>
+    <string name="opt_item_tap">Item buttons</string>
+    <string name="opt_item_tap_hint">The bow, boomerang, hookshot and grappling hook with the context buttons. Tap: a tap aims, then the button shoots with each tap, ZL switches the view, B puts the item away. Hold: as in the game</string>
+    <string name="opt_item_tap_tap">Tap</string>
+    <string name="opt_item_tap_hold">Hold (as in the game)</string>
+    <string name="opt_item_tap_focus">Only aiming buttons while aiming</string>
+    <string name="opt_item_tap_focus_hint">With Item buttons: Tap, while an item is aimed only its Shoot button, B (put away), ZL and ZR (arrow types) show; the other item buttons, A, +, first person, the d-pad and the jump buttons hide, so no stray tap lets go of a drawn arrow</string>
+    <string name="opt_auto_stow">Put away by itself</string>
+    <string name="opt_auto_stow_hint">With Context buttons, once Link stands still the sword and any other item in his hand (Skull Hammer, boomerang...) go away 5 s after the last swing and the Deku Leaf after 3 s; with Item buttons: Tap also the telescope and the Picto Box when their view closes, and an aimed item on B; A\'s Put away hides. Off: they stay in Link\'s hand (B while aiming only goes back) and A puts them away, as in the game. At first on with Item buttons: Tap, off with Hold</string>
+    <string name="touch_shoot">Shoot</string>
+    <string name="touch_throw">Throw</string>
+    <!-- Mods: songs sung into the microphone (SongListener) -->
+    <string name="opt_sing_songs">Sing the songs (experimental)</string>
+    <string name="opt_sing_songs_hint">While Link holds the Wind Waker, sing, hum or whistle one of its songs into the microphone and he plays it (only songs he has learned). The sound is only analysed, never recorded</string>
+    <string name="opt_sing_button">Mic button</string>
+    <string name="opt_sing_button_hint">Hold the mic button at the bottom left (or L on a controller) while singing; letting go plays the song at once. The switch below it picks the time (3/4, 4/4, 6/4): while you hold the button, Link conducts the notes you sing, one per beat of the metronome. Off: the microphone listens by itself and a short pause ends a song</string>
+    <string name="opt_song_list_play">Play buttons in the song list</string>
+    <string name="opt_song_list_play_hint">While Link holds the baton, + shows the songs he knows: a play button beside each one plays it at once, no conducting needed</string>
+    <string name="opt_song_scene_play">Play button in song scenes</string>
+    <string name="opt_song_scene_play_hint">When the story waits for one song (learning it at a stone tablet, a sage), a play button on the message box plays it at once, learned or not</string>
+    <string name="song_not_learned">%1$s: not learned yet</string>
+    <string name="song_practice_title">Practice</string>
+    <string name="song_practice_go">Hold the mic button and sing</string>
+    <string name="song_count_hum">Hum your middle note</string>
+    <string name="song_count_breathe">Breathe in, then the song!</string>
+    <string name="song_practice_none">No song heard. Try again!</string>
+    <string name="song_wrong_time">%1$s: sing it in %2$s!</string>
+    <string name="sing_songs_no_mic">Without the microphone permission the songs can\'t be heard. You can allow it in the system settings of the app.</string>
+
+    <!-- Game > Randomizer (OptionsMenu.randoPage, MainActivity.runRandomizer) -->
+    <string name="rando_title">Randomizer</string>
+    <string name="rando_hint">A new game with the items in other places (TWWHD Randomizer)</string>
+    <string name="rando_on_now">On</string>
+    <string name="rando_about">The randomizer (TWWHD Randomizer 1.2.0 by SuperDude88 and others) makes a new game from yours: the items are in other places, the sea is open from the start, most cutscenes are gone. Its logic makes sure every game can be finished. The randomized game has its own game save and save states; the game as it is stays as it is.</string>
+    <string name="rando_need_usa">The randomizer can\'t use these game files: an unknown version of the game.</string>
+    <string name="rando_keep_plain">Keep the game\'s own code</string>
+    <string name="rando_keep_plain_hint">Switching between the randomized game and the game as it is then needs no compile. Costs about 60 MB more (all compiled code now: %1$d MB).</string>
+    <string name="rando_made">Seed hash %1$s (seed %2$s): the game\'s title screen shows the same words. With its save and save states: %3$d MB.</string>
+    <string name="rando_spoiler">Spoiler log</string>
+    <string name="rando_spoiler_hint">Where every item is. Only if you are stuck!</string>
+    <string name="rando_spoiler_none">The spoiler log can\'t be read.</string>
+    <string name="rando_spoiler_about">Seed hash %1$s. Everything below tells where things are: look only when you are stuck.</string>
+    <string name="rando_spoiler_map">Map</string>
+    <string name="rando_spoiler_map_hint">Each item at its place on the sea chart and in the dungeons</string>
+    <string name="rando_spoiler_way">Way through</string>
+    <string name="rando_spoiler_way_hint">The order in which the important items can be got</string>
+    <string name="rando_spoiler_way_about">Each step needs only the items of the steps before it (and the starting items).</string>
+    <string name="rando_spoiler_start">At the start</string>
+    <string name="rando_spoiler_step">Step %1$d</string>
+    <string name="rando_spoiler_all">Where everything is</string>
+    <string name="rando_spoiler_all_hint">Every place\'s item, by island and dungeon</string>
+    <string name="rando_spoiler_important">Only important items</string>
+    <string name="rando_spoiler_important_hint">The items on the way through; the rest are rupees and other small things</string>
+    <string name="rando_spoiler_charts">Where the charts lead</string>
+    <string name="rando_spoiler_hints">Hints</string>
+    <string name="rando_spoiler_entrances">Entrances</string>
+    <string name="rando_spoiler_text">The log as text</string>
+    <string name="rando_spoiler_text_hint">The randomizer\'s whole log, to read or share</string>
+    <string name="rando_spoiler_show">Show</string>
+    <string name="rando_spoiler_elsewhere">No fixed place (mail, Great Sea)</string>
+    <string-array name="rando_spoiler_groups">
+        <item>Important items</item>
+        <item>Everything</item>
+        <item>Hearts</item>
+        <item>Charts</item>
+        <item>Dungeon items</item>
+    </string-array>
+    <string name="rando_settings">Settings for the next game</string>
+    <string name="rando_preset">Use a preset</string>
+    <string name="rando_preset_hint">Beginner, Standard or Everything shuffled</string>
+    <string name="rando_preset_ask">A preset replaces all settings below (the seed name too).\n\nBeginner: fewer places to search, hints, normal damage.\nStandard: the randomizer\'s own settings.\nEverything: items in almost every place.</string>
+    <string name="rando_preset_beginner">Beginner</string>
+    <string name="rando_preset_standard">Standard</string>
+    <string name="rando_preset_all">Everything</string>
+    <string name="rando_places">Places with important items</string>
+    <string name="rando_places_hint">Which kinds of places can hold the items you need</string>
+    <string name="rando_places_about">Places that are off only have rupees and other minor things, so you never have to search them.</string>
+    <string name="rando_progress_dungeons_hint">Race mode: only the dungeons you must finish hold important items</string>
+    <string name="rando_dungeons">Dungeons and keys</string>
+    <string name="rando_dungeons_hint">Where keys, maps and compasses are</string>
+    <string name="rando_small_keys">Small Keys</string>
+    <string name="rando_big_keys">Big Keys</string>
+    <string name="rando_maps">Dungeon Maps and Compasses</string>
+    <string name="rando_required">Dungeons to finish</string>
+    <string name="rando_required_hint">For Race mode (Places): how many dungeons are needed to reach Ganon\'s Tower</string>
+    <string name="rando_entrances">Entrances</string>
+    <string name="rando_entrances_hint">Doors and caves that lead somewhere else</string>
+    <string name="rando_entrances_about">Shuffled entrances lead into other dungeons, caves or rooms. This makes a game much harder to find your way in.</string>
+    <string name="rando_caves">Cave entrances</string>
+    <string name="rando_hints">Hints</string>
+    <string name="rando_hints_hint">Who tells you where things are</string>
+    <string name="rando_start">Start and difficulty</string>
+    <string name="rando_start_hint">Hearts at the start, swords, damage</string>
+    <string name="rando_start_hearts">Heart Containers at the start</string>
+    <string name="rando_start_pieces">Pieces of Heart at the start</string>
+    <string name="rando_no_swords">No swords</string>
+    <string name="rando_no_swords_hint">Link never gets a sword (only for experienced players)</string>
+    <string name="rando_damage">Damage taken</string>
+    <string name="rando_damage_hint">× 2 is the randomizer\'s standard, × 1 as in the game</string>
+    <string name="rando_convenience">Conveniences</string>
+    <string name="rando_convenience_hint">Faster text, the whole sea chart and more</string>
+    <string name="rando_seed">Seed</string>
+    <string name="rando_seed_hint">The same seed and settings make the same game</string>
+    <string name="rando_permalink">Permalink</string>
+    <string name="rando_permalink_hint">All settings and the seed in one text: share it, or paste one from the PC randomizer</string>
+    <string name="rando_permalink_paste">Paste one</string>
+    <string name="rando_share">Share</string>
+    <string name="rando_defaults">Back to the standard settings</string>
+    <string name="rando_defaults_hint">The randomizer\'s own settings and a new seed</string>
+    <string name="rando_pending">A new game will be made at the next start.</string>
+    <string name="rando_make">Make a new randomized game</string>
+    <string name="rando_make_ask">The app restarts and makes a new game with these settings (a few seconds), then the game code is compiled again (the first randomized game: all of it, as long as the first start; a later one: only the changed parts) and the new game starts.\n\nThe games you have stay, each with its own save; at each start the app asks which one to play. A randomized game takes about half a gigabyte.</string>
+    <string name="rando_make_go">Make it</string>
+    <string name="rando_make_same">%1$s was made with these settings and this seed: it would be the same game again. Make one with a new seed?</string>
+    <string name="rando_make_new_seed">New seed, make it</string>
+    <string name="rando_games">Your games</string>
+    <string name="rando_games_about">At each start the app asks which one to play. Each randomized game has its own save and save states.</string>
+    <string name="rando_pick_title">Which game do you want to play?</string>
+    <string name="rando_pick_plain">The game as it is</string>
+    <string name="rando_playing_now">Playing</string>
+    <string name="rando_game_name">Randomizer %1$d: %2$s</string>
+    <string name="rando_game_name_nohash">Randomizer %1$d</string>
+    <string name="rando_playing_this">You are playing this game now.</string>
+    <string name="rando_play_this">Play this game</string>
+    <string name="rando_delete">Delete this game</string>
+    <string name="rando_delete_ask">This randomized game is deleted. The game as it is and the other randomized games stay.</string>
+    <string name="rando_delete_ask_progress">This randomized game is deleted with its game save and save states. The game as it is and the other randomized games stay.</string>
+    <string name="rando_delete_playing">You are playing this game: it is deleted with its game save and save states, and the app restarts with the game as it is.</string>
+    <string name="rando_delete_go">Delete</string>
+    <string name="rando_look">Link\'s colours</string>
+    <string name="rando_look_hint">His clothes, hair and eyes in other colours, or his casual clothes from the start</string>
+    <string name="rando_look_about">These colours go into the next randomized game made. A game made already gets them with “Make it again with Link\'s colours” on its page: the same game, with its save and save states.</string>
+    <string name="rando_casual">Casual clothes</string>
+    <string name="rando_casual_hint">A new file starts in Link\'s casual clothes instead of the hero\'s (the colours here are those clothes\')</string>
+    <string name="rando_look_preset">Colour set</string>
+    <string name="rando_look_default">The game\'s colours</string>
+    <string name="rando_look_own">Own colours</string>
+    <string name="rando_look_random">Random colours that go together</string>
+    <string name="rando_look_chaotic">Each colour at random</string>
+    <string name="rando_look_reset">Back to the game\'s colours</string>
+    <string name="rando_color_hue">Hue</string>
+    <string name="rando_color_sat">Saturation</string>
+    <string name="rando_color_value">Brightness</string>
+    <string name="rando_color_random">Random hue</string>
+    <string name="rando_color_default">Its usual colour</string>
+    <string name="look_hint">His clothes, hair and eyes in other colours in the game (randomized games have their own)</string>
+    <string name="look_on">Use these colours</string>
+    <string name="look_on_hint">In the game as it is, for this save file; randomized games keep the colours they were made with</string>
+    <string name="look_on_short">On</string>
+    <string name="look_model_note">Save file %1$d plays as the player model %2$s, which keeps its own colours: Link\'s colours can\'t be set for it. To colour Link in this file, choose Link (none) for it under Mods > Mod packs > GameCube player model.</string>
+    <string name="look_about">Link wears his island clothes and then the hero\'s: each has its own colours. Skin, mouth and eyes are the same in both unless Own skin, mouth and eyes is on.</string>
+    <string name="look_clothes">Clothes</string>
+    <string name="look_clothes_hint">Whose colours are shown and changed here</string>
+    <string name="look_clothes_hero">Hero\'s clothes</string>
+    <string name="look_clothes_casual">Island clothes</string>
+    <string name="look_making">Colouring Link…</string>
+    <string name="look_separate">Own skin, mouth and eyes</string>
+    <string name="look_separate_hint">Off: one colour for both clothes. On: each clothes its own, changed along with Link\'s clothes</string>
+    <string name="look_shared_hint">The same in both clothes (Own skin, mouth and eyes: each their own)</string>
+    <string name="look_file">Save file</string>
+    <string name="look_file_n">File %1$d</string>
+    <string name="look_file_hint">Each save file has its own colours; changes show in the game at once</string>
+    <string name="look_rando_note">A randomized game is played now: it has its own colours. These show in the game as it is.</string>
+    <string name="names_title">Save file names</string>
+    <string name="names_hint">Give a save file another name in play, up to 16 characters</string>
+    <string name="names_file_hint">Whose name is shown and changed here</string>
+    <string name="names_about">The game uses the new name at once; save in the game to keep it. Up to %1$d characters: the game itself keeps the first %2$d in its save, and the file select shows those. This app keeps the rest and puts the whole name back whenever that file is played. Text boxes wrap a line earlier with a long name.</string>
+    <string name="names_no_game">The names come from the game: start it (load a save file) to change one.</string>
+    <string name="names_name">Name</string>
+    <string name="names_name_hint">Tap to change it</string>
+    <string name="names_bad_char">The game has no letter \"%1$s\". Please use other letters.</string>
+    <string name="rando_remake">Make it again with Link\'s colours</string>
+    <string name="rando_remake_ask">At a restart, this game is made again with the colours on Randomizer > Link\'s colours. Everything else stays: the same items in the same places, its save and save states.</string>
+    <string name="rando_remake_go">Make it again</string>
+    <string name="rando_remake_pending">%1$s will be made again with Link\'s colours at the next start.</string>
+    <string-array name="rando_color_names">
+        <item>Hair</item>
+        <item>Skin</item>
+        <item>Mouth</item>
+        <item>Eyes</item>
+        <item>Whites of the eyes</item>
+        <item>Tunic</item>
+        <item>Undershirt</item>
+        <item>Trousers</item>
+        <item>Boots</item>
+        <item>Belt</item>
+        <item>Belt buckle</item>
+        <item>Shirt</item>
+        <item>Shirt emblem</item>
+        <item>Armbands</item>
+        <item>Shoes</item>
+        <item>Shoe soles</item>
+    </string-array>
+    <string name="rando_running">Making the randomized game…</string>
+    <string name="rando_failed">The randomizer could not make the game:\n\n%1$s</string>
+    <string name="rando_play_plain">Play the game as it is</string>
+    <string name="rando_no_map">The map of where things are found is off in the randomized game: it shows where the game itself has them.</string>
+
+    <string-array name="rando_progress_names">
+        <item>Dungeons</item>
+        <item>Great Fairies</item>
+        <item>Puzzle caves</item>
+        <item>Combat caves</item>
+        <item>Short side quests</item>
+        <item>Long side quests</item>
+        <item>Spoils trading</item>
+        <item>Minigames</item>
+        <item>Free gifts</item>
+        <item>Mail</item>
+        <item>Platforms and rafts</item>
+        <item>Submarines</item>
+        <item>Eye reef chests</item>
+        <item>Big Octos and gunboats</item>
+        <item>Triforce Charts</item>
+        <item>Treasure Charts</item>
+        <item>Expensive purchases</item>
+        <item>Other places</item>
+        <item>Tingle chests</item>
+        <item>Sploosh Kaboom</item>
+        <item>Savage Labyrinth</item>
+        <item>Island puzzles</item>
+        <item>Dungeon secrets</item>
+        <item>Obscure places</item>
+    </string-array>
+    <string-array name="rando_progress_dungeons">
+        <item>Off</item>
+        <item>On</item>
+        <item>Race mode</item>
+    </string-array>
+    <string-array name="rando_placement">
+        <item>Where they always are</item>
+        <item>In their own dungeon</item>
+        <item>In any dungeon</item>
+        <item>Outside dungeons</item>
+        <item>Anywhere</item>
+    </string-array>
+    <string-array name="rando_caves">
+        <item>As they are</item>
+        <item>Caves shuffled</item>
+        <item>Caves and fountains</item>
+    </string-array>
+    <string-array name="rando_entrance_names">
+        <item>Dungeon entrances shuffled</item>
+        <item>Boss doors shuffled</item>
+        <item>Mini-boss doors shuffled</item>
+        <item>Doors shuffled</item>
+        <item>Other entrances shuffled</item>
+        <item>Mix dungeons with the others</item>
+        <item>Mix boss doors with the others</item>
+        <item>Mix mini-boss doors with the others</item>
+        <item>Mix caves with the others</item>
+        <item>Mix doors with the others</item>
+        <item>Mix other entrances with the others</item>
+        <item>One-way entrances (way back differs)</item>
+        <item>Random starting island</item>
+    </string-array>
+    <string-array name="rando_hint_names">
+        <item>Hints from the Ho Ho tribe</item>
+        <item>The Ho Ho tribe on Triforce Shards</item>
+        <item>Hints from the boat</item>
+        <item>The boat on the sword</item>
+        <item>On Windfall: where the bow is</item>
+        <item>Clearer hints</item>
+        <item>Hints for the always-important places</item>
+        <item>Hints say how important an item is</item>
+    </string-array>
+    <string-array name="rando_hint_count_names">
+        <item>Path hints</item>
+        <item>Barren hints</item>
+        <item>Item hints</item>
+        <item>Place hints</item>
+    </string-array>
+    <string-array name="rando_convenience_names">
+        <item>Instant text</item>
+        <item>Whole sea chart from the start</item>
+        <item>Quiet Swift Sail</item>
+        <item>Skip boss refights in Ganon\'s Tower</item>
+        <item>Warps between the dungeons</item>
+        <item>Fixed chances (less luck)</item>
+        <item>Sea compass mirrored left/right</item>
+        <item>No music</item>
+        <item>Charts shuffled</item>
+        <item>Chests show their contents (type)</item>
+    </string-array>
+    <!-- Android TV (MainActivity.isTv): the setup with the remote, files without a file chooser -->
+    <string name="tv_setup_text">On a TV: you play with a game controller (Bluetooth or USB); the remote works in the menus. If this TV has no file chooser, copy the files into this folder (with adb push, or a file manager allowed there) and choose “Use the files in the app\'s folder”:\n%1$s</string>
+    <string name="tv_import_button">Use the files in the app\'s folder</string>
+    <string name="tv_import_title">Files in the app\'s folder</string>
+    <string name="tv_import_empty">The folder is empty. Copy your disc image with its two keys, or a Cemu archive (.wua), into:\n%1$s\n\nFor example from a computer: adb push MyGame.wua %1$s/</string>
+    <string name="tv_no_chooser_title">No file chooser</string>
+    <string name="tv_no_chooser">This device has no file chooser for apps (common on TVs). Install a file manager that offers one, or copy the files into this folder with adb push:\n%1$s</string>
+    <!-- a phone as the TV's GamePad (PadHost, PadActivity) -->
+    <string name="pad_title">Phone as GamePad</string>
+    <string name="opt_page_devices">Other devices</string>
+    <string name="opt_page_devices_hint">Phones, tablets and TVs together in the same Wi-Fi: one runs the game, the others are its GamePad or its screen</string>
+    <string name="devices_note">One device runs the game, the others join it in the same Wi-Fi.\n\nThe game here, the picture on a TV or tablet: switch on “Others can join this device” below. Then on the TV or tablet: Game > Other devices > Be another device\'s screen.\n\nThe game on a TV, this device as the GamePad: Play on another screen.\n\nA device without the game joins straight away: long press the app icon (GamePad or Screen), or the buttons on its setup screen.</string>
+    <string name="devices_note_tv">One device runs the game, the others join it in the same Wi-Fi.\n\nThe game here, a phone or tablet as the GamePad: leave “Others can join this device” on. On the phone: Game > Other devices > Play on another screen, or long press the app icon > GamePad.\n\nThe game on a phone, this TV as its screen: on the phone switch on Game > Other devices > “Others can join this device”, then choose Be another device\'s screen here.</string>
+    <string name="opt_pad_host">Others can join this device</string>
+    <string name="opt_pad_host_hint">This device runs the game: phones, tablets and TVs with the app in the same Wi-Fi find it and become its GamePad or its screen. On by default on a TV.</string>
+    <string name="opt_pad_play">Play on another screen</string>
+    <string name="opt_pad_play_hint">This device becomes the GamePad of a TV, phone or tablet running this app in the same network: that one shows the game, this screen the GamePad\'s. Your saves go along.</string>
+    <string name="pad_become_text">The game here closes (saved as with Quit), and this device looks for TVs, phones and tablets running the app in your network.</string>
+    <string name="pad_become">Search</string>
+    <string name="pad_searching">Looking for devices running the app in this network…</string>
+    <string name="pad_none_hint">On the other device: the app open, Game > Other devices > Others can join this device on, and both in the same Wi-Fi.</string>
+    <string name="pad_address">Enter address…</string>
+    <string name="pad_address_hint">The TV\'s address in the network (for example 192.168.1.20), if it isn\'t found by itself:</string>
+    <string name="pad_leave_search">Stop looking and go back to the start?</string>
+    <string name="pad_keep_looking">Keep looking</string>
+    <string name="pad_back_to_game">Back to the game</string>
+    <string name="pad_connecting">Connecting to %1$s…</string>
+    <string name="pad_failed">No connection: %1$s</string>
+    <string name="pad_lost">The connection to the other device is lost. Trying again…</string>
+    <string name="pad_code_title">Code</string>
+    <string name="pad_code_text">Type the code the other device shows:</string>
+    <string name="pad_code_wrong">Wrong code. Type the code the other device shows:</string>
+    <string name="pad_old_version">The TV has another version of the app. Install the same version on both.</string>
+    <string name="pad_waiting">Connected to %1$s. The picture comes as soon as the game runs there.</string>
+    <string name="pad_send_game_title">%1$s has no game files</string>
+    <string name="pad_send_game_text">Send this device\'s game files (%1$s) to %2$s? It then prepares the game, which takes a while.</string>
+    <string name="pad_send">Send</string>
+    <string name="pad_no_game_here">This device has no game files to send either.</string>
+    <string name="pad_sending">Sending %1$s: %2$d %%</string>
+    <string name="pad_send_failed">Sending failed.</string>
+    <string name="pad_space_states">%1$s has only %2$s of free storage: save states (%3$s) stay on this device, the rest goes along now. Free up storage there to bring them too.</string>
+    <string name="pad_space_none">%1$s has only %2$s of free storage, about %3$s are needed: nothing was sent. Free up storage there and connect again.</string>
+    <string name="pad_tv_preparing">%1$s prepares the game. The picture comes as soon as it runs.</string>
+    <string name="pad_saves_restart">Your saves are on %1$s: it restarts with them…</string>
+    <string name="pad_end_saving">Bringing the saves back…</string>
+    <string name="pad_touch_buttons">Touch buttons</string>
+    <string name="pad_saves_to">Bring my saves along</string>
+    <string name="pad_saves_back">Bring the saves back when I leave</string>
+    <string name="pad_other_tv">Another device</string>
+    <string name="pad_end">End</string>
+    <string name="pad_what_game">the game files</string>
+    <string name="pad_what_saves">the saves</string>
+    <string name="pad_tv_code">%1$s wants to be the GamePad. Type this code on it: %2$s</string>
+    <string name="pad_tv_joined">%1$s is the GamePad now.</string>
+    <string name="pad_tv_left">%1$s is no longer the GamePad.</string>
+    <string name="pad_tv_receiving">Receiving %1$s from %2$s: %3$d %%</string>
+    <string name="pad_tv_game_failed">The game files could not be put in place.</string>
+    <string name="pad_tv_restart">The saves from the phone are here: the game restarts.</string>
+    <string name="pad_picture">GamePad picture</string>
+    <string name="pad_picture_text">The size the other device sends the GamePad picture in (now: %1$s). Larger is sharper but asks more of both devices and the network. None: this device is a controller only; the other device keeps the GamePad picture (+ shows it there) and sends nothing.</string>
+    <string name="pad_picture_none">None (controller)</string>
+    <string name="pad_picture_drawn">Drawn here</string>
+    <string name="pad_picture_drawn_video">Drawn here, the game\'s own screens as video</string>
+    <string name="pad_screen_items">ITEMS</string>
+    <string name="pad_screen_collection">COLLECTION</string>
+    <string name="pad_screen_wait">The items show here once the game runs there.</string>
+    <string name="pad_screen_options">OPTIONS</string>
+    <string name="pad_screen_map">MAP</string>
+    <string name="pad_screen_save">Save</string>
+    <string name="pad_screen_options_button">Options</string>
+    <string name="pad_screen_back">Back</string>
+    <string name="pad_screen_collection_hint">Your journey so far: %1$d%%. Tap a thing for its name.</string>
+    <string name="pad_picture_on_tv">The GamePad picture stays on the TV: + shows it there.</string>
+    <string name="pad_other_release">The other device plays the %1$s release of the game, this one the %2$s release. The game save goes along all the same (made fit for the other release); save states can\'t: they belong to one release\'s game, so they stay where they are.</string>
+    <string name="pad_screen_title">Screen for another device</string>
+    <string name="pad_screen_become_text">The game here closes (saved as with Quit), and this device looks for a device running the app in your network to be its screen: it shows the game and plays its sound, the other one plays and shows the GamePad.</string>
+    <string name="pad_screen_picture">Game picture</string>
+    <string name="pad_screen_picture_text">The size the other device sends the game picture in (now: %1$s). Larger is sharper but asks more of the network.</string>
+    <string name="opt_pad_screen">Be another device\'s screen</string>
+    <string name="opt_pad_screen_hint">This device shows the game of a phone or tablet running this app in the same network (and plays its sound): that one runs the game, shows the GamePad and is the controller. For a weak device with a large screen.</string>
+    <string name="pad_tv_screen_joined">%1$s is the screen now.</string>
+    <string name="pad_sound_screen">Sound here</string>
+    <string name="pad_sound_pad">GamePad sounds here</string>
+    <string name="pad_delays">Delay: picture %1$s ms, network round trip %2$s ms, sound %3$s ms</string>
+    <string name="shortcut_pad">GamePad</string>
+    <string name="shortcut_pad_long">GamePad for another device</string>
+    <string name="shortcut_screen">Screen</string>
+    <string name="shortcut_screen_long">Screen for another device</string>
+    <string name="pad_console_options">Console options</string>
+    <string name="pad_send_game_code_text">Send this device\'s game files (%1$s) to %2$s? This device first prepares the game code for its processor (a few minutes here), so %2$s can start the game right away instead of preparing it itself, which takes much longer there.</string>
+    <string name="pad_preparing_code">Preparing the game code for %1$s: %2$d of %3$d</string>
+    <string name="pad_what_code">the game code</string>
+    <string name="tv_setup_screen">Or without any game files here: choose “Be another device\'s screen”. A phone or tablet with the app and your game then runs it and is the GamePad; this TV shows the game and plays its sound.</string>
+    <string name="drc_game_there">Game picture there (TV by cast or cable)</string>
+    <string name="pad_code_title_other">%1$s prepares its game code</string>
+    <string name="pad_code_offer">%1$s is preparing the game code for its processor itself, which can take long there (on a TV box up to an hour). This device can do it in a few minutes and send it; %1$s then starts the game. Prepare it here?</string>
+    <string name="pad_code_prepare">Prepare here</string>
+    <string name="choice_text">How do you want to play now?</string>
+    <string name="choice_here">Play here</string>
+    <string name="choice_here_text">The game runs on this device.</string>
+    <string name="choice_pad">Be a GamePad</string>
+    <string name="choice_pad_text">Another device runs the game, this one is its GamePad.</string>
+    <string name="choice_screen">Wait for a device</string>
+    <string name="choice_screen_text">This device shows the game of a phone or tablet that joins it.</string>
+    <string name="choice_later">This page comes at every start: Game > Other devices > Choose at the start.</string>
+    <string name="pad_none_hint_screen">On the phone or tablet with the game: Game > Other devices > Show on a TV, then pick this device. Or this one finds it here once Others can join this device is on there (both in the same Wi-Fi): the first device found is joined.</string>
+    <string name="receiver_close">Close</string>
+    <string name="receiver_leave">Stop looking and close?</string>
+    <string name="search_splash">Splash!</string>
+    <string name="search_boom">Kaboom!</string>
+    <string name="opt_start_choice">Choose at the start</string>
+    <string name="opt_start_choice_hint">Each start of the app asks first: play here, be another device\'s GamePad, or wait for a device and be its screen.</string>
+    <string name="pad_tv_code_screen">%1$s wants to be this device\'s screen. Type this code on it: %2$s</string>
+    <string name="opt_pad_cast">Show on a TV</string>
+    <string name="opt_pad_cast_hint">Pick a TV or tablet waiting to be the screen (the screen app open there, or Be another device\'s screen): it shows the game and plays its sound, this device stays the GamePad. No code to type.</string>
+    <string name="pad_cast_looking">Looking for screens in this Wi-Fi… On the TV: the screen app open (or Game > Other devices > Be another device\'s screen there).</string>
+    <string name="pad_cast_pick">These are waiting to be the screen. Pick one: it joins this device.</string>
+    <string name="pad_cast_sent">Asking %1$s to be the screen…</string>
+    <string name="pad_cast_failed">%1$s didn\'t answer. Is its search page still open?</string>
+    <string name="update_title">App updates</string>
+    <string name="update_check_btn">Check for updates</string>
+    <string name="update_check_short">Check updates</string>
+    <string name="update_check_menu">Check for updates</string>
+    <string name="update_check_menu_hint">Check GitHub Releases for a newer version of the app and install it without losing saves</string>
+    <string name="update_auto_check">Auto-check for updates</string>
+    <string name="update_auto_check_hint">Check GitHub Releases in the background when the app starts (at most once every 12 hours)</string>
+    <string name="update_status_current">Current %1$s</string>
+    <string name="update_status_available">%1$s available!</string>
+    <string name="update_checking">Checking GitHub Releases…</string>
+    <string name="update_up_to_date">You already have the latest version (%1$s).</string>
+    <string name="update_not_published">No published GitHub releases were found yet.</string>
+    <string name="update_check_failed">Failed to check for updates:\n%1$s</string>
+    <string name="update_available_title">Update available: %1$s</string>
+    <string name="update_available_body">New version %1$s is available (installed: %2$s).\nAPK size: %3$s</string>
+    <string name="update_size_unknown">unknown</string>
+    <string name="update_skip_version">Skip version</string>
+    <string name="update_later">Later</string>
+    <string name="update_install_now">Update now</string>
+    <string name="update_open_page">Open release</string>
+    <string name="update_downloading">Downloading %1$s: %2$d%% (%3$s)</string>
+    <string name="update_bad_checksum">Downloaded file SHA-256 verification failed</string>
+    <string name="update_download_failed">Failed to download the update:\n%1$s</string>
+    <string name="update_permission_needed">Allow installing unknown apps from ZeldaWWHD-Android in Android Settings, then return to this screen to finish updating.</string>
+    <string name="update_open_settings">Open settings</string>
+    <string name="update_install_failed">Failed to start the package installer:\n%1$s</string>
+    <string name="opt_rus_mode">Russian patch source</string>
+    <string name="opt_rus_mode_hint">Auto uses the built-in Zelda64Rus v1.03 overlay unless the dump already contains a Russian translation. Applies after a restart.</string>
+    <string name="opt_rus_mode_hint_embedded">An embedded Russian translation was detected inside your game dump — Auto falls back to the dump\'s own files to avoid conflicts. Applies after a restart.</string>
+    <string-array name="rus_patch_modes">
+        <item>Auto (fallback if embedded)</item>
+        <item>Built-in (Zelda64Rus v1.03)</item>
+        <item>Dump / mod packs only</item>
+    </string-array>
+</resources>

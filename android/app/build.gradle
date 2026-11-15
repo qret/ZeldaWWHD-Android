@@ -1,0 +1,175 @@
+// The app bundles libwwhd.so, built by the repository's top-level CMakeLists.txt. That needs the
+// recompiled game code in build/gen (tools/recomp/recomp.py) first.
+plugins {
+    id 'com.android.application'
+}
+
+def shaderTemplate = file((project.findProperty('wwhdShaderTemplate') ?: rootProject.file('../../private/shader-template/template.bin').path) as String)
+def templateAssets = layout.buildDirectory.dir('generated/shader-template').get().asFile
+// the randomizer's data (logic, code patches, pictures; runtime/third_party/twwhd_rando) as assets/rando/
+def randoAssets = layout.buildDirectory.dir('generated/rando-data').get().asFile
+def gitBranch = { ->
+    try {
+        return providers.exec { commandLine 'git', '-C', rootProject.projectDir.path, 'rev-parse', '--abbrev-ref', 'HEAD' }
+                .standardOutput.asText.get().trim()
+    } catch (Exception ignored) {
+        return ''
+    }
+}()
+def publicRelease = project.hasProperty('wwhdPublicRelease') ? project.property('wwhdPublicRelease').toString().toBoolean()
+                                                             : (gitBranch == 'android' || gitBranch.startsWith('release-'))
+// remote play (this device as another's GamePad or screen, others joining it, Show on a TV): not in published releases
+// yet (-PwwhdRemotePlay=true there too); test builds have it
+def remotePlay = project.hasProperty('wwhdRemotePlay') ? project.property('wwhdRemotePlay').toString().toBoolean() : !publicRelease
+
+android {
+    namespace 'org.wwhdrecomp.app'
+    buildFeatures {
+        buildConfig true
+    }
+    // translations (res/values-xx) may cover only part of the texts: the rest shows in English
+    lint {
+        disable 'MissingTranslation'
+    }
+    compileSdk 36
+    ndkVersion '27.2.12479018'
+
+    def verProps = new Properties()
+    def verFile = rootProject.file('../version.properties')
+    if (verFile.exists()) {
+        verFile.withInputStream { verProps.load(it) }
+    }
+
+    defaultConfig {
+        applicationId 'org.wwhdrecomp.app'
+        minSdk 30          // Vulkan 1.1, AAudio, 39-bit+ address space handling
+        targetSdk 36
+        // -PwwhdVersionCode / -PwwhdVersionName override version.properties when set explicitly
+        versionCode((project.findProperty('wwhdVersionCode') ?: verProps.getProperty('APP_VERSION_CODE', '1')) as int)
+        versionName project.findProperty('wwhdVersionName') ?: verProps.getProperty('APP_VERSION', '1.0.0')
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        def appName = verProps.getProperty('APP_NAME', 'ZeldaWWHD-Android')
+        def appAuthor = verProps.getProperty('APP_AUTHOR', 'qret')
+        def githubRepo = project.findProperty('wwhdGithubRepo') ?: verProps.getProperty('APP_REPO') ?: "${appAuthor}/${appName}"
+        buildConfigField 'String', 'GITHUB_REPO', "\"${githubRepo}\""
+        buildConfigField 'String', 'RELEASE_APK_NAME', "\"${appName}.apk\""
+        // developer tools in Java that published releases leave out (ShaderTour)
+        buildConfigField 'boolean', 'PUBLIC_RELEASE', publicRelease.toString()
+        // the screen-only app (module receiver) shares this code: false here
+        buildConfigField 'boolean', 'RECEIVER', 'false'
+        buildConfigField 'boolean', 'REMOTE_PLAY', remotePlay.toString()
+        // the icon's shortcuts (GamePad / screen for another device): only with remote play
+        manifestPlaceholders = [appShortcuts: remotePlay ? '@xml/shortcuts' : '@xml/shortcuts_none']
+        externalNativeBuild {
+            cmake {
+                targets 'wwhd', 'wwhdrando', 'main_hook', 'hook_impl'  // + the randomizer, libadrenotools' hooks (custom GPU drivers)
+                arguments '-DANDROID_STL=c++_static'
+                // -PwwhdGenDir=<dir>: recompiled code somewhere other than build/gen
+                if (project.hasProperty('wwhdGenDir')) arguments "-DGEN_DIR=${project.property('wwhdGenDir')}"
+                // -PwwhdGenObjects=<dir>: game code from the LLVM recompiler's objects (testing)
+                if (project.hasProperty('wwhdGenObjects')) arguments "-DGEN_OBJECTS=${project.property('wwhdGenObjects')}"
+                // -PwwhdDeviceRecomp: no game code in the APK; the app recompiles it on the device
+                if (project.hasProperty('wwhdDeviceRecomp')) arguments '-DWWHD_DEVICE_RECOMP=ON'
+                // -PwwhdLlvmDir=<dir> or WWHD_LLVM_DIR env: prebuilt LLVMConfig.cmake for arm64
+                def llvmDir = project.findProperty('wwhdLlvmDir') ?: System.getenv('WWHD_LLVM_DIR')
+                if (llvmDir && file("${llvmDir}/lib/cmake/llvm/LLVMConfig.cmake").exists()) arguments "-DWWHD_LLVM_DIR=${llvmDir}"
+                // published releases (built from the branches android / release-*, or -PwwhdPublicRelease=true):
+                // developer exports such as WWHD_TEMPLATE_EXPORT are off; every other build (tests) keeps them
+                if (publicRelease) arguments '-DWWHD_PUBLIC_RELEASE=ON'
+            }
+        }
+    }
+
+    // A release key for APKs you share (-PwwhdDeviceRecomp: no game code in them): android/keystore.properties
+    // with storeFile, storePassword, keyAlias, keyPassword. Never commit it or the key; keep both backed
+    // up (an app signed with another key can't update it). Without the file, release builds use the
+    // local debug key (fine for personal builds of your own game).
+    def keystoreProps = rootProject.file('keystore.properties')
+    signingConfigs {
+        if (keystoreProps.exists()) {
+            release {
+                def p = new Properties()
+                keystoreProps.withInputStream { p.load(it) }
+                storeFile file(p.getProperty('storeFile'))
+                storePassword p.getProperty('storePassword')
+                keyAlias p.getProperty('keyAlias')
+                keyPassword p.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystoreProps.exists() ? signingConfigs.release : signingConfigs.debug
+            externalNativeBuild { cmake { arguments '-DCMAKE_BUILD_TYPE=Release' } }
+        }
+        debug {
+            // the runtime is unusably slow at -O0; keep debug info but optimize
+            externalNativeBuild { cmake { arguments '-DCMAKE_BUILD_TYPE=RelWithDebInfo' } }
+        }
+    }
+
+    // Debug builds only: private assets from outside the repository, never in git or a release APK
+    // (e.g. story presets made from other people's saves, for your own testing: assets/presets/*.wwp).
+    // -PwwhdPrivateDir=<dir>; default: the folder "private" next to the repository.
+    def privateAssets = new File((project.findProperty('wwhdPrivateDir') ?: rootProject.file('../../private').path) as String, 'assets')
+    // The shader head start's template (code-free: program hashes, registers, pipeline state; see
+    // notes/todo-shader-headstart.md), packaged as assets/shader_template.bin into every build when
+    // present. Kept outside the repository. -PwwhdShaderTemplate=<file>; default:
+    // private/shader-template/template.bin next to the repository.
+    sourceSets {
+        main {
+            assets.srcDirs += [templateAssets, randoAssets]
+        }
+        debug {
+            if (privateAssets.isDirectory()) assets.srcDirs += [privateAssets]
+        }
+        // without remote play no network at all (as up to 0.9.8): its permissions taken out again
+        release {
+            if (!remotePlay) manifest.srcFile 'src/noremote/AndroidManifest.xml'
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('../../CMakeLists.txt')
+            buildStagingDirectory file('../../build/android-cxx')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging false   // stored uncompressed and mapped directly from the APK
+        }
+    }
+}
+
+def copyShaderTemplate = tasks.register('copyShaderTemplate', Sync) {
+    from(shaderTemplate.exists() ? [shaderTemplate] : []) { rename { 'shader_template.bin' } }
+    into templateAssets
+    inputs.property('template', shaderTemplate.exists() ? shaderTemplate.path : '')
+}
+preBuild.dependsOn copyShaderTemplate
+
+// as the randomizer's CMakeLists lays out its data folder (data/asm, data/assets, data/logic, data/customizer)
+def copyRandoData = tasks.register('copyRandoData', Sync) {
+    def r = rootProject.file('../runtime/third_party/twwhd_rando')
+    into new File(randoAssets, 'rando')
+    from(new File(r, 'asm')) { include 'custom_symbols.yaml', 'patch_diffs/**'; into 'asm' }
+    // the EUR and JPN releases' ports (tools/rando/port_rando.py)
+    from(new File(r, 'asm_eur')) { include 'custom_symbols.yaml', 'patch_diffs/**', 'address_map.txt'; into 'asm_eur' }
+    from(new File(r, 'asm_jpn')) { include 'custom_symbols.yaml', 'patch_diffs/**', 'address_map.txt'; into 'asm_jpn' }
+    from(new File(r, 'assets')) { into 'assets' }
+    from(new File(r, 'logic/data')) { exclude '*example*'; into 'logic' }
+    from(new File(r, 'customizer/data')) { into 'customizer' }
+    from(new File(r, 'wwhd')) { into 'wwhd' }  // the spoiler log's places (tools/rando/spoiler_places.py)
+}
+preBuild.dependsOn copyRandoData

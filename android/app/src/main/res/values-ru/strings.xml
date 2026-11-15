@@ -1,0 +1,1990 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Подсказки мини-игр и геймплея -->
+    <string name="hint_ok">Понятно!</string>
+    <string name="hint_never">Больше не показывать</string>
+    <string name="hint_mg_board">*Коснитесь клетки* на поле, чтобы прицелиться.\nМожно провести палец на другую клетку.\n*Отпустите палец* для выстрела!</string>
+    <string name="hint_mg_puzzle">*Коснитесь плитки* на одной линии с пустым местом,\nчтобы сдвинуть её, или *потяните* к нему.\nЦелые ряды двигаются сразу!</string>
+    <string name="hint_mg_mail">*Коснитесь ячейки* со знаком письма,\nчтобы рассортировать его туда!</string>
+    <string name="hint_mg_cannon">*Проведите* по экрану для наведения пушки.\n*Коснитесь* для выстрела!</string>
+    <string name="hint_mg_auction">*Коснитесь любого места* экрана,\nчтобы поднять ставку!</string>
+    <string name="hint_mg_choice">Чтобы ответить, просто *коснитесь строки*,\nкоторую хотите выбрать.</string>
+    <string name="hint_mg_number">*Проведите вверх или вниз* для смены цифры,\n*влево или вправо* для выбора разряда.\n*Коснитесь*, когда число готово!</string>
+    <string name="hint_mg_shop">*Коснитесь предмета*, чтобы рассмотреть ближе.\n*Коснитесь ещё раз*, чтобы купить!</string>
+    <string name="hint_mg_figure">*Проведите*, чтобы повернуть фигурку.\n*Сведите или разведите* два пальца для масштаба!</string>
+    <string name="hint_mg_conduct">Удерживайте палец на *левой половине* для такта:\nслева — 4/4, справа — 6/4, не держать — 3/4.\n*Проводите по правой половине*, чтобы дирижировать!</string>
+    <string name="hint_mg_conduct_pad">*Правая панель*: коснитесь или проведите к знаку ноты,\nчтобы взмахнуть жезлом.\n*Левая панель*: задавайте размер такта (4/4, 3/4, 6/4)!</string>
+    <string name="hint_mg_wind">*Потяните синюю стрелку* вокруг компаса,\nчтобы выбрать направление ветра.\nЗатем нажмите *зелёную кнопку*!</string>
+    <string name="hint_leaf_glide">Планирование: *нажмите кнопку листа*,\nчтобы сложить его и опуститься; нажмите снова\nв падении, чтобы лететь дальше.\n*Удерживайте*, чтобы махать листом в воздухе!</string>
+    <string name="hint_ring">*Удерживайте кнопку предмета*, чтобы выбрать предмет\nиз кольца: *проведите* к нему и *отпустите*.\nКороткое нажатие использует предмет как обычно.\nСумки открываются отдельными кольцами!</string>
+    <string name="hint_wind_dial">*Указатель ветра* на мини-карте показывает ветер.\n*Проведите* от него, чтобы сразу сменить направление.\nГеймпад: *зажмите −*, *наклоните правый стик*, отпустите −.</string>
+    <string name="hint_songs_button">Зажмите *кнопку микрофона* (или *L*) и спойте,\nнапойте или насвистите изученную мелодию.\n*Отпустите* в конце — Линк сыграет её!</string>
+    <string name="hint_songs_auto">Спойте, напойте или насвистите изученную мелодию:\n*микрофон* слушает!\nСделайте короткую паузу после *последней ноты*.</string>
+    <string name="hint_songs_try">Хотите сначала *попробовать*? Удерживайте микрофон\nи пойте: вы увидите каждую *ноту*, в которую попали.\nВо время тренировки Линк ничего не играет.</string>
+    <string name="hint_try_yes">Попробовать!</string>
+    <string name="hint_try_no">Не сейчас</string>
+    <string name="song_play_now">Распознана мелодия *%1$s*!\nСыграть её по-настоящему? Тогда спойте\nещё раз — Линк исполнит её.</string>
+    <string name="song_play_yes">Сыграть!</string>
+    <string name="song_play_no">Тренироваться дальше</string>
+
+    <!-- Читы -->
+    <string name="cheat_apply">Применить</string>
+    <string name="cheat_bags">Наполнить сумки</string>
+    <string name="cheat_bags_done">Сумка для трофеев и сумка наживки наполнены.</string>
+    <string name="cheat_bags_hint">Добавляет Сумку для трофеев и Сумку наживки (если их нет), все трофеи ×99, наживку и груши Хёи</string>
+    <string name="cheat_figurines">Заполнить галерею Нинтендо</string>
+    <string name="cheat_figurines_hint">Все фигурки работы Карлова. После этого Карлов покидает мастерскую, как в финале</string>
+    <string name="cheat_figurines_done">Все фигурки добавлены в галерею.</string>
+    <string name="cheat_figurines_member">Сначала вступите в галерею: принесите Карлову цветное фото.</string>
+    <string name="cheat_dungeon">Карта, компас и ключ босса (текущее подземелье)</string>
+    <string name="cheat_dungeon_done">Карта, компас и ключ босса для этого подземелья получены.</string>
+    <string name="cheat_inf_ammo">Бесконечные стрелы и бомбы</string>
+    <string name="cheat_inf_bags">Бесконечная наживка и трофеи</string>
+    <string name="cheat_inf_bags_hint">Использованная наживка и груши Хёи возвращаются, трофеи остаются на 99</string>
+    <string name="cheat_inf_breath">Бесконечное плавание</string>
+    <string name="cheat_inf_breath_hint">Шкала плавания не тратится: Линк не устаёт и не тонет в глубокой воде</string>
+    <string name="cheat_one_hit">Убийство с одного удара</string>
+    <string name="cheat_one_hit_hint">Враги гибнут от одного удара (кроме боссов со своими счётчиками)</string>
+    <string name="cheat_fast_push">Быстрое толкание блоков</string>
+    <string name="cheat_fast_push_hint">Блоки и ящики двигаются примерно в 2,5 раза быстрее и без задержки</string>
+    <string name="cheat_inf_health">Бесконечное здоровье</string>
+    <string name="cheat_inf_magic">Бесконечная магия</string>
+    <string name="cheat_inf_rupees">Бесконечные рупии</string>
+    <string name="cheat_items">Выдать все предметы</string>
+    <string name="cheat_items_done">Все предметы выданы.</string>
+    <string name="cheat_items_hint">Весь инвентарь, Световые стрелы, Делюкс-пиктобокс, Браслеты силы, 4 бутылки, 99 стрел и бомб</string>
+    <string name="cheat_key">Добавить малый ключ (текущее подземелье)</string>
+    <string name="cheat_key_done">Добавлен один малый ключ.</string>
+    <string name="cheat_moon_anims">Случайные позы взлёта</string>
+    <string name="cheat_moon_anims_hint">При каждом взлёте выбирается одна из 14 поз вместо двух прыжковых</string>
+    <string name="cheat_moon_fly">Скорость полёта</string>
+    <string name="cheat_moon_jump">Лунный прыжок</string>
+    <string name="cheat_moon_jump_hint">Удерживайте кнопку для набора высоты, управляйте левым стиком. Если на кнопке назначен обычный прыжок, приоритет у лунного</string>
+    <string name="opt_jump_button">Кнопка на геймпаде</string>
+    <string name="opt_jump_button_hint">На сенсоре у прыжка своя кнопка. На геймпаде занятая кнопка передаёт действие другой или освобождает слот предмета</string>
+    <string name="opt_jump_clash">%1$s нажимает %2$s в игре. С %3$s на ней будут срабатывать оба действия.</string>
+    <string name="opt_jump_clash_move">Перенести: %1$s перейдёт на %2$s.</string>
+    <string name="opt_jump_clash_nofree">Для %1$s не осталось свободных кнопок геймпада.</string>
+    <string name="opt_jump_clash_remove">Убрать: %1$s больше не нажимается с геймпада; предмет недоступен с контроллера (остальные слоты сохранятся).</string>
+    <string name="opt_jump_clash_remove_ring">Убрать: %1$s больше не нажимается с геймпада; кольцо предметов сохраняет его действие (Дирижёр ветров, пушка, кран).</string>
+    <string name="opt_jump_move">Перенести</string>
+    <string name="opt_jump_remove">Убрать</string>
+    <string name="opt_jump_move_l1">Перенести на L1</string>
+    <string name="opt_jump_move_down">Перенести на крестовину вниз</string>
+    <string name="opt_jump_clash_extra">Перенос на L1 / Вниз: %1$s перейдёт на эту кнопку и сохранит предмет, в меню отобразится новая кнопка. L1 перестанет нажимать L на Wii U (перелистывание и кнопка микрофона); крестовина вниз останется обычной вне игры.</string>
+    <string name="cheat_moon_nofall">Без урона от падения</string>
+    <string name="cheat_moon_nofall_hint">Приземление после полёта никогда не наносит урон</string>
+    <string name="cheat_moon_rise">Скорость подъёма</string>
+    <string name="cheat_songs">Все мелодии</string>
+    <string name="cheat_songs_done">Все мелодии изучены.</string>
+    <string name="cheat_stats">20 сердец, двойная магия, 5000 рупий</string>
+    <string name="cheat_stats_done">Выдано: 20 сердец, двойная магия и 5000 рупий.</string>
+    <string name="cheat_stats_hint">Также полностью восстанавливает здоровье и магию</string>
+    <string name="cheat_sword">Экипировать Высший меч и Зеркальный щит</string>
+    <string name="cheat_sword_done">Высший меч и Зеркальный щит экипированы до следующей загрузки сохранения.</string>
+    <string name="cheat_sword_hint">Действует до повторной загрузки сохранения</string>
+    <string name="cheat_triforce">Все осколки Трифорса</string>
+    <string name="cheat_triforce_done">Все осколки Трифорса собраны.</string>
+    <string name="cheats_about">Меняют текущее сохранение (функции оригинального порта). Применяются после загрузки файла игры; сохранитесь в игре, чтобы закрепить изменения.</string>
+    <string name="cheats_story_about">⚠️ Сюжетные читы могут изменить или сломать события сюжета: игра может пропустить или повторить важные сцены. Сначала сохранитесь в запасной слот.</string>
+    <string name="cheats_story_confirm">Это может изменить или нарушить ход сюжета. Сначала сохранитесь в запасной слот. Применить?</string>
+
+    <!-- Базовые элементы и настройки графики -->
+    <string name="controller_pro">Wii U Pro Controller</string>
+    <string name="controls_classic">Классическое</string>
+    <string name="controls_flexible">Гибкое</string>
+    <string name="dev_off">Режим разработчика выключен</string>
+    <string name="dev_on">Режим разработчика включён (Моды: Телепорт)</string>
+    <string name="drc_in_layout">В раскладке экрана</string>
+    <string name="drc_second_display">Второй дисплей</string>
+    <string name="drc_shape_fill">Заполнять экран</string>
+    <string name="drc_shape_original">Оригинальное 16:9</string>
+    <string name="dyn_res_down_to">До %1$s× (%2$s)</string>
+    <string name="fg_about">Добавляет промежуточные кадры между родными 30 к/с игры с помощью генерации кадров Lossless Scaling. Требуется ваш файл Lossless.dll из установленного Lossless Scaling (Steam: steamapps/common/Lossless Scaling). Скопируйте его на устройство и выберите здесь. Сгенерированные кадры добавляют задержку около одного кадра.</string>
+    <string name="fg_dll_tested_hint">Установлен: проверенная версия</string>
+    <string name="fg_dll_untested_hint">Установлен: непроверенная версия (возможны артефакты)</string>
+    <string name="fg_error">Генерация кадров не работает: %1$s</string>
+    <string name="fg_multiplier_item">×%1$d (%2$d к/с)</string>
+    <string name="fg_multiplier_item_over">×%1$d (%2$d к/с: выше частоты экрана, кадры не отобразятся)</string>
+    <string name="fg_performance">Производительность</string>
+    <string name="fg_quality">Качество (выше нагрузка на GPU)</string>
+    <string name="gpu_driver_about">На GPU Adreno игру можно запустить на стороннем драйвере Vulkan вместо системного — например, Mesa Turnip или более новом Qualcomm. Используйте пакеты AdrenoTools (.zip с meta.json и драйвером), как в других эмуляторах. Драйвер вступит в силу после перезапуска. При сбое запуска система вернётся к штатному драйверу.</string>
+    <string name="gpu_driver_fell_back">Не удалось загрузить %1$s — используется системный драйвер. Следующий запуск повторит попытку с ним.</string>
+    <string name="gpu_driver_install">Установить пакет драйвера…</string>
+    <string name="gpu_driver_install_hint">.zip-архив с meta.json и файлом драйвера</string>
+    <string name="gpu_driver_remove">Удалить</string>
+    <string name="gpu_driver_running">Сейчас используется: %1$s</string>
+    <string name="gpu_driver_system">Системный драйвер</string>
+    <string name="gpu_driver_system_hint">Штатный драйвер устройства</string>
+    <string name="gpu_driver_use">Использовать</string>
+    <string name="interp_fps">%d к/с (интерполяция)</string>
+    <string name="interp_off">30 к/с (оригинал)</string>
+    <string name="fps_generated">60 к/с (генерация)</string>
+    <string name="opt_about">О программе</string>
+    <string name="opt_aniso">Анизотропная фильтрация 16×</string>
+    <string name="opt_ao">Затенение (Ambient Occlusion)</string>
+    <string name="opt_ao_hires">Глубина AO в полном разрешении</string>
+    <string name="opt_area_blur">Мягкое размытие в высоком разрешении</string>
+    <string name="opt_area_blur_hint">Выше 1.5× освещение и bloom масштабируются как на 720p — без мелкой сетки вокруг объектов</string>
+    <string name="opt_aspect">Соотношение экрана</string>
+    <string name="opt_auto_slot">Автосохранение %1$d</string>
+    <string name="opt_auto_state">Автосохранение состояний</string>
+    <string name="opt_auto_state_hint">Периодически сохраняет состояние без остановки игры в два чередующихся автослота</string>
+    <string name="opt_back">Назад</string>
+    <string name="opt_bench">Подобрать лучшие настройки</string>
+    <string name="opt_bench_hint">Короткий тест производительности устройства с автоматическим выбором профиля (игра перезапустится)</string>
+    <string name="opt_buttons">Кнопки геймпада</string>
+    <string name="opt_buttons_custom">Своя раскладка</string>
+    <string name="opt_buttons_default">По умолчанию</string>
+    <string name="opt_buttons_hint">Назначение кнопок контроллера на кнопки Wii U</string>
+    <string name="opt_buttons_note">Выберите кнопку Wii U, затем нажмите нужную кнопку контроллера. Занятые кнопки меняются местами. «Прыжок везде» и «Лунный прыжок» предупредят о конфликте. Home / Guide и удержание Select всегда открывают меню.</string>
+    <string name="opt_buttons_press">Нажмите кнопку геймпада для %1$s (сейчас: %2$s).\n\nHome / Guide или Отмена оставит без изменений.</string>
+    <string name="opt_buttons_reset">Сбросить по умолчанию</string>
+    <string name="opt_extra_l1">L1 как кнопка предмета</string>
+    <string name="opt_extra_l1_hint">Забирает слот X, Y или R на L1. При этом L1 перестаёт нажимать Wii U L (листание страниц и кнопка микрофона)</string>
+    <string name="opt_extra_down">Крестовина вниз как кнопка предмета</string>
+    <string name="opt_extra_down_hint">Как L1, но только в самой игре; в меню работает как обычная кнопка вниз. На экране инвентаря зажмите ZL и нажмите вниз для назначения предмета</string>
+    <string name="opt_slot_labels">Подписи кнопок предметов</string>
+    <string name="opt_slot_labels_hint">На игровых кнопках и слотах GamePad. Авто: A1, A2, A3 для сенсора и обозначения геймпада при подключении контроллера</string>
+    <string-array name="slot_labels">
+        <item>Авто</item>
+        <item>A1, A2, A3</item>
+        <item>X, Y, R (оригинал)</item>
+    </string-array>
+
+    <!-- Мастер настройки контроллера -->
+    <string name="cs_title">Настройка геймпада</string>
+    <string name="cs_menu_hint">Пошагово: назначение кнопок, выбор раскладки, проверка работы</string>
+    <string name="cs_no_controller">Геймпад не обнаружен. Подключите его (или нажмите любую кнопку на нём) и повторите попытку.</string>
+    <string name="cs_buttons_for">Для: %1$s</string>
+    <string name="cs_offer_title">Новый геймпад</string>
+    <string name="cs_offer_text">Подключён %1$s.\n\nНастроить его? За пару шагов вы увидите назначение кнопок в игре и сможете выбрать схему, в том числе под «Прыжок везде». Всё можно изменить позже в Управление › Настройка геймпада.</string>
+    <string name="cs_offer_never">Не спрашивать</string>
+    <string name="cs_offer_later">Позже</string>
+    <string name="cs_offer_yes">Настроить</string>
+    <string name="cs_first_title">Обнаружен геймпад</string>
+    <string name="cs_first_text">Обнаружен геймпад %1$s.\n\nЭкранные кнопки автоматически скрыты, пока подключён геймпад или встроенный контроллер консоли (режим можно изменить в Управление › Экранное управление).\n\nНастроить кнопки и раскладку прямо сейчас?</string>
+    <string name="cs_intro">%1$s\n\nИгра рассчитана только на Wii U GamePad. Каждой его кнопке соответствует одна кнопка вашего геймпада — настройки сохраняются индивидуально.\n\nВ игре задействованы все кнопки, кроме L и крестовины вниз. Поэтому «Прыжок везде» и «Лунный прыжок» либо делят L (L1 / LB), либо забирают кнопку у игры с переносом её функции на L или снятием с контроллера.</string>
+    <string name="cs_next">Далее</string>
+    <string name="cs_letters_title">Буквы на геймпаде (%1$d/4)</string>
+    <string name="cs_letters_first">Какие буквы нанесены на четыре кнопки справа? У разных производителей они отличаются.\n\nНажмите кнопку с обозначением %1$s.\n\nТогда на экране и слотах предметов будут отображаться буквы именно вашего геймпада.</string>
+    <string name="cs_letters_next">Нажмите кнопку с обозначением %1$s.</string>
+    <string name="cs_letters_none">Без букв</string>
+    <string name="cs_letters_keep">Оставить</string>
+    <string name="cs_letters_not_face">Это не одна из четырёх правых кнопок.</string>
+    <string name="cs_letters_taken">Эта кнопка уже назначена как %1$s.</string>
+    <string name="cs_place_text">Где находится кнопка %1$s?\n\nКнопки игры на экране будут показаны в соответствии с расположением на вашем геймпаде.</string>
+    <string name="cs_place_south">Снизу</string>
+    <string name="cs_place_east">Справа</string>
+    <string name="cs_place_north">Сверху</string>
+    <string name="cs_place_west">Слева</string>
+    <string name="cs_place_marks">Nintendo %1$s · Xbox %2$s · PlayStation %3$s</string>
+    <string name="cs_face_title">Правые кнопки</string>
+    <string name="cs_face_text">Как должны работать четыре кнопки справа?\n\nПо положению: как на Wii U GamePad. Нижняя — меч (B на Wii U), правая — действие (A). Буквы вашего контроллера всё равно будут показаны на слотах.\n\nПо буквам: ваша A действует как A (действие), B как меч, X и Y — предметы A2 и A1.</string>
+    <string name="cs_face_letters">По буквам</string>
+    <string name="cs_face_position">По положению</string>
+    <string name="cs_preset_title">Схема управления</string>
+    <string name="cs_preset_text">Выберите базовую раскладку. Отдельные кнопки можно переназначить позже.</string>
+    <string name="cs_preset_original">Оригинальная</string>
+    <string name="cs_preset_original_text">Все кнопки как на Wii U. «Прыжок везде» и «Лунный прыжок» (если включены) на L1 / LB.</string>
+    <string name="cs_preset_takeoff">Прыжок вместо слота предмета</string>
+    <string name="cs_preset_takeoff_text">Назначает «Прыжок везде» на кнопку предмета (A1, A2 или A3). Слот отключается с контроллера, два других остаются. Включает «Прыжок везде».</string>
+    <string name="cs_preset_tol">Прыжок на любой кнопке, старое на L</string>
+    <string name="cs_preset_tol_text">Назначает «Прыжок везде» на выбранную вами кнопку, а её прежнее действие переносится на L1 / LB, так что ничего не теряется. Включает «Прыжок везде».</string>
+    <string name="cs_jump_title">Кнопка прыжка</string>
+    <string name="cs_jump_takeoff">Нажмите кнопку предмета для прыжка: %1$s (A1), %2$s (A2) или %3$s (A3).\n\n«Лунный прыжок» при включении займёт ту же кнопку.</string>
+    <string name="cs_jump_tol">Нажмите кнопку для прыжка, например одну из лицевых. Её обычное действие перейдёт на L1 / LB.\n\n«Лунный прыжок» при включении займёт ту же кнопку.</string>
+    <string name="cs_jump_not_item">%1$s нажимает %2$s в игре, а не кнопку предмета: её нельзя отключить.</string>
+    <string name="cs_jump_not_menu">%1$s открывает меню. Выберите другую кнопку.</string>
+    <string name="cs_try_title">Проверка</string>
+    <string name="cs_try_text">Нажимайте кнопки геймпада — каждая подсветится со своим действием. Удерживайте %1$s для завершения (Готово), %2$s для возврата (Изменить).</string>
+    <string name="cs_change">Изменить</string>
+    <string name="cs_done">Готово</string>
+    <string name="cs_nothing">не назначено</string>
+    <string name="cs_select_hold">удержание: меню приложения</string>
+    <string name="cs_tag_jump">Прыжок</string>
+    <string name="cs_tag_moon">Луна</string>
+    <string name="cs_takeoff_ring">С включённым кольцом предметов подойдёт и направление крестовины (кроме вниз): в кольце есть Дирижёр ветров, пушка и кран.</string>
+    <string name="cs_jump_not_item_ring">%1$s нажимает %2$s в игре — это не слот предмета и не элемент кольца предметов.</string>
+    <string name="cs_in_ring">есть и в кольце</string>
+    <string name="cs_taken_off">Без кнопки: %1$s</string>
+    <string name="cs_ring_off_warn">Для %1$s больше не назначена кнопка геймпада (было снято под прыжок с кольцом предметов). Без кольца функцию нельзя вызвать с контроллера — переназначьте в Управление › Кнопки геймпада или запустите настройку снова.</string>
+    <string-array name="cs_wiiu_actions">
+        <item>Действие (разговор, открыть, поднять)</item>
+        <item>Меч</item>
+        <item>Кнопка предмета A2</item>
+        <item>Кнопка предмета A1</item>
+        <item>Не используется в игре</item>
+        <item>Кнопка предмета A3</item>
+        <item>Фиксация цели</item>
+        <item>Присесть, щит</item>
+        <item>Не используется</item>
+        <item>Пауза, экран GamePad</item>
+        <item>Быстрый бег (Моды, если на L3)</item>
+        <item>Вид от первого лица</item>
+        <item>Дирижёр ветров</item>
+        <item>Не используется в игре</item>
+        <item>Пушка (лодка)</item>
+        <item>Кран (лодка)</item>
+    </string-array>
+
+    <!-- Основные настройки управления, модов и экрана -->
+    <string name="opt_cancel">Отмена</string>
+    <string name="opt_capture">Захват кадра</string>
+    <string name="opt_capture_hint">Для отладки: сохраняет дамп в папку приложения</string>
+    <string name="opt_cheats">Читы</string>
+    <string name="opt_cheats_hint">Предметы, сердца, бессмертие… для текущего сохранения</string>
+    <string name="opt_context_buttons">Контекстные кнопки</string>
+    <string name="opt_context_buttons_hint">A, B, X, Y, R и ZR появляются только когда есть действие и подписывают его; стандартные подписи игры скрываются</string>
+    <string name="opt_talk_hold">Удержание для продолжения диалогов</string>
+    <string name="opt_talk_hold_hint">При удержании текст листается сам до вопроса: кнопка A или палец на картинке. Выкл: перелистывание по нажатию</string>
+    <string name="opt_talk_hold_ff">Ускорение при удержании</string>
+    <string name="opt_talk_hold_ff_hint">Ускоряет диалог при удержании (до 4×)</string>
+    <string name="opt_controls">Управление</string>
+    <string name="opt_controls_edit">Редактор сенсорного экрана</string>
+    <string name="opt_controls_edit_hint">Положение, размер, скрытие, прозрачность и стиль кнопок (контур/заливка)</string>
+    <string name="opt_controls_style">Сенсорное управление</string>
+    <string name="opt_controls_style_hint">Гибкое: стики появляются под пальцем (левая половина — ходьба, правая — камера)</string>
+    <string name="opt_display_res">Разрешение дисплея</string>
+    <string name="opt_display_res_hint">Авто: рисует в нужном масштабе и растягивает, что быстрее на QHD+/4K экранах; Полное: всегда нативное разрешение экрана</string>
+    <string name="opt_drc_display">Экран GamePad</string>
+    <string name="opt_drc_display_hint">Найден второй экран (двухэкранное устройство или ТВ по кабелю/трансляции). На ТВ выберите «Картинка игры на ТВ» — тогда здесь останется GamePad</string>
+    <string name="opt_drc_shape">Картинка GamePad</string>
+    <string name="opt_drc_shape_hint">Заполнять: экран GamePad растягивается по форме дисплея до краёв</string>
+    <string name="opt_dyn_res">Динамическое разрешение</string>
+    <string name="opt_dyn_res_hint">Снижает разрешение рендера, когда GPU не успевает за целевым FPS, и поднимает обратно при запасе. Текущее значение видно в оверлее производительности</string>
+    <string name="opt_export">Экспорт сохранений</string>
+    <string name="opt_export_hint">Сохраняет игровое сохранение и состояния (слоты) в один резервный архив</string>
+    <string name="opt_fg_choose_dll">Выбрать Lossless.dll</string>
+    <string name="opt_fg_flow">Масштаб потока (Flow scale)</string>
+    <string name="opt_fg_flow_hint">Разрешение оценки движения: ниже — быстрее</string>
+    <string name="opt_fg_multiplier">Множитель</string>
+    <string name="opt_fg_multiplier_hint">Сколько кадров выводится на каждый игровой кадр</string>
+    <string name="opt_fg_network">Нейросеть</string>
+    <string name="opt_fg_remove_confirm">Удалить Lossless.dll из приложения? Генерация кадров отключится до повторного выбора.</string>
+    <string name="opt_fg_remove_dll">Удалить Lossless.dll</string>
+    <string name="opt_fg_replace_dll">Выбрать другой Lossless.dll</string>
+    <string name="opt_fg_ui">Распознавание интерфейса</string>
+    <string name="opt_fg_ui_hint">Сохраняет чёткость меню и текста</string>
+    <string name="opt_framegen">Генерация кадров</string>
+    <string name="opt_game">Игра</string>
+    <string name="opt_gpu_driver">Драйвер GPU</string>
+    <string name="opt_gpu_driver_hint">Системный или установленный пакет драйвера</string>
+    <string name="opt_graphics">Графика</string>
+    <string name="opt_hearts_combat">Сердца только в бою</string>
+    <string name="opt_hearts_combat_hint">Сердца скрываются, когда меч убран, и появляются в бою, при получении урона или лечении; магия показывается при расходе</string>
+    <string name="opt_import">Импорт сохранений</string>
+    <string name="opt_import_hint">Восстановление из файла; импорт игрового сохранения перезапустит игру</string>
+    <string name="opt_interp">Частота кадров</string>
+    <string name="opt_interp_hint">Интерполяция: плавные промежуточные кадры из базовых 30 к/с (40, 60 или 120 к/с; при нехватке CPU кадры пропускаются без замедления игры). 60 к/с (генерация): кадры достраиваются на GPU, снижая нагрузку на CPU</string>
+    <string name="opt_invert_camera_y">Инверсия камеры вверх/вниз</string>
+    <string name="opt_invert_camera_y_hint">Переворачивает вертикальную ось камеры. В виде от первого лица и прицеле игра сама смотрит вниз при отклонении вверх — выберите «Только обычная камера» для единого управления</string>
+    <string name="opt_item_ring">Кольцо предметов</string>
+    <string name="opt_item_ring_hint">Удержание X, Y или R открывает быстрое кольцо выбора предмета; короткое нажатие использует предмет</string>
+    <string name="opt_item_ring_pace">Время при открытом кольце</string>
+    <string name="opt_ring_baton_button">Отдельная кнопка Дирижёра ветров</string>
+    <string name="opt_ring_baton_button_hint">Кнопка жезла остаётся на экране даже при включённом кольце предметов</string>
+    <string name="opt_ring_boat_buttons">Отдельные кнопки пушки и крана</string>
+    <string name="opt_ring_boat_buttons_hint">В лодке кнопки пушки и крана остаются на экране при включённом кольце</string>
+    <string name="opt_language">Язык игры</string>
+    <string name="opt_language_hint">Доступные языки вашей копии игры (для USA и EUR доступен автопатч Русский Zelda64Rus); применится после перезапуска</string>
+    <string name="opt_menu_language">Язык меню</string>
+    <string name="opt_menu_language_hint">Язык интерфейса порта, подсказок и настроек; применится после перезапуска</string>
+    <string name="opt_last_slot">Последний сеанс</string>
+    <string name="opt_layout">Расположение экранов</string>
+    <string name="opt_leave_state">Сохранять состояние при сворачивании</string>
+    <string name="opt_leave_state_hint">Запоминает место, если Android закроет приложение в фоне</string>
+    <string name="opt_menu_overlay">Кнопка меню в игре</string>
+    <string name="opt_menu_overlay_hint">Выкл: настройки открываются из меню + (стрелка слева от предметов). Вкл: кнопка ≡ поверх игры</string>
+    <string name="opt_minigame_touch">Мини-игры касанием</string>
+    <string name="opt_minigame_touch_hint">Нажимайте прямо по экрану: клетки «Сплюх-Бубух», пятнашки, сортировка почты, магазин, ответы, наведение пушки, аукцион, фигурки и дирижирование</string>
+    <string name="opt_conduct_pads">Нотные панели при дирижировании</string>
+    <string name="opt_conduct_pads_hint">Показывает две панели: пять нот (направления жезла) и три тактовых размера</string>
+    <string name="opt_mod_camera_speed">Скорость прямой камеры</string>
+    <string name="opt_mod_climb">Взбираться на любые стены</string>
+    <string name="opt_mod_climb_fast">Быстрое лазанье</string>
+    <string name="opt_mod_climb_fast_hint">Лестницы, лозы и перемещение по уступам в висе</string>
+    <string name="opt_mod_climb_hint">Со шкалой выносливости; B или A — отпустить стену</string>
+    <string name="opt_mod_leaf_lift">Лист Деку: взмах для подъёма</string>
+    <string name="opt_mod_leaf_lift_hint">Во время планирования каждый взмах (повторное нажатие кнопки листа) немного поднимает Линка</string>
+    <string name="opt_mod_leaf_lift_height">Высота взмаха</string>
+    <string name="opt_mod_leaf_lift_height_hint">Насколько высоко поднимает один взмах (100% — примерно рост Линка)</string>
+    <string name="opt_mod_direct_camera">Прямое управление камерой</string>
+    <string name="opt_mod_direct_camera_hint">Без сглаживания: камера мгновенно следует за стиком</string>
+    <string name="opt_mod_fast_scenes">Быстрая смена сцен</string>
+    <string name="opt_mod_ff_cutscenes">Ускорение кат-сцен</string>
+    <string name="opt_mod_ff_dialogues">Ускорение диалогов</string>
+    <string name="opt_skip_title">Пропуск титульного экрана</string>
+    <string name="opt_skip_title_hint">После логотипов сразу открывается выбор файла. Кнопка B на нём вернёт на титульный экран</string>
+    <string name="opt_mod_instant_text">Мгновенный текст</string>
+    <string name="opt_mod_instant_text_hint">Окна сообщений выводят текст сразу целиком; B пропускает, а окна закрываются без ожидания стрелки</string>
+    <string name="opt_mod_text_pauses">Без пауз в тексте</string>
+    <string name="opt_mod_text_pauses_hint">Убирает короткие задержки внутри реплик</string>
+    <string name="opt_hit_stops">Микропаузы при ударах</string>
+    <string name="opt_hit_stops_hint">Краткая остановка мира при попадании удара; при выключении бой идёт без остановок</string>
+    <string name="opt_hit_stop_hit">Обычные удары</string>
+    <string name="opt_hit_stop_hit_hint">Попадание по врагу (1–2 кадра)</string>
+    <string name="opt_hit_stop_strong">Сильные удары</string>
+    <string name="opt_hit_stop_strong_hint">Нокдаун врага, снятие брони с Тёмного рыцаря, отрыв головы Сталфоса (4–6 кадров)</string>
+    <string name="opt_hit_stop_defeat">Добивания</string>
+    <string name="opt_hit_stop_defeat_hint">Удар, побеждающий врага (6 кадров)</string>
+    <string name="opt_hit_stop_boss">Боссы</string>
+    <string name="opt_hit_stop_boss_hint">Удары по боссу и его собственные паузы (до 8 кадров)</string>
+    <string name="opt_hit_stop_sign">Указатели</string>
+    <string name="opt_hit_stop_sign_hint">Разрубание табличек-указателей (1 кадр)</string>
+    <string name="opt_mod_picto_pages">Страницы альбома</string>
+    <string name="opt_mod_picto_pages_hint">Неограниченное число страниц по 12 снимков в Пиктобоксе: при заполнении открывается новая. Переключение верхней полосой (или ZL / L)</string>
+    <string name="picto_page">Страница %1$d / %2$d</string>
+    <string name="opt_picto_subject">Подписи снимков</string>
+    <string name="opt_picto_subject_hint">В альбоме Пиктобокса показывает имя фигурки и золотую медаль (★), если снимок годится для Карлова</string>
+    <string name="picto_mono">чёрно-белое</string>
+    <string name="picto_turned_away">отвернулся</string>
+    <string name="picto_hidden">частично скрыт</string>
+    <string name="opt_postbox">Отправка фото по почте</string>
+    <string name="opt_postbox_hint">Покажите Пиктобокс почтовому ящику и выберите снимок — фигурка появится в галерее на следующий день без визита на остров</string>
+    <string name="opt_postbox_same_day">Доставка в тот же день</string>
+    <string name="opt_postbox_same_day_hint">Отправленная фигурка появляется в галерее Нинтендо сразу</string>
+    <string name="postbox_mailed">Отправлено Карлову: %1$s. Фигурка будет в галерее завтра.</string>
+    <string name="postbox_delivered">Фигурка «%1$s» теперь в галерее Нинтендо.</string>
+    <string name="postbox_no_carlov">Сначала познакомьтесь с Карловом в галерее Нинтендо.</string>
+    <string name="postbox_mono">Карлову нужен цветной снимок.</string>
+    <string name="postbox_no_subject">На этом снимке нет объекта для фигурки.</string>
+    <string name="postbox_made">Фигурка «%1$s» уже есть в галерее.</string>
+    <string name="postbox_queued">Фигурка «%1$s» уже заказана.</string>
+    <string name="postbox_face">%1$s: лицо видно недостаточно чётко.</string>
+    <string name="postbox_body">%1$s: объект не полностью в кадре.</string>
+    <string name="postbox_full">У Карлова уже 12 заказов в очереди.</string>
+    <string name="postbox_ask">Отправить снимок Карлову в галерею Нинтендо для создания фигурки?</string>
+    <string name="postbox_ask_yes">Да, выбрать снимок</string>
+    <string name="postbox_ask_no">Нет</string>
+    <string name="opt_link_clothes">Костюм Линка</string>
+    <string name="opt_link_clothes_hint">Одежда героя или домашняя рубашка с лобстером в любой момент; переключение происходит со вспышкой дыма</string>
+    <string name="opt_gamepad_sounds">Звуки GamePad</string>
+    <string name="opt_gamepad_sounds_hint">Звуки, которые Wii U выводит на динамик GamePad (меню, смена предметов, сохранение), а также звуки настроек</string>
+    <string name="opt_l_drc_pages">L переключает экран GamePad</string>
+    <string name="opt_l_drc_pages_hint">В игре кнопка L меняет экран GamePad между Предметами и Картой, как на Wii U</string>
+    <string name="opt_pad_zl_every">ZL фиксирует любого врага</string>
+    <string name="opt_pad_zl_every_hint">При удержании ZL автоматически захватывается каждый враг в радиусе, а более близкий перехватывает цель</string>
+    <string name="clothes_story">По сюжету</string>
+    <string name="clothes_hero">Одежда героя</string>
+    <string name="clothes_casual">Домашняя одежда</string>
+    <string name="opt_mod_song_replay">Повтор сыгранных мелодий</string>
+    <string name="opt_mod_song_replay_hint">Как на GameCube: после дирижирования Линк ещё раз исполняет мелодию перед эффектом</string>
+    <string name="opt_mod_ff_hint">Ускоряет игру (до 4×) при удержании ZR (R2); диалоги по-прежнему ждут нажатия</string>
+    <string name="opt_mod_first_person">Вид от первого лица по колёсику мыши</string>
+    <string name="opt_mod_jump">Прыжок везде</string>
+    <string name="opt_mod_jump_double">Двойной прыжок</string>
+    <string name="opt_mod_jump_double_hint">Повторное нажатие кнопки прыжка в воздухе</string>
+    <string name="opt_mod_jump_hint">Позволяет прыгать с места или на бегу, как при спрыгивании с уступа</string>
+    <string name="opt_mod_jump_noauto">Отключить автопрыжок с уступа</string>
+    <string name="opt_mod_jump_noauto_hint">Сбегая с края, Линк не прыгает сам — вы прыгаете вручную кнопкой</string>
+    <string name="opt_mod_quick_doors">Быстрые двери</string>
+    <string name="opt_mod_walk_doors">Сквозной проход через двери</string>
+    <string name="opt_mod_walk_doors_hint">Двери в подземельях и домах распахиваются перед вами и закрываются за спиной без отдельной заставки</string>
+    <string name="opt_mod_walk_doors_open">Открытие дверей</string>
+    <string name="opt_mod_walk_doors_open_hint">При приближении Линка или по кнопке A на подсказке «Открыть»</string>
+    <string name="opt_mod_walk_doors_near">При приближении</string>
+    <string name="opt_mod_walk_doors_a">По кнопке A</string>
+    <string name="opt_mod_run">Быстрый бег</string>
+    <string name="opt_mod_run_always">Всегда</string>
+    <string name="opt_mod_run_hint">Линк бежит заметно быстрее; прыжки и кувырки не меняются</string>
+    <string name="opt_mod_run_l3">L3</string>
+    <string name="opt_mod_run_l3_hold">Удержание</string>
+    <string name="opt_mod_run_l3_switch">Нажатие: вкл / выкл</string>
+    <string name="opt_mod_run_off">Выкл</string>
+    <string name="opt_mod_run_when">Условие</string>
+    <string name="opt_mod_run_with_l3">По кнопке L3</string>
+    <string name="opt_mod_sidle">Быстрое движение боком вдоль стен</string>
+    <string name="opt_mod_sidle_hint">Когда Линк крадётся спиной к стене</string>
+    <string name="opt_mod_speed_hint">Ускорение 4×</string>
+    <string name="opt_mod_swim">Быстрое плавание</string>
+    <string name="opt_mod_swim_hint">Аналогично при плавании</string>
+    <string name="opt_mods">Моды</string>
+    <string name="opt_motion">Управление движением (гироскоп)</string>
+    <string name="opt_motion_hint">Прицеливание наклоном телефона или геймпада с гироскопом</string>
+    <string name="opt_motion_hint_missing">Прицеливание наклоном устройства: датчики %1$s недоступны приложениям (см. Геймпад > Сведения о геймпаде)</string>
+    <string name="opt_off">ВЫКЛ</string>
+    <string name="opt_on">ВКЛ</string>
+    <string name="opt_page_touch">Сенсор</string>
+    <string name="opt_page_touch_hint">Размер, стики, кнопки предметов, быстрые атаки, иконки, меню</string>
+    <string name="opt_page_ring_hint">Выбор предметов кольцом; подписи слотов</string>
+    <string name="opt_page_camera">Камера</string>
+    <string name="opt_page_camera_hint">Инверсия, прямая камера, направление ходьбы, свайп</string>
+    <string name="opt_page_minigames">Мини-игры и подсказки</string>
+    <string name="opt_page_minigames_hint">Сенсорные мини-игры, дирижирование, обучающие подсказки</string>
+    <string name="opt_page_hud">Экран (HUD)</string>
+    <string name="opt_page_hud_hint">Сердца, рупии, мини-карта, окно Пиктобокса</string>
+    <string name="opt_page_controller">Геймпад</string>
+    <string name="opt_page_controller_hint">Мастер настройки, переназначение кнопок, сведения</string>
+
+    <!-- Сведения о геймпаде -->
+    <string name="cd_title">Сведения о геймпаде</string>
+    <string name="cd_hint">Имя, ID, батарея, вибрация, датчики движения, подсветка, кнопки, оси</string>
+    <string name="cd_sec_general">Геймпад</string>
+    <string name="cd_sec_app">В приложении</string>
+    <string name="cd_sec_battery">Батарея</string>
+    <string name="cd_sec_rumble">Вибрация</string>
+    <string name="cd_sec_motion">Датчики движения</string>
+    <string name="cd_sec_lights">Подсветка</string>
+    <string name="cd_sec_buttons">Кнопки</string>
+    <string name="cd_sec_axes">Стики и курки (оси)</string>
+    <string name="cd_name">Название</string>
+    <string name="cd_vendor">Vendor ID</string>
+    <string name="cd_product">Product ID</string>
+    <string name="cd_device_id">Device ID</string>
+    <string name="cd_player">Номер игрока</string>
+    <string name="cd_descriptor">Дескриптор</string>
+    <string name="cd_connection">Подключение</string>
+    <string name="cd_external">Внешний</string>
+    <string name="cd_builtin">Встроенный</string>
+    <string name="cd_enabled">Активен</string>
+    <string name="cd_mic">Микрофон</string>
+    <string name="cd_keyboard">Клавиатура</string>
+    <string name="cd_kb_alpha">Буквы</string>
+    <string name="cd_kb_buttons">Только кнопки</string>
+    <string name="cd_sources">Источники ввода</string>
+    <string name="cd_face">Обозначения кнопок</string>
+    <string name="cd_face_sony">Символы PlayStation</string>
+    <string name="cd_face_nintendo">Буквы Nintendo (по позиции)</string>
+    <string name="cd_face_xbox">Буквы Xbox</string>
+    <string name="cd_in_use">Используется сейчас</string>
+    <string name="cd_set_up">Настроен</string>
+    <string name="cd_motion_from">Источник гироскопа</string>
+    <string name="cd_rumble_on">Вибрация на</string>
+    <string name="cd_this_controller">Этот геймпад</string>
+    <string name="cd_this_device">Это устройство</string>
+    <string name="opt_src_auto">Автоматически</string>
+    <string name="opt_src_device">Это устройство</string>
+    <string name="opt_src_controller">Геймпад</string>
+    <string name="opt_src_both">Оба</string>
+    <string name="opt_motion_from_hint">Автоматически: гироскоп геймпада (если есть), либо датчики самого устройства при игре с экрана</string>
+    <string name="opt_rumble_on_hint">Автоматически: вибрация геймпада (если поддерживается), либо вибромотор устройства</string>
+    <string name="cd_both">Этот геймпад и устройство</string>
+    <string name="cd_battery">Батарея</string>
+    <string name="cd_charge">Заряд</string>
+    <string name="cd_status">Статус</string>
+    <string name="cd_bat_charging">Заряжается</string>
+    <string name="cd_bat_discharging">Разряжается</string>
+    <string name="cd_bat_not_charging">Не заряжается</string>
+    <string name="cd_bat_full">Заряжен</string>
+    <string name="cd_motors">Моторы</string>
+    <string name="cd_motor">Мотор %1$d</string>
+    <string name="cd_amplitude">Регулировка силы</string>
+    <string name="cd_on_off_only">Только вкл / выкл</string>
+    <string name="cd_resonance">Резонанс %1$s Гц</string>
+    <string name="cd_effects">Эффекты: %1$s</string>
+    <string name="cd_sensors">Датчики</string>
+    <string name="cd_gyro">Гироскоп</string>
+    <string name="cd_accel">Акселерометр</string>
+    <string name="cd_range">Диапазон ±%1$s, точность %2$s</string>
+    <string name="cd_rate">до %1$s Гц</string>
+    <string name="cd_lights">Индикаторы</string>
+    <string name="cd_light">Индикатор</string>
+    <string name="cd_light_mic">Индикатор микрофона</string>
+    <string name="cd_light_input">Индикатор ввода</string>
+    <string name="cd_light_player">Индикатор игрока</string>
+    <string name="cd_light_keyboard">Подсветка клавиатуры</string>
+    <string name="cd_light_colour">цвет</string>
+    <string name="cd_light_brightness">яркость</string>
+    <string name="cd_button_count">%1$d кнопок</string>
+    <string name="cd_axes">Оси</string>
+    <string name="cd_axis_left">левый стик</string>
+    <string name="cd_axis_right">правый стик</string>
+    <string name="cd_axis_dpad">крестовина</string>
+    <string name="cd_axis_lt">левый курок</string>
+    <string name="cd_axis_rt">правый курок</string>
+    <string name="cd_resolution">точность %1$s</string>
+    <string name="cd_yes">Да</string>
+    <string name="cd_no">Нет</string>
+    <string name="cd_none">Отсутствуют</string>
+    <string name="cd_none_reported">Не заявлены</string>
+    <string name="cd_why_motion">Почему нет: Android передаёт датчики движения контроллера только при наличии драйвера (%1$s) в ядре Linux устройства. Ядро (%2$s) работает с этим контроллером как со стандартным HID-геймпадом, поэтому используются датчики телефона.</string>
+    <string name="cd_why_rumble">Почему нет: Android передаёт вибрацию контроллера только при наличии драйвера (%1$s) в ядре Linux устройства (%2$s). Вместо этого будет вибрировать само устройство.</string>
+    <string name="cd_why_motion_android">Почему нет: Android передаёт гироскоп геймпада приложениям начиная с Android 12; на устройстве Android %1$s. Используются датчики устройства.</string>
+    <string name="cd_unknown">Неизвестно</string>
+
+    <!-- Страницы меню, прогресс, карта и достижения -->
+    <string name="opt_page_res">Разрешение и масштаб</string>
+    <string name="opt_page_res_hint">Динамическое разрешение, апскейл, разрешение дисплея</string>
+    <string name="opt_page_quality">Качество картинки</string>
+    <string name="opt_page_quality_hint">Ambient Occlusion, сглаживание, Bloom, фильтрация текстур</string>
+    <string name="opt_page_screen">Экраны</string>
+    <string name="opt_page_screen_hint">Широкий экран, угол обзора, соотношение сторон (4:3 / 16:9 / 21:9), ТВ и GamePad</string>
+    <string name="opt_page_advanced">Дополнительно</string>
+    <string name="opt_page_advanced_hint">Драйвер GPU, VSync, ядра CPU, GX2DrawDone, поток записи, кэш шейдеров</string>
+    <string name="opt_page_songs">Мелодии</string>
+    <string name="opt_page_songs_hint">Повтор мелодий, пение в микрофон, кнопки быстрого исполнения</string>
+    <string name="opt_progress">Прогресс игры</string>
+    <string name="opt_progress_hint">Чек-лист того, что уже собрано и что осталось в этом сохранении</string>
+    <string name="progress_on_screen">Процент на экране</string>
+    <string name="progress_on_screen_hint">В верхней части игрового экрана. Нажатие откроет этот список</string>
+    <string name="progress_show">Показывать</string>
+    <string name="progress_no_game">Сначала загрузите сохранение — список показывает прогресс текущей игры.</string>
+    <string name="progress_about">Каждая из %1$d категорий имеет равный вес. Не учитываются: статуэтки Тингла, Ураганное вращение, обмены сумкой доставки и финальный бой.</string>
+    <string name="progress_part_done">Всё собрано.</string>
+    <string name="progress_part_dungeons">Подземелья</string>
+    <string name="progress_part_hearts">Сердца</string>
+    <string name="progress_part_items">Предметы</string>
+    <string name="progress_part_equipment">Снаряжение</string>
+    <string name="progress_part_upgrades">Улучшения</string>
+    <string name="progress_part_songs">Мелодии</string>
+    <string name="progress_part_quest">Жемчужины и Трифорс</string>
+    <string name="progress_part_charts">Карты сокровищ</string>
+    <string name="progress_part_sea">Морская карта</string>
+    <string name="progress_part_figurines">Галерея Нинтендо</string>
+    <string name="progress_fire_ice">Огненные и ледяные стрелы</string>
+    <string name="progress_light">Световые стрелы</string>
+    <string name="progress_master_half">Высший меч (полсилы)</string>
+    <string name="progress_master_full">Высший меч (полная сила)</string>
+    <string name="progress_pirate">Амулет пирата</string>
+    <string name="progress_salvaged">Поднятые сокровища</string>
+    <string name="progress_magic">Магия ×2</string>
+    <string name="progress_deluxe">Делюкс-пиктобокс</string>
+    <string name="progress_square">Квадрат %1$d</string>
+    <string name="progress_figurine">Фигурка %1$d</string>
+    <string name="pmap_title">Карта находок</string>
+    <string name="pmap_hint">Где на морской карте что было найдено (и что ещё осталось)</string>
+    <string name="pmap_show">Метки</string>
+    <string name="pmap_kind">Объекты</string>
+    <string name="pmap_about">Нажатие на квадрат открывает список его находок. Число показывает суммарное количество (включая пещеры, корабли и подземелья).</string>
+    <string name="pmap_boss">Босс · %1$s</string>
+    <string name="pmap_inside">внутри</string>
+    <string name="pmap_src_chest">Сундук</string>
+    <string name="pmap_src_sub">Подлодка</string>
+    <string name="pmap_src_sunken">Затонувшее сокровище</string>
+    <string name="pmap_src_octo">Гигантский осьминог</string>
+    <string name="pmap_src_gunboat">Канонерка</string>
+    <string name="pmap_src_ground">На земле</string>
+    <string name="pmap_src_reward">Награда</string>
+    <string name="pmap_src_auction">Аукцион</string>
+    <string name="pmap_src_minigame">Мини-игра</string>
+    <string name="pmap_src_letter">Письмо</string>
+    <string name="pmap_src_shop">Магазин</string>
+    <string name="pmap_src_boss">Босс</string>
+    <string name="pmap_src_fishman">Рыбочеловек</string>
+    <string name="pmap_src_fairy">Великая фея</string>
+    <string name="pmap_src_unknown">Место неизвестно</string>
+    <string name="pmap_dungeon_map">Карта подземелья</string>
+    <string name="pmap_sea">Морская карта</string>
+    <string name="pmap_floor">Этаж</string>
+    <string name="pmap_elsewhere">Без постоянного места</string>
+    <string name="pmap_elsewhere_hint">Перемещающиеся объекты (Корабль-призрак) или с неизвестным местом. После нахождения запоминается остров.</string>
+    <string name="pmap_found_on">найдено: %1$s</string>
+    <string name="pmap_maybe">найдено (одно из этих)</string>
+    <string name="pmap_none">По выбранному фильтру здесь ничего нет.</string>
+    <string name="pmap_game_map">На карте игры</string>
+    <string name="pmap_game_map_hint">Показывать метки на игровой морской карте (меню +), в том числе при приближении квадрата</string>
+    <string name="pmap_mini_map_hint">Те же метки на мини-карте во время игры (также в Управление > Экран (HUD))</string>
+
+    <!-- Достижения -->
+    <string name="opt_achievements">Достижения</string>
+    <string name="opt_achievements_hint">Игровые цели и испытания, открываемые навсегда</string>
+    <string name="ach_total">Получено %1$d из %2$d · %3$d из %4$d очков</string>
+    <string name="ach_popups">Уведомления на экране</string>
+    <string name="ach_popups_hint">Показывать баннер вверху экрана на пару секунд при получении</string>
+    <string name="ach_link">Линк поднимает награду</string>
+    <string name="ach_link_hint">Во всплывающем окне Линк поворачивается и поднимает достижение вверх, как найденное сокровище</string>
+    <string name="ach_sound">Фанфара</string>
+    <string name="ach_sound_hint">Воспроизводить мелодию важной находки при получении</string>
+    <string name="ach_sound_volume">Громкость фанфары</string>
+    <string name="opt_ach_settings">Настройки достижений</string>
+    <string name="opt_ach_settings_hint">Уведомления, анимация Линка, сохранения, сброс</string>
+    <string name="ach_each_file">Показывать для каждого файла</string>
+    <string name="ach_each_file_hint">Вкл: каждое сохранение зарабатывает и показывает достижения отдельно. Выкл: только ещё не открытые ранее</string>
+    <string name="ach_with_cheats">Засчитывать с читами</string>
+    <string name="ach_with_cheats_hint">Вкл: читы и сюжетные пресеты больше не приостанавливают достижения</string>
+    <string name="ach_files_about">Каждый слот сохранения хранит собственный прогресс достижений помимо общего списка.</string>
+    <string name="ach_scope">Сохранения</string>
+    <string name="ach_scope_all">Все сохранения</string>
+    <string name="ach_scope_file">Это сохранение</string>
+    <string name="ach_file">%1$s · файл %2$d</string>
+    <string name="ach_file_no">Файл %1$d</string>
+    <string name="ach_no_file">Ни одно сохранение не загружено — загрузите игру, чтобы видеть его достижения.</string>
+    <string name="ach_about">Все сохранения: учитываются достижения любого слота. При активных читах или сюжетных пресетах получение достижений ставится на паузу до перезапуска.</string>
+    <plurals name="ach_paused_on">
+        <item quantity="one">Приостановлены (активен чит: %1$s)</item>
+        <item quantity="other">Приостановлены (активны читы: %1$s)</item>
+    </plurals>
+    <string name="ach_paused_used">Приостановлены до перезапуска приложения (использовано: %1$s)</string>
+    <string name="ach_paused_title">Достижения на паузе</string>
+    <string name="ach_paused_many">Приостановлены: %1$d читов</string>
+    <string name="ach_paused_many_hint">Нажмите, чтобы посмотреть список</string>
+    <string name="ach_paused_on_list">Включены сейчас:</string>
+    <string name="ach_paused_used_list">Использованы в этом сеансе (пауза до перезапуска):</string>
+    <string name="ach_earned_on">Получено: %1$s</string>
+    <string name="ach_points">%1$d очк.</string>
+    <string name="ach_popup">Получено достижение</string>
+    <string name="ach_popup_many">Получено достижений: %1$d</string>
+    <string name="ach_reset">Сбросить достижения</string>
+    <string name="ach_reset_hint">Сбрасывает все достижения для всех сохранений; уже выполненные цели текущего слота засчитаются заново</string>
+    <string name="ach_reset_ask">Сбросить все достижения?</string>
+    <string name="ach_group_story">Сюжет</string>
+    <string name="ach_group_items">Предметы и улучшения</string>
+    <string name="ach_group_songs">Мелодии</string>
+    <string name="ach_group_quests">Побочные задания</string>
+    <string name="ach_group_collect">Коллекции</string>
+    <string name="ach_group_gallery">Галерея Нинтендо</string>
+    <string name="ach_get">Получите: %1$s.</string>
+    <string name="ach_learn">Изучите: %1$s.</string>
+    <string name="ach_d_chests">Откройте все сундуки: %1$s.</string>
+    <string name="ach_t_set_sail">В открытое море</string>
+    <string name="ach_d_set_sail">Покиньте %1$s на пиратском корабле.</string>
+    <string name="ach_t_king_red_lions">Говорящая лодка</string>
+    <string name="ach_d_king_red_lions">Познакомьтесь с Королём Красных Львов.</string>
+    <string name="ach_t_pearl_din">Дар рито</string>
+    <string name="ach_t_pearl_farore">Дар леса</string>
+    <string name="ach_t_pearl_nayru">Дар моря</string>
+    <string name="ach_t_tower_rises">Восставшая башня</string>
+    <string name="ach_d_tower_rises">Поднимите %1$s из глубин моря.</string>
+    <string name="ach_t_bell">Зов колокола</string>
+    <string name="ach_d_bell">Позвоните в колокол на вершине %1$s.</string>
+    <string name="ach_t_master_sword">Клинок, сокрушающий зло</string>
+    <string name="ach_t_tetra">Пиратская принцесса</string>
+    <string name="ach_d_tetra">Узнайте, кто такая Тетра на самом деле.</string>
+    <string name="ach_t_sword_half">Полупробуждение</string>
+    <string name="ach_d_sword_half">Восстановите половину силы Высшего меча.</string>
+    <string name="ach_t_sword_full">Полное пробуждение</string>
+    <string name="ach_d_sword_full">Восстановите всю силу Высшего меча.</string>
+    <string name="ach_t_triforce">Собранное мужество</string>
+    <string name="ach_d_triforce">Найдите все восемь осколков Трифорса.</string>
+    <string name="ach_t_the_end">Новая земля</string>
+    <string name="ach_d_the_end">Пройдите игру и сохраните завершённый файл.</string>
+    <string name="ach_t_hero_mode">Без права на ошибку</string>
+    <string name="ach_d_hero_mode">Начните игру в Режиме героя.</string>
+    <string name="ach_t_the_end_hero">Герой легенд</string>
+    <string name="ach_d_the_end_hero">Пройдите игру в Режиме героя и сохраните файл.</string>
+    <string name="ach_t_bait_bag">Готов к рыбалке</string>
+    <string name="ach_t_wind_waker">Маэстро</string>
+    <string name="ach_t_bottle">В бутылке</string>
+    <string name="ach_t_grappling_hook">На крюке</string>
+    <string name="ach_t_deku_leaf">Унесённый ветром</string>
+    <string name="ach_t_boomerang">Всё возвращается</string>
+    <string name="ach_t_bombs">Взрывное начало</string>
+    <string name="ach_t_tingle_bottle">Письмо в бутылке</string>
+    <string name="ach_t_bow">Тугой лук</string>
+    <string name="ach_t_skull_hammer">Время молота</string>
+    <string name="ach_t_fire_ice">Лёд и пламя</string>
+    <string name="ach_t_iron_boots">Тяжёлая поступь</string>
+    <string name="ach_t_power_bracelets">Сильные руки</string>
+    <string name="ach_t_mirror_shield">Отражения</string>
+    <string name="ach_t_hookshot">Дотянуться до цели</string>
+    <string name="ach_t_light_arrows">Стрела Света</string>
+    <string name="ach_t_magic_armor">Непробиваемый</string>
+    <string name="ach_t_heros_charm">Лик героя</string>
+    <string name="ach_t_deluxe_picto">Полный цвет</string>
+    <string name="ach_t_swift_sail">Полный вперёд</string>
+    <string name="ach_t_bottles">Коллекционер бутылок</string>
+    <string name="ach_d_bottles">Соберите все четыре бутылки.</string>
+    <string name="ach_t_magic">Двойная магия</string>
+    <string name="ach_d_magic">Удвойте запас магии.</string>
+    <string name="ach_t_hearts">Большое сердце</string>
+    <string name="ach_d_hearts">Наберите 20 сердец.</string>
+    <string name="ach_t_wallet_1000">Карманные деньги</string>
+    <string name="ach_t_wallet_5000">Купаясь в рупиях</string>
+    <string name="ach_t_bombs_60">Больше бомб</string>
+    <string name="ach_t_bombs_99">Море бомб</string>
+    <string name="ach_t_arrows_60">Больше стрел</string>
+    <string name="ach_t_arrows_99">Град стрел</string>
+    <string name="ach_t_song_requiem">Перемена ветра</string>
+    <string name="ach_t_song_ballad">Навстречу шторму</string>
+    <string name="ach_t_song_command">Подчинение</string>
+    <string name="ach_t_song_earth">Песнь Земли</string>
+    <string name="ach_t_song_wind">Песнь Ветра</string>
+    <string name="ach_t_song_passing">День и ночь</string>
+    <string name="ach_t_grandma_chest">Секрет бабушки</string>
+    <string name="ach_d_grandma_chest">Откройте скрытый сундук в доме бабушки.</string>
+    <string name="ach_t_grandma_soup">Уже лучше</string>
+    <string name="ach_d_grandma_soup">Подбодрите бабушку феей и получите её эликсир.</string>
+    <string name="ach_t_black_pig">Охотник за трюфелями</string>
+    <string name="ach_d_black_pig">Дайте чёрной свинке выкопать сокровище на %1$s.</string>
+    <string name="ach_t_orca_500">Уроки фехтования</string>
+    <string name="ach_d_orca_500">Нанесите 500 ударов на тренировке у Орки.</string>
+    <string name="ach_t_orca_1000">Тысяча ударов</string>
+    <string name="ach_d_orca_1000">Нанесите 1000 ударов на тренировке у Орки.</string>
+    <string name="ach_t_hurricane_spin">Крутись к победе</string>
+    <string name="ach_d_hurricane_spin">Изучите последний приём меча у Орки.</string>
+    <string name="ach_t_killer_bees">Прятки</string>
+    <string name="ach_d_killer_bees">Найдите всех Пчёл-убийц на %1$s.</string>
+    <string name="ach_t_joy_pendant">Подарок на день рождения</string>
+    <string name="ach_d_joy_pendant">Принесите мисс Мари подарок на день рождения.</string>
+    <string name="ach_t_lenzo">Ассистент фотографа</string>
+    <string name="ach_d_lenzo">Сделайте все три снимка по просьбе Ленцо.</string>
+    <string name="ach_t_anton_linda">Сваха</string>
+    <string name="ach_d_anton_linda">Сведите Антона и Линду вместе.</string>
+    <string name="ach_t_maggie_moe">Любовные письма</string>
+    <string name="ach_d_maggie_moe">Передайте письма между Мэгги и Мо и получите награду.</string>
+    <string name="ach_t_lighthouse">Да будет свет</string>
+    <string name="ach_d_lighthouse">Зажгите маяк на %1$s и заберите награду.</string>
+    <string name="ach_t_potions">Мастер зелий</string>
+    <string name="ach_d_potions">Помогите доку Бандаму сварить зелёное и синее зелья.</string>
+    <string name="ach_t_letter_sorting">Сортировщик</string>
+    <string name="ach_d_letter_sorting">Рассортируйте 25 писем для Байто на %1$s.</string>
+    <string name="ach_t_golden_feathers">Свой парень</string>
+    <string name="ach_d_golden_feathers">Помогите стражу рито завоевать сердце возлюбленной.</string>
+    <string name="ach_t_aryll_letter">Письмо из дома</string>
+    <string name="ach_d_aryll_letter">Прочитайте письмо от Арилл.</string>
+    <string name="ach_t_flight_record">Выше облаков</string>
+    <string name="ach_d_flight_record">Побейте рекорд в %1$s.</string>
+    <string name="ach_t_squid_hunt">Чемпион морского боя</string>
+    <string name="ach_d_squid_hunt">Выиграйте все три приза в игре с кальмарами на %1$s.</string>
+    <string name="ach_t_beedle_silver">Серебряный клиент</string>
+    <string name="ach_d_beedle_silver">Получите серебряную карту магазина Бидла.</string>
+    <string name="ach_t_beedle_gold">Золотой клиент</string>
+    <string name="ach_d_beedle_gold">Получите золотую карту магазина Бидла.</string>
+    <string name="ach_t_trading">Мастер торговли</string>
+    <string name="ach_d_trading">Завершите все обмены с бродячими торговцами.</string>
+    <string name="ach_t_puzzle_1">Первая головоломка</string>
+    <string name="ach_d_puzzle_1">Решите одну пятнашку в доме (%1$s).</string>
+    <string name="ach_t_puzzle_8">Знаток головоломок</string>
+    <string name="ach_d_puzzle_8">Решите 8 пятнашек в доме (%1$s).</string>
+    <string name="ach_t_puzzle_16">Мастер головоломок</string>
+    <string name="ach_d_puzzle_16">Решите все 16 пятнашек в доме (%1$s).</string>
+    <string name="ach_t_fire_mountain_fast">Холодный расчёт</string>
+    <string name="ach_d_fire_mountain_fast">Откройте сундук внутри %1$s за 1:15 после заморозки.</string>
+    <string name="ach_t_ice_ring_fast">Быстрая оттепель</string>
+    <string name="ach_d_ice_ring_fast">Откройте сундук внутри %1$s за 1:15 после растопки.</string>
+    <string name="ach_t_trees_fast">Садовник</string>
+    <string name="ach_d_trees_fast">Полейте все 8 увядших деревьев за 20 минут.</string>
+    <string name="ach_t_platforms">Гроза вышек</string>
+    <string name="ach_d_platforms">Откройте все сундуки на морских вышках.</string>
+    <string name="ach_t_unarmed_robbery">Ограбление без оружия</string>
+    <string name="ach_d_unarmed_robbery">Откройте все четыре сундука %1$s до возврата меча.</string>
+    <string name="ach_t_labyrinth_30">Сквозь огонь и воду</string>
+    <string name="ach_d_labyrinth_30">Доберитесь до сокровища на 30-м этаже пещеры испытаний (%1$s).</string>
+    <string name="ach_t_special_charts">Картограф</string>
+    <string name="ach_d_special_charts">Соберите все 12 особых карт (Тингла, Корабля-призрака, осьминогов, фей и др.).</string>
+    <string name="ach_t_tingle_statues">Искатель идолов</string>
+    <string name="ach_d_tingle_statues">Найдите статуэтку Тингла в каждом из пяти подземелий.</string>
+    <string name="ach_t_chests_drc">Огненная добыча</string>
+    <string name="ach_t_chests_fw">Лесные находки</string>
+    <string name="ach_t_chests_totg">Божественные сокровища</string>
+    <string name="ach_t_chests_et">Земляные тайники</string>
+    <string name="ach_t_chests_wt">Унесённые кладом</string>
+    <string name="ach_t_submarines">Охотник на субмарины</string>
+    <string name="ach_d_submarines">Откройте сундуки во всех 7 подлодках.</string>
+    <string name="ach_t_big_octos">Победитель спрутов</string>
+    <string name="ach_d_big_octos">Одолейте всех 6 гигантских осьминогов.</string>
+    <string name="ach_t_charts_20">Читатель карт</string>
+    <string name="ach_d_charts_20">Соберите 20 карт сокровищ.</string>
+    <string name="ach_t_charts_all">Все карты</string>
+    <string name="ach_d_charts_all">Соберите все 49 карт.</string>
+    <string name="ach_t_salvage_all">Сокровища глубин</string>
+    <string name="ach_d_salvage_all">Поднимите клады по всем 49 картам.</string>
+    <string name="ach_t_sea_half">Половина моря</string>
+    <string name="ach_d_sea_half">Заполните 25 квадратов морской карты.</string>
+    <string name="ach_t_sea_all">Изученные воды</string>
+    <string name="ach_d_sea_all">Заполните все 49 квадратов морской карты.</string>
+    <string name="ach_t_progress_100">Сто процентов</string>
+    <string name="ach_d_progress_100">Достигните 100% в прогрессе игры.</string>
+    <string name="ach_t_gallery_open">Ценитель искусства</string>
+    <string name="ach_d_gallery_open">Откройте вход в галерею Нинтендо.</string>
+    <string name="ach_t_figurine_first">Первая фигурка</string>
+    <string name="ach_d_figurine_first">Закажите свою первую фигурку в галерее.</string>
+    <string name="ach_t_room_outset">Возвращение домой</string>
+    <string name="ach_d_room">Заполните зал галереи: %1$s.</string>
+    <string name="ach_t_room_windfall">Оживлённый город</string>
+    <string name="ach_t_room_sea">Морской народ</string>
+    <string name="ach_d_room_sea">Заполните зал Великого моря в галерее.</string>
+    <string name="ach_t_room_dragon">Пернатые друзья</string>
+    <string name="ach_t_room_forest">Маленькие листья</string>
+    <string name="ach_t_room_enemies">Знай врага</string>
+    <string name="ach_d_room_enemies">Заполните зал врагов в галерее.</string>
+    <string name="ach_t_room_fortress">Фигурки крепости</string>
+    <string name="ach_t_figurines_all">Полная галерея</string>
+    <string name="ach_d_figurines_all">Соберите все 134 фигурки.</string>
+
+    <!-- Дополнительные настройки интерфейса, мини-карты, модов и редактора -->
+    <string name="opt_onscreen">Экранное управление</string>
+    <string name="opt_onscreen_hint">Выкл: скрыть кнопки и стики (для игры с геймпадом; остаётся только кнопка меню)</string>
+    <string name="opt_onscreen_mode_hint">Авто: скрывает экранные кнопки и стики при подключённом геймпаде или на игровой консоли; Всегда: не скрывать при геймпаде; Выкл: только кнопка меню</string>
+    <string name="opt_onscreen_auto">Авто (скрывать при геймпаде)</string>
+    <string name="opt_onscreen_always">Всегда включено</string>
+    <string name="opt_onscreen_size">Размер экранных кнопок</string>
+    <string name="opt_packs">Пакеты модов</string>
+    <string name="opt_packs_hint">Графические пакеты Cemu и моды файлов из .zip, .rar и .7z</string>
+    <string name="opt_pad_hint">Геймпад: удерживайте Select или нажмите Home для меню · L / R переключают вкладки · крестовина выбирает · правая кнопка подтверждает · нижняя возвращает</string>
+    <string name="opt_fps_display">Счётчик FPS</string>
+    <string name="opt_fps_display_hint">Показывать частоту кадров на экране (компактный FPS или полный оверлей)</string>
+    <string name="fps_mode_off">Выкл</string>
+    <string name="fps_mode_fps">Только FPS</string>
+    <string name="fps_mode_full">Полный оверлей</string>
+    <string name="opt_perf">Оверлей производительности</string>
+    <string name="opt_perf_hint">Состав метрик и позиция на экране</string>
+    <string name="opt_perf_move">Переместить оверлей</string>
+    <string name="opt_perf_move_hint">Закрывает меню: перетащите оверлей пальцем и коснитесь свободного места</string>
+    <string name="opt_perf_reset">Сбросить позицию</string>
+    <string name="opt_picto_big">Крупный видоискатель Пиктобокса</string>
+    <string name="opt_picto_big_hint">Видоискатель Пиктобокса и подзорная труба на весь экран, зум щипком</string>
+    <string name="opt_preset">Профиль</string>
+    <string name="opt_preset_hint">Одновременно задаёт разрешение, динамическое разрешение и FPS. Ручное изменение параметров меняет профиль на «Свой»</string>
+    <string name="opt_quit">Выйти</string>
+    <string name="opt_record_thread">Поток записи команд</string>
+    <string name="opt_record_thread_hint">Второй поток CPU готовит команды GPU: быстрее на большинстве устройств, но на некоторых (напр. Snapdragon 855) медленнее</string>
+    <string name="opt_vsync">Вертикальная синхронизация (VSync)</string>
+    <string name="opt_vsync_hint">Ожидает обновления экрана. Включите, если картинка сильно дёргается; может добавить небольшую задержку ввода</string>
+    <string name="st_touch_title">Новое сенсорное управление</string>
+    <string name="st_touch_text">Попробовать новое сенсорное управление?\n\nСтики появляются под пальцами, контекстные кнопки видны только когда нужны, прицеливание и выстрел работают по нажатию, а удержание слота открывает кольцо предметов.\n\nВсё можно изменить позже в «Управление»; режим «Классическое» вернёт стандартный GamePad.</string>
+    <string name="st_touch_yes">Использовать новое</string>
+    <string name="st_touch_no">Оставить классическое</string>
+    <string name="st_jump_title">Прыжок везде</string>
+    <string name="st_jump_text">Включить прыжок в любой момент? Отдельная кнопка позволяет Линку прыгать с места или на бегу. (Моды › Прыжок везде)</string>
+    <string name="st_double_text">И второй прыжок в воздухе?</string>
+    <string name="st_sing_title">Пение мелодий</string>
+    <string name="st_sing_text">Хотите исполнять мелодии Дирижёра ветров голосом или свистом в микрофон? (экспериментально; звук анализируется только на устройстве)\n\nИначе используются две нотные панели на экране.</string>
+    <string name="st_sing_yes">Попробовать голосом</string>
+    <string name="st_sing_no">Нотные панели</string>
+    <string name="st_yes">Да</string>
+    <string name="st_no">Нет</string>
+    <string name="opt_render_aspect">Соотношение сторон рендера</string>
+    <string name="opt_render_aspect_hint">Пропорции кадра: Авто сам подстраивается под экран устройства (4:3 на ретро-консолях, 16:9 или 21:9 на смартфонах), либо выберите вручную (Hor+ / Vert+)</string>
+    <string name="opt_view_zoom">Поле зрения (FOV)</string>
+    <string name="opt_view_zoom_original">Оригинал</string>
+    <string name="opt_view_zoom_hint">Отдаляет камеру, чтобы видеть больше вокруг Линка. Можно менять щипком двумя пальцами прямо в игре</string>
+    <string name="opt_view_pinch">Зум щипком</string>
+    <string name="opt_view_pinch_hint">Разрешить сведение/разведение двух пальцев для изменения угла обзора</string>
+    <string name="opt_resolution">Разрешение рендера</string>
+    <string name="opt_rumble">Вибрация</string>
+    <string name="opt_rumble_hint">На геймпаде, или на устройстве при сенсорном управлении</string>
+    <string name="opt_rumble_hint_missing">На этом устройстве: вибромотор %1$s недоступен (см. Геймпад > Сведения о геймпаде)</string>
+    <string name="opt_rupees_change">Рупии только при изменении</string>
+    <string name="opt_rupees_change_hint">Счётчик рупий плавно появляется при сборе или трате и снова скрывается через пару секунд</string>
+    <string name="opt_minimap">Мини-карта</string>
+    <string name="opt_minimap_hint">Карта в углу экрана в стиле GamePad: острова, комнаты подземелий или план этажа. Касание меняет размер; удержание открывает полную карту</string>
+    <string name="opt_minimap_style">Форма карты</string>
+    <string name="opt_minimap_inside">Фон карты</string>
+    <string name="opt_minimap_pictures">Отрисовка карты</string>
+    <string name="opt_minimap_pictures_hint">Перерисованная (векторная), HD (чёткие края), Оригинал или Рельеф (вид сверху с цветом поверхности)</string>
+    <string name="opt_fullmap">Полная карта</string>
+    <string name="opt_fullmap_hint">Вся морская карта с масштабированием до деталей острова. Открывается удержанием мини-карты</string>
+    <string name="opt_fullmap_pictures">Отрисовка полной карты</string>
+    <string name="opt_fullmap_deco">Оформление карты</string>
+    <string name="opt_fullmap_deco_hint">Бумажная рамка с координатами квадратов, роза ветров и синий фон меню</string>
+    <string name="opt_chart_pictures">Карта в меню +</string>
+    <string name="opt_chart_pictures_hint">Морская карта и карта подземелья в меню +: оригинальная или в стиле «Отрисовка карты»</string>
+    <string name="fullmap_button">Полная карта</string>
+    <string name="opt_minimap_sea_zoom">Масштаб на море</string>
+    <string name="opt_minimap_sea_zoom_hint">Сколько моря охватывает мини-карта</string>
+    <string name="opt_minimap_face">Лицо Линка</string>
+    <string name="opt_minimap_face_hint">Иконка Линка на карте; Выкл — только красная стрелка</string>
+    <string name="opt_minimap_mark_size">Размер метки Линка</string>
+    <string name="opt_minimap_arrow_colour">Цвет стрелки</string>
+    <string name="opt_minimap_move_zoom">Приближение в движении</string>
+    <string name="opt_minimap_move_zoom_hint">Карта приближается, пока Линк бежит или плывёт, и отдаляется при остановке</string>
+    <string name="opt_minimap_names">Названия островов</string>
+    <string name="opt_minimap_names_hint">Показывать название под каждым открытым островом</string>
+    <string name="opt_minimap_opacity">Прозрачность карты</string>
+    <string name="opt_minimap_fade">Полупрозрачность в движении</string>
+    <string name="opt_minimap_fade_hint">Карта тускнеет во время движения Линка или лодки</string>
+    <string name="opt_minimap_fade_opacity">Прозрачность при движении</string>
+    <string name="opt_minimap_wind">Стрелка ветра</string>
+    <string name="opt_minimap_wind_hint">Малый компас в углу карты показывает текущее направление ветра</string>
+    <string name="opt_minimap_wind_swipe">Смена ветра жестом</string>
+    <string name="opt_minimap_wind_swipe_hint">Проведите пальцем от стрелки ветра, чтобы мгновенно повернуть ветер. На геймпаде: удерживайте − и отклоните правый стик</string>
+    <string name="opt_minimap_charts">Карты сокровищ рядом</string>
+    <string name="opt_minimap_charts_hint">Если в текущем квадрате есть несобранный клад из вашей карты сокровищ, она отображается рядом</string>
+    <string name="opt_minimap_buttons">Кнопки у карты</string>
+    <string name="opt_minimap_buttons_hint">Кнопка скрытия мини-карты</string>
+    <string name="minimap_chart_treasure">Карта сокровищ №%1$d</string>
+    <string name="minimap_chart_triforce">Карта Трифорса №%1$d</string>
+    <string name="opt_minimap_corner">Угол</string>
+    <string name="opt_minimap_size">Размер</string>
+    <string name="opt_minimap_size_hint">Также переключается касанием карты или коротким нажатием −</string>
+    <string name="opt_minimap_turn">Ориентация карты</string>
+    <string name="opt_minimap_marks">Метки прогресса</string>
+    <string name="opt_minimap_marks_hint">Отображать объекты из «Прогресс игры» прямо на карте</string>
+    <string name="opt_saves">Сохранения</string>
+    <string name="opt_shaders">Очистить кэш шейдеров</string>
+    <string name="opt_shaders_hint">Перезапускает игру с пересборкой шейдеров</string>
+    <string name="opt_verbose_log">Подробное логирование</string>
+    <string name="opt_verbose_log_hint">Записывает подробную телеметрию кадров, памяти и предупреждения Vulkan в журнал сеанса</string>
+    <string name="opt_export_logs">Экспорт логов</string>
+    <string name="opt_export_logs_hint">Сохранить журнал сеанса и логи сбоев в «Загрузки», в выбранную папку или поделиться</string>
+    <string name="opt_controls_blind">Режим контроллера вслепую</string>
+    <string name="opt_controls_blind_hint">При игре на втором экране: крупные фиксированные кнопки с виброоткликом</string>
+    <string name="opt_controls_edit_blind">Редактировать слепую раскладку</string>
+    <string name="opt_controls_edit_blind_hint">Настройка кнопок для игры глядя на второй экран</string>
+    <string name="opt_blind_face">Лицевые кнопки</string>
+    <string name="opt_blind_face_hint">Ромб: стандартное расположение. Жесты: касание и сдвиг пальца к нужной кнопке</string>
+    <string name="opt_classic_face">Лицевые кнопки (Классика)</string>
+    <string name="blind_face_diamond">Ромб</string>
+    <string name="blind_face_swipe">Жесты</string>
+    <string name="opt_controls_tv_backdrop">Картинка ТВ на фоне контроллера</string>
+    <string name="opt_controls_tv_backdrop_hint">Полупрозрачное изображение с ТВ позади кнопок телефона</string>
+    <string name="opt_show_sticks">Показывать стики</string>
+    <string name="opt_show_sticks_hint">Выкл: скрыть визуальные кольца стиков (управление работает)</string>
+    <string name="opt_stick_follows">Левый стик следует за пальцем</string>
+    <string name="opt_stick_follows_hint">При выходе пальца за границу центр стика плавно смещается следом</string>
+    <string name="opt_z_latch">Фиксация ZL / ZR нажатием</string>
+    <string name="opt_z_latch_hint">Вкл: нажатие переключает захват цели (ZL) или щит (ZR). Выкл: работают только при удержании</string>
+    <string name="opt_slot">Состояние %1$d</string>
+    <string name="opt_slot_empty">Пусто</string>
+    <string name="opt_slot_incompatible">%1$s · от другой сборки, несовместимо</string>
+    <string name="opt_slot_load">Загрузить</string>
+    <string name="opt_slot_save">Сохранить</string>
+    <string name="opt_start_mode">При запуске</string>
+    <string name="opt_start_mode_hint">Перед стартом: заставка, выбор состояния или автозагрузка последнего сеанса</string>
+    <string name="opt_steer">Направление ходьбы</string>
+    <string name="opt_steer_hint">Сохраняет направление движения Линка при повороте камеры</string>
+    <string name="opt_steer_resync">Порог сброса направления</string>
+    <string name="opt_steer_resync_hint">Насколько нужно отклонить стик, чтобы снова идти относительно камеры</string>
+    <string name="opt_steer_swing">Автодоворот камеры</string>
+    <string name="opt_steer_swing_delay">Задержка до доворота</string>
+    <string name="opt_steer_swing_delay_hint">Время бездействия правого стика</string>
+    <string name="opt_steer_swing_hint">Плавно заводит камеру за спину Линка на бегу</string>
+    <string name="opt_swipe_boat">Чувствительность в лодке</string>
+    <string name="opt_swipe_boat_hint">Ускорение поворота камеры свайпом во время плавания</string>
+    <string name="opt_swipe_speed">Скорость поворота свайпом</string>
+    <string name="opt_to_inventory">Назад к предметам</string>
+    <string name="opt_touch_camera">Камера (правая часть)</string>
+    <string name="opt_touch_camera_hint">Стик: как аналоговый стик. Свайп: камера вращается вслед за пальцем</string>
+    <string name="opt_touch_hints">Подсказки сенсора</string>
+    <string name="opt_touch_hints_hint">При первом открытии мини-игры показывает инструкцию по управлению</string>
+    <string name="opt_link_poses">Позы Линка на иконках кнопок</string>
+    <string name="opt_link_poses_hint">Живые анимированные силуэты Линка для прыжка, переката, подъёма и открытия вместо обычных значков</string>
+    <string name="opt_zl_defeat">ZL после победы над врагом</string>
+    <string name="opt_zl_defeat_hint">Отпустить: сбросить цель; Следующая цель: захватить ближайшего; Все враги: оставаться в режиме прицеливания</string>
+    <string name="opt_zl_defeat_release">Отпустить</string>
+    <string name="opt_zl_defeat_next">Следующая цель</string>
+    <string name="opt_zl_defeat_every">Все враги</string>
+    <string name="opt_upscale">Масштабирование (Upscaling)</string>
+    <string name="opt_upscale_hint">Билинейное, Чёткое (Sharp) или Пиксельное</string>
+    <string name="opt_warp">Телепорт (отладка)</string>
+    <string name="opt_warp_hint">Перемещение в любую локацию, комнату и точку появления</string>
+
+    <!-- Мод-паки и пресеты сюжета -->
+    <string name="packs_about">Импорт модов из .zip, .rar и .7z: графических пакетов Cemu и замен файлов (папка content). Поддерживаются кодовые патчи (patch_*.asm), замена файлов игры, пиксельные шейдеры и правила фильтрации. Применяются после перезапуска.</string>
+    <string name="packs_delete">Удалить пакет</string>
+    <string name="packs_delete_confirm">Удалить этот пакет с устройства?</string>
+    <string name="packs_details">Подробнее</string>
+    <string name="packs_order">Порядок загрузки</string>
+    <string name="packs_order_note">Верхние грузятся первыми; нижние имеют приоритет при совпадении файлов. Перетащите ≡ для изменения порядка.</string>
+    <string name="packs_per_file">Отдельно для каждого сохранения</string>
+    <string name="packs_per_file_hint">У каждого слота свой набор модов; при смене слота игра перезапустится</string>
+    <string name="packs_file_hint">Список модов для этого файла</string>
+    <string name="packs_file_running">Активны моды Файла %1$d.</string>
+    <string name="packs_switched">Моды Файла %1$d включены. Выберите Файл %1$d снова для запуска.</string>
+    <string name="packs_switch_ask">Для Файла %1$d выбран другой набор модов. Перезапустить игру с ними?</string>
+    <string name="packs_loading">Загрузка Файла %1$d с его модами…</string>
+    <string name="packs_order_moving">Перемещение: вверх / вниз, нажмите ещё раз чтобы опустить</string>
+    <string name="packs_order_over">Выше %1$s</string>
+    <plurals name="packs_order_files">
+        <item quantity="one">%1$s: %2$d файл</item>
+        <item quantity="few">%1$s: %2$d файла</item>
+        <item quantity="many">%1$s: %2$d файлов</item>
+        <item quantity="other">%1$s: %2$d файла</item>
+    </plurals>
+    <plurals name="packs_texture_rules">
+        <item quantity="one">Меняет фильтрацию текстур (%d правило)</item>
+        <item quantity="few">Меняет фильтрацию текстур (%d правила)</item>
+        <item quantity="many">Меняет фильтрацию текстур (%d правил)</item>
+        <item quantity="other">Меняет фильтрацию текстур (%d правила)</item>
+    </plurals>
+    <plurals name="packs_shaders">
+        <item quantity="one">Заменяет %d шейдер</item>
+        <item quantity="few">Заменяет %d шейдера</item>
+        <item quantity="many">Заменяет %d шейдеров</item>
+        <item quantity="other">Заменяет %d шейдера</item>
+    </plurals>
+    <plurals name="packs_content">
+        <item quantity="one">Заменяет или добавляет %d файл игры</item>
+        <item quantity="few">Заменяет или добавляет %d файла игры</item>
+        <item quantity="many">Заменяет или добавляет %d файлов игры</item>
+        <item quantity="other">Заменяет или добавляет %d файла игры</item>
+    </plurals>
+    <plurals name="packs_added">
+        <item quantity="one">%d файл является новым для вашей игры (файлы другой версии игры не используются):</item>
+        <item quantity="few">%d файла являются новыми для вашей игры (файлы другой версии игры не используются):</item>
+        <item quantity="many">%d файлов являются новыми для вашей игры (файлы другой версии игры не используются):</item>
+        <item quantity="other">%d файла являются новыми для вашей игры (файлы другой версии игры не используются):</item>
+    </plurals>
+    <string name="packs_folder">Папка: packs/%s</string>
+    <string name="packs_groups">Групп патчей: %1$d для вашей версии, %2$d для других</string>
+    <string name="packs_import">Импортировать пакеты</string>
+    <string name="packs_import_hint">Выберите .zip, .rar или .7z (в том числе пользовательские модели игрока из GameCube — с Link.arc)</string>
+    <string name="packs_gc_model_name">Модель игрока GC: %1$s</string>
+    <string name="packs_gc_model_desc">Конвертировано из модели GameCube. Выбирается в разделе моделей игрока</string>
+    <string name="packs_gc_model_desc_by">Модель GameCube от %1$s. Выбирается в разделе моделей игрока</string>
+    <string name="packs_gc_converting">Конвертация модели %1$d из %2$d: %3$s (%4$d %%)</string>
+    <string name="packs_gc_imported_n">Моделей игрока GC: %1$d</string>
+    <string name="packs_gc_model">Модель игрока GameCube</string>
+    <string name="packs_gc_model_hint">За кого играть в каждом сохранении: Линк или одна из %1$d моделей</string>
+    <string name="packs_gc_off">Линк (стандарт)</string>
+    <string name="packs_gc_current">Активно</string>
+    <string name="packs_gc_switching">Подготовка %1$s…</string>
+    <string name="packs_gc_model_about">Импортированные модели GameCube. Можно назначить индивидуально каждому сохранению без перезапуска.</string>
+    <string name="packs_gc_file_hint">У каждого сохранения своя модель; меняется сразу</string>
+    <string name="packs_gc_report">Отчёт о конвертации</string>
+    <string name="packs_gc_trimming">Очистка: оставляем только нужные ресурсы старых моделей…</string>
+    <string name="packs_none">Пакеты модов ещё не добавлены.</string>
+    <string name="packs_on_count">вкл: %d</string>
+    <string name="packs_preset">Настройка</string>
+    <string name="packs_restart">Перезапустить</string>
+    <string name="packs_restart_note">Изменения вступят в силу после перезапуска (при изменении патчей кода выполнится быстрая перекомпиляция).</string>
+    <string name="packs_title_hint">После включения кодового патча запустите сохранение с титульного экрана хотя бы один раз.</string>
+    <string name="packs_unsupported">Пока не поддерживается: %s</string>
+    <string name="packs_versions">Сделано для: %s (не подходит к вашей версии)</string>
+    <string name="perf_show">Показывать оверлей</string>
+    <string name="preset_about">Сюжетный пресет содержит прогресс сохранения (предметы, сердца, мелодии, флаги) и точку телепортации. Ваше сохранение не перезаписывается до ручного сохранения в игре.</string>
+    <string name="preset_ask">%1$s\n\nТелепортироваться в этот сюжетный момент? Это заменит текущий прогресс в памяти до загрузки сохранения.</string>
+    <string name="preset_custom">Пользовательский</string>
+    <string name="preset_delete">Удалить</string>
+    <string name="preset_guess_hint">Рекомендуется для вашего устройства: %1$s</string>
+    <string name="preset_hint">Загрузить этап сюжета из сохранения или заготовки</string>
+    <string name="preset_song_scenes">Сцены изучения мелодий</string>
+    <string name="preset_song_scenes_hint">Переносит Линка к каменной табличке или учителю прямо перед изучением мелодии</string>
+    <string name="preset_song_scenes_about">Загружает встроенный пресет прямо перед изучением выбранной мелодии.</string>
+    <string name="preset_import">Импортировать файл сохранения…</string>
+    <string name="preset_import_hint">Выберите WWHD cking.sav, GameCube .gci или пресет (.wwp)</string>
+    <string name="preset_save">Сохранить текущий прогресс как пресет</string>
+    <string name="preset_save_hint">Текущий сюжетный прогресс и местоположение</string>
+    <string name="preset_title">Сюжетные пресеты</string>
+    <string name="preset_warp">Телепорт</string>
+    <string name="start_states_loading">Загрузка состояния…</string>
+    <string name="start_states_pad_hint">Геймпад: крестовина выбирает · правая кнопка подтверждает · нижняя запускает игру</string>
+    <string name="start_states_title">Продолжить</string>
+    <string name="start_states_title_hint">Запустить игру обычным образом</string>
+    <string name="state_overwrite">Перезаписать состояние в слоте %1$d?</string>
+    <string name="touch_camera_stick">Стик</string>
+    <string name="touch_camera_swipe">Свайп</string>
+    <string name="warp_about">Мгновенный перенос Линка в указанную локацию. Сюжетные флаги сохраняются.</string>
+    <string name="warp_going">Телепортация в %1$s</string>
+    <string name="warp_layer">Слой (Layer)</string>
+    <string name="warp_layer_auto">По сюжету</string>
+    <string name="warp_layer_hint">Версия локации; «По сюжету» выбирает автоматически</string>
+    <string name="warp_no_save">Сначала загрузите сохранение.</string>
+    <string name="warp_reading">Чтение списка локаций из файлов игры… (займёт пару секунд)</string>
+    <string name="warp_spawn">Комната %1$d · точка %2$d</string>
+    <string name="warp_test">Оверлей проверки</string>
+    <string name="warp_test_hint">Панель оценки точек телепортации (результаты в warp_tests.tsv)</string>
+    <string name="warp_where">Сейчас: %1$s · комната %2$s · точка %3$s · слой %4$s</string>
+
+    <!-- Массивы настроек и новые функции -->
+    <string-array name="ao_modes">
+        <item>Оригинал (как на Wii U)</item>
+        <item>Исправление центра</item>
+        <item>Центр + устранение шума</item>
+    </string-array>
+    <string-array name="aspect_modes">
+        <item>Оригинал 16:9 (с полями)</item>
+        <item>Растянуть на экран</item>
+        <item>Заполнить экран (с обрезкой краёв)</item>
+    </string-array>
+    <string-array name="minimap_styles">
+        <item>Квадратная (пергамент)</item>
+        <item>Круглая (компас)</item>
+    </string-array>
+    <string-array name="minimap_insides">
+        <item>С заливкой</item>
+        <item>Только контур (прозрачная)</item>
+    </string-array>
+    <string-array name="minimap_pictures">
+        <item>Перерисованная</item>
+        <item>HD</item>
+        <item>Оригинал</item>
+        <item>Рельеф</item>
+    </string-array>
+    <string-array name="chart_pictures">
+        <item>Игровая</item>
+        <item>Перерисованная</item>
+        <item>HD</item>
+        <item>Рельеф</item>
+    </string-array>
+    <string-array name="minimap_mark_sizes">
+        <item>Мелкий</item>
+        <item>Обычный</item>
+        <item>Крупный</item>
+        <item>Очень крупный</item>
+    </string-array>
+    <string-array name="minimap_arrow_colours">
+        <item>Красный</item>
+        <item>Оранжевый</item>
+        <item>Жёлтый</item>
+        <item>Зелёный</item>
+        <item>Голубой</item>
+        <item>Синий</item>
+        <item>Розовый</item>
+        <item>Белый</item>
+    </string-array>
+    <string-array name="minimap_move_zooms">
+        <item>Выкл</item>
+        <item>1.5×</item>
+        <item>2×</item>
+        <item>3×</item>
+    </string-array>
+    <string-array name="minimap_sea_zooms">
+        <item>Авто</item>
+        <item>1 квадрат</item>
+        <item>1/2 квадрата</item>
+        <item>1/3 квадрата</item>
+        <item>1/4 квадрата</item>
+    </string-array>
+    <string-array name="minimap_corners">
+        <item>Снизу слева</item>
+        <item>Сверху слева</item>
+        <item>Сверху справа</item>
+        <item>Снизу справа</item>
+        <item>Своё место (Редактор экрана)</item>
+    </string-array>
+    <string-array name="minimap_sizes">
+        <item>Малая</item>
+        <item>Средняя</item>
+        <item>Крупная</item>
+    </string-array>
+    <string-array name="minimap_turns">
+        <item>Север сверху</item>
+        <item>Поворот за Линком</item>
+    </string-array>
+    <string-array name="minimap_marks">
+        <item>Выкл</item>
+        <item>Только несобранное</item>
+        <item>Всё</item>
+    </string-array>
+    <string-array name="progress_filters">
+        <item>Всё</item>
+        <item>Что осталось собрать</item>
+    </string-array>
+    <string-array name="pmap_shows">
+        <item>Найдено</item>
+        <item>Найденное и пропущенное</item>
+        <item>Только пропущенное</item>
+    </string-array>
+    <string-array name="pmap_kinds">
+        <item>Всё</item>
+        <item>Сердца</item>
+        <item>Карты и клады</item>
+        <item>Предметы</item>
+        <item>Подземелья</item>
+    </string-array>
+    <string-array name="auto_state_modes">
+        <item>Выкл</item>
+        <item>Каждые 2 мин</item>
+        <item>Каждые 5 мин</item>
+        <item>Каждые 10 мин</item>
+    </string-array>
+    <string-array name="display_res_modes">
+        <item>Авто</item>
+        <item>Полное (классика)</item>
+    </string-array>
+    <string-array name="invert_camera_y_modes">
+        <item>Выкл</item>
+        <item>От 1-го лица и прицел</item>
+        <item>Всегда</item>
+        <item>Только обычная камера</item>
+    </string-array>
+    <string-array name="item_ring_paces">
+        <item>Обычная скорость</item>
+        <item>Замедление</item>
+        <item>Пауза</item>
+    </string-array>
+    <string-array name="layouts">
+        <item>ТВ с окном GamePad</item>
+        <item>ТВ и GamePad рядом</item>
+        <item>ТВ, GamePad по кнопке +</item>
+        <item>GamePad с окном ТВ</item>
+        <item>ТВ, GamePad по запросу</item>
+    </string-array>
+    <string-array name="preset_steps">
+        <item>Минимальные</item>
+        <item>Низкие</item>
+        <item>Средние</item>
+        <item>Высокие</item>
+    </string-array>
+    <string-array name="record_thread_modes">
+        <item>Авто</item>
+        <item>Вкл</item>
+        <item>Выкл</item>
+    </string-array>
+    <string-array name="render_aspect_modes">
+        <item>Оригинал 16:9</item>
+        <item>Авто (по форме экрана)</item>
+        <item>16:10</item>
+        <item>21:9 (Сверхширокий)</item>
+        <item>32:9 (Суперширокий)</item>
+        <item>4:3 (Оригинал GameCube)</item>
+    </string-array>
+    <string name="opt_bloom">Интенсивность свечения (Bloom)</string>
+    <string name="opt_bloom_hint">Свечение вокруг ярких областей. 100% соответствует оригиналу</string>
+    <string name="opt_drawdone">Эксперимент: GX2DrawDone</string>
+    <string name="opt_drawdone_hint">Позволяет игре готовить следующий кадр параллельно рендеру. Могут быть артефакты — для тестов</string>
+    <string-array name="drawdone_modes">
+        <item>Ожидание (по умолчанию)</item>
+        <item>На 1 кадр впереди</item>
+        <item>Без ожидания</item>
+    </string-array>
+    <string name="opt_core_mode">Ядра CPU</string>
+    <string name="opt_core_mode_hint">Где работают потоки игры и рендера. Производительные: меньше нагрев и стабильность; Prime-ядро: максимум скорости</string>
+    <string-array name="core_modes">
+        <item>Авто</item>
+        <item>Производительные ядра</item>
+        <item>Prime-ядро (рендер)</item>
+        <item>Prime-ядро (игра)</item>
+    </string-array>
+    <string name="opt_combat_buttons">Быстрые боевые приёмы</string>
+    <string name="opt_combat_buttons_hint">Удар в прыжке (JA), вертикальный взмах (VS), круговая атака (SP) и уклонение (DG) в одно касание</string>
+    <string-array name="combat_buttons">
+        <item>С мечом</item>
+        <item>Всегда</item>
+        <item>Скрыты</item>
+    </string-array>
+    <string-array name="start_modes">
+        <item>Заставка</item>
+        <item>Выбор сохранения/состояния</item>
+        <item>Загрузить последний сеанс</item>
+    </string-array>
+    <string-array name="steer_modes">
+        <item>Следует за камерой (оригинал)</item>
+        <item>Сохранять при повороте камеры</item>
+        <item>Сохранять пока стик удержан</item>
+    </string-array>
+    <string-array name="upscale_modes">
+        <item>Билинейное (классика)</item>
+        <item>Чёткое (Sharp)</item>
+        <item>Пиксель-в-пиксель</item>
+    </string-array>
+    <string-array name="wiiu_buttons">
+        <item>A</item>
+        <item>B</item>
+        <item>X</item>
+        <item>Y</item>
+        <item>L</item>
+        <item>R</item>
+        <item>ZL</item>
+        <item>ZR</item>
+        <item>− (минус)</item>
+        <item>+ (плюс)</item>
+        <item>Нажатие левого стика</item>
+        <item>Нажатие правого стика</item>
+        <item>Крестовина вверх</item>
+        <item>Крестовина вниз</item>
+        <item>Крестовина влево</item>
+        <item>Крестовина вправо</item>
+    </string-array>
+
+    <!-- Первичная настройка, распаковка и компиляция -->
+    <string name="setup_text">Файлы игры не найдены или не подходят для этой сборки.\n\nПриложение содержит только рекомпилированный код; ему нужны извлечённые файлы вашей копии игры (папки code/, content/ и meta/) по пути:\n\n%1$s\n\nНапример: adb push game /sdcard/Android/data/org.wwhdrecomp.app/files/\n\nПричина: %2$s</string>
+    <string name="setup_retry">Проверить снова</string>
+    <string name="setup_welcome">Добро пожаловать!\n\nВ приложении нет файлов игры — оно запускает вашу собственную копию The Legend of Zelda: The Wind Waker HD для Wii U (USA, EUR или JPN).\n\nВыберите один из вариантов:\n•  образ диска (.wux или .wud) + ключ диска (.key) + common.key\n•  готовый Cemu-архив (.wua) — ключи не понадобятся\n•  уже распакованную папку игры (внутри должны быть папки code/ и content/)\n\nДалее приложение подготовит файлы (около 1,7 ГБ) и скомпилирует код под ваше устройство. Это делается один раз.</string>
+    <string name="setup_problem">Найденные файлы игры не подходят: %1$s</string>
+    <string name="setup_extract">Распаковать из образа диска или .wua…</string>
+    <string name="setup_extract_files">Выбрать файлы игры…</string>
+    <string name="setup_choose_folder">Выбрать папку с игрой…</string>
+    <string name="setup_choose_folder_title">Папка с игрой</string>
+    <string name="folder_scanning">Проверка выбранной папки…</string>
+    <string name="folder_importing">Импорт папки с игрой…</string>
+    <string name="folder_invalid_root">В выбранной папке не найдены code/cking.rpx и content/.\n\nОткройте саму папку с игрой (например, зайдите из «Загрузки» внутрь папки игры) и нажмите «Использовать эту папку».</string>
+    <string name="folder_bad_rpx">Не удалось прочитать корректный cking.rpx в выбранной папке.</string>
+    <string name="folder_bad_generic">Не удалось использовать эту папку: %1$s</string>
+    <string name="extract_cancelled">Импорт файлов игры отменён.</string>
+    <string name="extract_missing">Выберите образ диска, ключ диска и common.key вместе (долгое нажатие на первый, затем выберите остальные):\n\n%1$s образ (.wux или .wud)\n%2$s ключ диска (.key)\n%3$s common.key\n\nЛибо один архив Cemu (.wua).\n\nЕсли выборщик не видит файлы, поместите их прямо в папку Загрузки (Download).</string>
+    <string name="extract_bad_key">Файл ключа должен содержать 16 байт или 32 hex-символа.</string>
+    <string name="extract_running">Распаковка игры из образа…</string>
+    <string name="extract_detail">%1$d из %2$d МБ (%3$.0f МБ/с)</string>
+    <string name="extract_detail_short">%1$d из %2$d МБ</string>
+    <string name="work_channel">Подготовка игры</string>
+    <string name="work_extracting">Распаковка файлов игры</string>
+    <string name="work_compiling">Подготовка кода игры</string>
+    <string name="space_title">Недостаточно памяти</string>
+    <string name="space_text">Для этого шага требуется около %1$d МБ свободного места; доступно %2$d МБ. Освободите память и попробуйте снова.</string>
+    <string name="extract_failed">Ошибка распаковки: %1$s</string>
+    <string name="compile_running">Подготовка кода игры под ваше устройство…\n\nЭто выполняется один раз и занимает несколько минут на быстрых чипах (или дольше на слабых). Приложение можно свернуть — процесс продолжится в фоне (см. уведомление), а при закрытии возобновится с места остановки.</string>
+    <string name="compile_detail">%1$d из %2$d частей (%3$d:%4$02d)</string>
+    <string name="compile_detail_split">Разбиение кода игры на части (%1$d:%2$02d)</string>
+    <string name="compile_failed">Ошибка подготовки кода: %1$s</string>
+    <string name="menu_about">О программе и лицензиях</string>
+    <string name="compile_continue">Продолжить</string>
+    <string name="compile_stopping">Остановка…</string>
+    <string name="compile_cancelled">Подготовка кода приостановлена. Продолжится с этого места при следующем запуске.</string>
+    <string name="res_original">Оригинал (%1$s)</string>
+    <string name="res_scaled_up">%1$s× (%2$s, выше нагрузка на GPU)</string>
+    <string name="res_scaled_down">%1$s× (%2$s, меньше нагрузка на GPU)</string>
+    <string name="res_restart_now">Перезапустить сейчас</string>
+    <string name="res_restart_later">Позже</string>
+
+    <!-- Резервное копирование, генерация кадров, оверлей и бенчмарк -->
+    <string name="backup_title">Импорт / экспорт сохранений</string>
+    <string name="backup_export_title">Экспорт</string>
+    <string name="backup_game_save">Игровое сохранение</string>
+    <string name="backup_states">Быстрые состояния (%1$d МБ)</string>
+    <string name="backup_save_file">Сохранить в файл…</string>
+    <string name="backup_scanning">Поиск сохранений…</string>
+    <string name="backup_exporting">Экспорт…</string>
+    <string name="backup_exported">Экспортировано в «%1$s».</string>
+    <string name="backup_import_how">Выберите резервный архив (WindWakerHD backup ….zip), сохранение GameCube (.gci — USA, EUR или JPN, сконвертируется во все 3 слота) или файлы cking.sav / slot1–5.bin напрямую.</string>
+    <string name="backup_choose_files">Выбрать файлы…</string>
+    <string name="backup_picked_files">выбранные файлы</string>
+    <string name="backup_from_gc">Сохранение GameCube %1$s, сконвертировано</string>
+    <string name="backup_nothing_files">Среди выбранных файлов нет cking.sav или slot1–5.bin.</string>
+    <string name="backup_import_title">Импорт (заменит текущие данные)</string>
+    <string name="backup_import_save">Игровое сохранение (из %1$s)</string>
+    <string name="backup_import_states">Состояния: слоты %1$s</string>
+    <string name="backup_import_go">Импортировать</string>
+    <string name="backup_importing">Импорт…</string>
+    <string name="backup_imported_states">Состояния импортированы. Состояния от другой сборки несовместимы.</string>
+    <string name="backup_imported_save">Сохранение импортировано. Игра перезапустится (старое сохранено в save-before-import).</string>
+    <string name="backup_failed">Ошибка: %1$s</string>
+    <string name="fg_title">Генерация кадров (Lossless Scaling)</string>
+    <string name="fg_no_dll">требуется Lossless.dll</string>
+    <string name="fg_bad_dll">Файл не подходит: %1$s</string>
+    <string name="fg_dll_untested">Lossless.dll установлен, но версия шейдеров не проверялась — возможны искажения картинки.</string>
+    <string name="fg_not_working">не работает</string>
+    <string name="fg_risk_title">Генерация кадров на этом GPU</string>
+    <string name="fg_risk_text">На данном GPU (%1$s) генерация кадров может вызывать зависание графического драйвера или вылет. При сбое следующий запуск предложит отключить её.</string>
+    <string name="fg_risk_accept">Всё равно включить</string>
+    <string name="fg_risk_keep_off">Оставить выкл.</string>
+    <string name="fg_dll_ok">Lossless.dll готов, генерация кадров включена.</string>
+    <string name="perf_fps">Частота кадров</string>
+    <string name="perf_frame">Время кадра</string>
+    <string name="perf_cpu">Нагрузка CPU (приложение)</string>
+    <string name="perf_gpu">Нагрузка GPU (и генерация)</string>
+    <string name="perf_temp_cpu">Температура CPU</string>
+    <string name="perf_temp_gpu">Температура GPU</string>
+    <string name="perf_temp_bat">Температура батареи</string>
+    <string name="perf_settings">Настройки (разрешение, эффекты, драйвер)</string>
+    <string name="perf_move_hint">Перетащите · коснитесь пустого места по завершении</string>
+    <string name="start_last_loading">Загрузка последнего сеанса…</string>
+    <string name="quit_saving">Сохранение последнего сеанса…</string>
+    <string name="opt_ok">ОК</string>
+    <string name="bench_offer_title">Подбор лучших настроек</string>
+    <string name="bench_offer_text">Короткий тест (около 2 минут) определит оптимальные настройки графики для этого устройства. Ваши сохранения не затрагиваются.</string>
+    <string name="bench_offer_dll">Генерация кадров: если у вас есть Lossless.dll, можно выбрать его сейчас для проверки в тесте.</string>
+    <string name="bench_wide">Широкий экран (по форме дисплея)</string>
+    <string name="bench_show_game">Показывать игру во время теста</string>
+    <string name="bench_with_fg">Проверить генерацию кадров</string>
+    <string name="bench_choose_dll">Выбрать Lossless.dll</string>
+    <string name="bench_not_now">Не сейчас</string>
+    <string name="bench_start">Начать тест</string>
+    <string name="bench_step_boot">Запуск игры…</string>
+    <string name="bench_shaders">Компиляция шейдеров: готово %1$d</string>
+    <string name="bench_step_warm">Прогрев…</string>
+    <string name="bench_step_warp">Загрузка острова…</string>
+    <string name="bench_step_island">Замер: остров</string>
+    <string name="bench_step_check">Проверка результата…</string>
+    <string name="bench_live">%1$.1f к/с · %2$.2f× · %3$d×%4$d</string>
+    <string name="bench_failed_title">Тест не завершён</string>
+    <string name="bench_failed_text">Остановка на шаге: %1$s. Настройки не изменились.</string>
+    <string name="bench_close">Закрыть</string>
+    <string name="bench_again">Повторить</string>
+    <string name="bench_interrupted">приложение было свёрнуто или экран выключен во время замера</string>
+    <string name="bench_result_title">Рекомендуется для устройства</string>
+    <string name="bench_result_60">%1$s: 60 к/с, разрешение до %2$s× (с автоснижением)</string>
+    <string name="bench_result_30">%1$s: 30 к/с, разрешение до %2$s× (с автоснижением)</string>
+    <string name="bench_result_fg">%1$s с генерацией кадров: 30 к/с удваивается до 60, разрешение до %2$s×</string>
+    <string name="bench_fg_no">Генерация кадров не дала стабильных 60 к/с — рекомендован режим без неё.</string>
+    <string name="bench_fg_crashed">Тест генерации кадров завершился сбоем, она не рекомендуется.</string>
+    <string name="bench_now">сейчас: %1$s</string>
+    <string name="bench_keep">Оставить текущие</string>
+    <string name="bench_apply">Применить</string>
+    <string name="packs_importing">Импорт…</string>
+    <string name="packs_imported">Импортировано:</string>
+    <string name="packs_import_failed">Не импортировано:</string>
+    <string name="packs_applies">Патчит код этой версии игры</string>
+    <string name="packs_other_version">Для другой версии игры: не применится</string>
+    <string name="packs_error">Ошибка: %s</string>
+    <string name="packs_nothing">Нет подходящих файлов</string>
+    <string name="packs_restart_ask">Изменения пакетов модов вступят в силу после перезапуска. Перезапустить сейчас?</string>
+    <string name="language_restart">Новый язык игры применится после перезапуска.</string>
+    <string name="menu_language_restart">Новый язык меню применится после перезапуска.</string>
+    <string name="cache_loading">Загрузка кэша шейдеров…</string>
+    <string name="cache_loading_detail">Подготовлено %1$,d вариантов</string>
+    <string name="headstart_building">Поиск шейдеров в файлах игры… (только один раз)</string>
+    <string name="headstart_building_detail">Найдено %1$,d шейдеров</string>
+    <string name="preset_imported">Импортировано пресетов: %1$d</string>
+    <string name="preset_import_none">В этом файле не найдено занятых слотов Wind Waker</string>
+    <string name="preset_import_skipped">Пропущено файлов: %1$d</string>
+    <string name="warp_test_title">Тест телепортов</string>
+    <string name="warp_test_auto_off">Авто: выкл</string>
+    <string name="warp_test_auto_on">Авто: вкл</string>
+    <string name="warp_test_auto_secs">%1$d с</string>
+    <string name="warp_test_auto_event">Загружено; ожидание конца сцены / диалога (до 20 с)</string>
+    <string name="warp_test_last">Прошлый результат: %1$s</string>
+    <string name="warp_test_ready">Телепорт или оценка ✓ / ✗</string>
+    <string name="warp_test_loading">Загрузка… %1$.0f с</string>
+    <string name="warp_test_loaded">Загружено за %1$.1f с</string>
+    <string name="warp_test_stuck">Зависание дольше %1$.0f с. Перезапустите приложение (точка записана и будет пропущена).</string>
+    <string name="warp_test_refused">Отклонено: шла смена сцены. Нажмите ещё раз.</string>
+    <string name="cheat_keep">Применяется после загрузки сохранения; сохранитесь в игре.</string>
+    <string name="record_thread_restart">Настройка вступит в силу после перезапуска.</string>
+    <string name="gpu_driver_installing">Установка пакета драйвера…</string>
+    <string name="gpu_driver_install_failed">Не удалось установить драйвер: %1$s</string>
+    <string name="gpu_driver_not_package">это не пакет AdrenoTools (.zip с meta.json и .so)</string>
+    <string name="gpu_driver_installed">Установлен %1$s. Использовать сейчас с перезапуском?</string>
+    <string name="gpu_driver_use_now">Использовать и перезапустить</string>
+    <string name="gpu_lost_title">Драйвер GPU перестал отвечать</string>
+    <string name="gpu_lost_system">Игра закрылась из-за зависания системного драйвера GPU:\n%1$s\n\nНа Adreno обычно стабильнее работает сторонний драйвер Turnip (.zip AdrenoTools).</string>
+    <string name="gpu_lost_custom">Игра закрылась из-за зависания установленного драйвера GPU:\n%1$s\n\nВы можете вернуться к системному драйверу или выбрать другой пакет.</string>
+    <string name="gpu_lost_unknown_driver">(неизвестный драйвер)</string>
+    <string name="gpu_lost_start">Запустить игру</string>
+    <string name="gpu_lost_choose">Выбрать файл драйвера…</string>
+    <string name="gpu_lost_choose_other">Другой файл драйвера…</string>
+    <string name="gpu_lost_system_driver">Вернуться к системному драйверу</string>
+    <string name="gpu_driver_later">Позже</string>
+    <string name="gpu_driver_switch">Переключиться на %1$s? Первый запуск перекомпилирует конвейеры.</string>
+    <string name="gpu_driver_remove_active">Драйвер сейчас используется. Удалить и вернуться к системному?</string>
+    <string name="gpu_driver_failed">Не удалось запустить игру с %1$s, возвращён системный драйвер.</string>
+    <string name="crash_title">Игра неожиданно закрылась</string>
+    <string name="crash_text">Сохранён журнал сбоя (версия, модель устройства, настройки — без личных данных). Приложите его, если сообщаете об ошибке на GitHub.</string>
+    <string name="crash_share">Поделиться журналом сбоя</string>
+    <string name="crash_without_fg">Запустить без генерации кадров</string>
+    <string name="crash_share_all">Поделиться всеми логами сбоев</string>
+    <string name="game_log_share">Экспорт журнала игры</string>
+    <string name="game_log_subject">Журнал игры Wind Waker HD</string>
+    <string name="game_log_failed">Не удалось собрать журнал игры.</string>
+    <string name="game_log_text">Собирает журналы текущей и прошлой сессий (captures/session_*.log), недавние логи сбоев и системный logcat с версией игры, моделью устройства, GPU, драйвером и настройками. Локальные пути, ссылки, почта, MAC и IP вырезаются автоматически.\n\nМожно также приложить файлы сохранений (имя Линка в копии будет заменено на Link).</string>
+    <string name="game_log_saves">Приложить файлы сохранений</string>
+    <string name="game_log_save_downloads">Сохранить в Загрузки (ZeldaWWHD)</string>
+    <string name="game_log_save_as">Выбрать папку / файл…</string>
+    <string name="game_log_saved_downloads">Лог сохранён: %1$s</string>
+    <string name="game_log_saved_ok">Архив логов сохранён.</string>
+    <string name="game_log_share_button">Поделиться</string>
+    <string name="crash_start_game">Запустить игру</string>
+    <string name="crash_without_packs">Запустить без модов</string>
+    <string name="crash_subject">Отчёт о сбое Wind Waker HD</string>
+    <string name="clear_shaders_text">Игра перезапустится без кэша шейдеров (первые посещения сцен будут собирать их заново). Сохранения и настройки останутся.</string>
+    <string name="clear_shaders_restart">Удалить и перезапустить</string>
+    <string name="on">вкл</string>
+    <string name="off">выкл</string>
+    <string name="text_title">Введите текст</string>
+    <string name="text_message">До %1$d символов.</string>
+
+    <!-- Редактор раскладки, сенсор и пение -->
+    <string name="edit_size_minus">Размер −</string>
+    <string name="edit_size_plus">Размер +</string>
+    <string name="edit_hide">Скрыть</string>
+    <string name="edit_show">Показать</string>
+    <string name="edit_shape">Форма: %1$s</string>
+    <string name="edit_shape_default">стандартная</string>
+    <string name="edit_shape_round">круг</string>
+    <string name="edit_shape_oval">овал</string>
+    <string name="edit_shape_square">квадрат</string>
+    <string name="edit_shape_rect">прямоугольник</string>
+    <string name="edit_shape_hex">шестиугольник</string>
+    <string name="edit_shape_diamond">ромб</string>
+    <string name="edit_opacity">Прозрачность %1$d%%</string>
+    <string name="edit_style_filled">Стиль: заливка</string>
+    <string name="edit_style_outline">Стиль: контур</string>
+    <string name="edit_grid_on">Сетка: вкл</string>
+    <string name="edit_grid_off">Сетка: выкл</string>
+    <string name="edit_presets">Пресеты</string>
+    <string name="edit_reset">Сбросить</string>
+    <string name="edit_done">Готово</string>
+    <string name="edit_help">Перетаскивайте (с привязкой к сетке), сжимайте или меняйте Размер, коснитесь для выбора.</string>
+    <string name="edit_opacity_one">Прозрачность: только выбранная кнопка (коснитесь пустого места для всех)</string>
+    <string name="edit_opacity_all">Прозрачность: все кнопки (коснитесь кнопки для индивидуальной настройки)</string>
+    <string name="lp_title">Пресеты раскладки</string>
+    <string name="lp_none">Сохранённых раскладок нет.</string>
+    <string name="lp_import">Импорт</string>
+    <string name="lp_export_all">Экспорт всех</string>
+    <string name="lp_save">Сохранить текущую</string>
+    <string name="lp_preset_info">Раскладка для режима «%1$s».</string>
+    <string name="lp_delete">Удалить</string>
+    <string name="lp_delete_confirm">Удалить сохранённую раскладку?</string>
+    <string name="lp_export">Экспорт</string>
+    <string name="lp_load">Загрузить</string>
+    <string name="lp_save_title">Сохранить раскладку (%1$s)</string>
+    <string name="lp_saved">Сохранено: %1$s</string>
+    <string name="lp_replace">Раскладка с таким именем уже есть. Заменить?</string>
+    <string name="lp_replace_yes">Заменить</string>
+    <string name="lp_switch_style">Эта раскладка для стиля «%1$s». Загрузить её и переключить сенсор на «%1$s»?</string>
+    <string name="lp_file_all">Сенсорные раскладки</string>
+    <string name="lp_exported">Экспортировано раскладок: %1$d</string>
+    <string name="lp_failed">Ошибка экспорта: %1$s</string>
+    <string name="lp_imported">Импортировано раскладок: %1$d</string>
+    <string name="lp_import_skipped">пропущено: %1$d</string>
+    <string name="edit_layout_classic">Классическая раскладка</string>
+    <string name="edit_layout_flexible">Гибкая раскладка: стики под большими пальцами</string>
+    <string name="touch_selfie">Селфи</string>
+    <string name="opt_item_tap">Кнопки прицельных предметов</string>
+    <string name="opt_item_tap_hint">Нажатие: первое касание прицеливает, каждое следующее стреляет, ZL меняет вид, B убирает. Удержание: как в оригинале</string>
+    <string name="opt_item_tap_tap">По нажатию</string>
+    <string name="opt_item_tap_hold">Удержание (оригинал)</string>
+    <string name="opt_item_tap_focus">Только прицел при прицеливании</string>
+    <string name="opt_item_tap_focus_hint">Скрывает лишние кнопки (прыжок, D-pad, прочие слоты), пока предмет прицелен</string>
+    <string name="opt_auto_stow">Автоматически убирать предмет</string>
+    <string name="opt_auto_stow_hint">Через несколько секунд бездействия Линк сам убирает меч и предметы из рук</string>
+    <string name="touch_shoot">Выстрел</string>
+    <string name="touch_throw">Бросить</string>
+    <string name="opt_sing_songs">Пение мелодий (эксперимент)</string>
+    <string name="opt_sing_songs_hint">Когда в руках Дирижёр ветров, спойте или насвистите изученную мелодию в микрофон (звук не записывается)</string>
+    <string name="opt_sing_button">Кнопка микрофона</string>
+    <string name="opt_sing_button_hint">Удерживайте кнопку микрофона слева снизу (или L) во время пения; отпускание запускает мелодию</string>
+    <string name="opt_song_list_play">Кнопки игры в списке мелодий</string>
+    <string name="opt_song_list_play_hint">Кнопки быстрого исполнения изученных мелодий прямо в меню +</string>
+    <string name="opt_song_scene_play">Кнопка исполнения в сюжетных сценах</string>
+    <string name="opt_song_scene_play_hint">Показывает кнопку автоисполнения, когда сюжет ждёт конкретную мелодию</string>
+    <string name="song_not_learned">%1$s: ещё не изучена</string>
+    <string name="song_practice_title">Тренировка</string>
+    <string name="song_practice_go">Зажмите микрофон и пойте</string>
+    <string name="song_count_hum">Напойте среднюю ноту</string>
+    <string name="song_count_breathe">Вдохните и пойте!</string>
+    <string name="song_practice_none">Мелодия не распознана. Попробуйте снова!</string>
+    <string name="song_wrong_time">%1$s: спойте в размере %2$s!</string>
+    <string name="sing_songs_no_mic">Без разрешения на микрофон мелодии не слышны. Разрешите доступ в настройках Android.</string>
+
+    <!-- Рандомайзер и цвета Линка -->
+    <string name="rando_title">Рандомайзер</string>
+    <string name="rando_hint">Новая игра со случайным расположением предметов (TWWHD Randomizer)</string>
+    <string name="rando_on_now">Вкл</string>
+    <string name="rando_about">Рандомайзер (TWWHD Randomizer 1.2.0) перемешивает предметы и делает море открытым со старта, обеспечивая проходимость. Каждый сгенерированный мир имеет собственные сохранения.</string>
+    <string name="rando_need_usa">Рандомайзер не может использовать эти файлы: неизвестная версия игры.</string>
+    <string name="rando_keep_plain">Сохранять код обычной игры</string>
+    <string name="rando_keep_plain_hint">Позволяет переключаться между обычной игрой и рандомайзером без перекомпиляции (~60 МБ дополнительно; всего: %1$d МБ)</string>
+    <string name="rando_made">Хеш зерна %1$s (seed %2$s): те же слова показаны на титульном экране. Занимает %3$d МБ.</string>
+    <string name="rando_spoiler">Спойлер-лог</string>
+    <string name="rando_spoiler_hint">Где лежит каждый предмет. Открывайте, только если застряли!</string>
+    <string name="rando_spoiler_none">Не удалось прочитать спойлер-лог.</string>
+    <string name="rando_spoiler_about">Хеш %1$s. Список расположения предметов в этой генерации.</string>
+    <string name="rando_spoiler_map">Карта</string>
+    <string name="rando_spoiler_map_hint">Предметы на морской карте и в подземельях</string>
+    <string name="rando_spoiler_way">Порядок прохождения</string>
+    <string name="rando_spoiler_way_hint">Пошаговая последовательность получения ключевых предметов</string>
+    <string name="rando_spoiler_way_about">Каждый шаг требует только предметы из предыдущих шагов.</string>
+    <string name="rando_spoiler_start">На старте</string>
+    <string name="rando_spoiler_step">Шаг %1$d</string>
+    <string name="rando_spoiler_all">Все предметы</string>
+    <string name="rando_spoiler_all_hint">Все места по островам и подземельям</string>
+    <string name="rando_spoiler_important">Только важные предметы</string>
+    <string name="rando_spoiler_important_hint">Только предметы на пути к финалу (без мелких рупий)</string>
+    <string name="rando_spoiler_charts">Куда ведут карты</string>
+    <string name="rando_spoiler_hints">Подсказки</string>
+    <string name="rando_spoiler_entrances">Входы</string>
+    <string name="rando_spoiler_text">Лог текстом</string>
+    <string name="rando_spoiler_text_hint">Полный текстовый лог рандомайзера</string>
+    <string name="rando_spoiler_show">Показать</string>
+    <string name="rando_spoiler_elsewhere">Без постоянного места (почта, море)</string>
+    <string-array name="rando_spoiler_groups">
+        <item>Важные предметы</item>
+        <item>Всё</item>
+        <item>Сердца</item>
+        <item>Карты</item>
+        <item>Ключи и карты подземелий</item>
+    </string-array>
+    <string name="rando_settings">Настройки следующей игры</string>
+    <string name="rando_preset">Использовать профиль</string>
+    <string name="rando_preset_hint">Новичок, Стандарт или Перемешать всё</string>
+    <string name="rando_preset_ask">Профиль заменит все настройки ниже.\n\nНовичок: меньше мест поиска, подсказки, обычный урон.\nСтандарт: настройки рандомайзера по умолчанию.\nПеремешать всё: предметы почти везде.</string>
+    <string name="rando_preset_beginner">Новичок</string>
+    <string name="rando_preset_standard">Стандарт</string>
+    <string name="rando_preset_all">Перемешать всё</string>
+    <string name="rando_places">Места важных предметов</string>
+    <string name="rando_places_hint">Какие типы локаций могут содержать ключевые предметы</string>
+    <string name="rando_places_about">Выключенные категории содержат только рупии и мелочи.</string>
+    <string name="rando_progress_dungeons_hint">Режим гонки: важные предметы только в обязательных подземельях</string>
+    <string name="rando_dungeons">Подземелья и ключи</string>
+    <string name="rando_dungeons_hint">Размещение ключей, карт и компасов</string>
+    <string name="rando_small_keys">Малые ключи</string>
+    <string name="rando_big_keys">Большие ключи</string>
+    <string name="rando_maps">Карты и компасы подземелий</string>
+    <string name="rando_required">Подземелий для финала</string>
+    <string name="rando_required_hint">Для режима гонки: сколько подземелий нужно для Башни Ганона</string>
+    <string name="rando_entrances">Перемешанные входы</string>
+    <string name="rando_entrances_hint">Двери и пещеры ведут в случайные места</string>
+    <string name="rando_entrances_about">Усложняет ориентирование на островах и в подземельях.</string>
+    <string name="rando_caves">Входы в пещеры</string>
+    <string name="rando_hints">Подсказки</string>
+    <string name="rando_hints_hint">Где искать подсказки о предметах</string>
+    <string name="rando_start">Старт и сложность</string>
+    <string name="rando_start_hint">Начальные сердца, мечи, урон</string>
+    <string name="rando_start_hearts">Контейнеры сердец на старте</string>
+    <string name="rando_start_pieces">Части сердца на старте</string>
+    <string name="rando_no_swords">Без мечей</string>
+    <string name="rando_no_swords_hint">Линк никогда не получает меч (для опытных игроков)</string>
+    <string name="rando_damage">Получаемый урон</string>
+    <string name="rando_damage_hint">× 2 стандарт рандомайзера, × 1 как в оригинале</string>
+    <string name="rando_convenience">Удобства</string>
+    <string name="rando_convenience_hint">Быстрый текст, открытая морская карта и прочее</string>
+    <string name="rando_seed">Зерно (Seed)</string>
+    <string name="rando_seed_hint">Одинаковые зерно и настройки создают одинаковый мир</string>
+    <string name="rando_permalink">Постоянная ссылка (Permalink)</string>
+    <string name="rando_permalink_hint">Код всех настроек и зерна: можно вставить из ПК-версии рандомайзера</string>
+    <string name="rando_permalink_paste">Вставить</string>
+    <string name="rando_share">Поделиться</string>
+    <string name="rando_defaults">Сбросить настройки рандомайзера</string>
+    <string name="rando_defaults_hint">Стандартные настройки и новое зерно</string>
+    <string name="rando_pending">При следующем запуске будет создана новая игра.</string>
+    <string name="rando_make">Создать новую игру рандомайзера</string>
+    <string name="rando_make_ask">Приложение перезапустится, сгенерирует мир и скомпилирует изменённый код. Существующие сохранения останутся нетронутыми.</string>
+    <string name="rando_make_go">Создать</string>
+    <string name="rando_make_same">%1$s уже создана с такими настройками и зерном. Сгенерировать с новым зерном?</string>
+    <string name="rando_make_new_seed">Новое зерно, создать</string>
+    <string name="rando_games">Ваши игры</string>
+    <string name="rando_games_about">Выбор обычной или рандомизированной версии перед запуском.</string>
+    <string name="rando_pick_title">Во что играем сейчас?</string>
+    <string name="rando_pick_plain">Оригинальная игра</string>
+    <string name="rando_playing_now">Активно</string>
+    <string name="rando_game_name">Рандомайзер %1$d: %2$s</string>
+    <string name="rando_game_name_nohash">Рандомайзер %1$d</string>
+    <string name="rando_playing_this">Вы сейчас играете в эту версию.</string>
+    <string name="rando_play_this">Выбрать эту игру</string>
+    <string name="rando_delete">Удалить эту игру</string>
+    <string name="rando_delete_ask">Эта генерация рандомайзера будет удалена. Обычная игра и другие генерации останутся.</string>
+    <string name="rando_delete_ask_progress">Эта генерация и её сохранения будут удалены.</string>
+    <string name="rando_delete_playing">Текущая генерация и её сохранения будут удалены, затем запустится обычная игра.</string>
+    <string name="rando_delete_go">Удалить</string>
+    <string name="rando_look">Цвета Линка</string>
+    <string name="rando_look_hint">Настройка цветов одежды, волос и глаз, либо домашняя одежда со старта</string>
+    <string name="rando_look_about">Цвета применяются к следующей генерации (или можно обновить существующую).</string>
+    <string name="rando_casual">Домашняя одежда</string>
+    <string name="rando_casual_hint">Начинать в домашней одежде вместо наряда героя</string>
+    <string name="rando_look_preset">Палитра</string>
+    <string name="rando_look_default">Цвета игры</string>
+    <string name="rando_look_own">Свои цвета</string>
+    <string name="rando_look_random">Гармоничный случайный выбор</string>
+    <string name="rando_look_chaotic">Случайно для каждой части</string>
+    <string name="rando_look_reset">Сбросить цвета</string>
+    <string name="rando_color_hue">Оттенок</string>
+    <string name="rando_color_sat">Насыщенность</string>
+    <string name="rando_color_value">Яркость</string>
+    <string name="rando_color_random">Случайный оттенок</string>
+    <string name="rando_color_default">Стандартный цвет</string>
+    <string name="look_hint">Цвета одежды, волос и глаз Линка в игре</string>
+    <string name="look_on">Использовать свои цвета</string>
+    <string name="look_on_hint">В обычной игре для этого сохранения</string>
+    <string name="look_on_short">Вкл</string>
+    <string name="look_model_note">Слот %1$d использует модель %2$s со своими цветами. Для перекраски Линка выберите «Линк (стандарт)».</string>
+    <string name="look_about">Домашняя и геройская одежда настраиваются раздельно.</string>
+    <string name="look_clothes">Наряд</string>
+    <string name="look_clothes_hint">Для какого костюма настраиваются цвета</string>
+    <string name="look_clothes_hero">Одежда героя</string>
+    <string name="look_clothes_casual">Домашняя одежда</string>
+    <string name="look_making">Применение цветов Линка…</string>
+    <string name="look_separate">Отдельные кожа, рот и глаза</string>
+    <string name="look_separate_hint">Вкл: разные цвета лица для домашней и геройской одежды</string>
+    <string name="look_shared_hint">Общие для обоих костюмов</string>
+    <string name="look_file">Сохранение</string>
+    <string name="look_file_n">Файл %1$d</string>
+    <string name="look_file_hint">Свои цвета для каждого сохранения</string>
+    <string name="look_rando_note">Сейчас открыт рандомайзер — эти цвета действуют для обычной игры.</string>
+    <string name="names_title">Имена сохранений</string>
+    <string name="names_hint">Задайте файлу другое имя в игре (до 16 символов)</string>
+    <string name="names_file_hint">Чьё имя редактируется</string>
+    <string name="names_about">Меняет имя сразу в игре; сохранитесь чтобы закрепить. Поддерживается до %1$d символов (сама игра сохраняет первые %2$d).</string>
+    <string name="names_no_game">Запустите игру (загрузите сохранение), чтобы изменить имя.</string>
+    <string name="names_name">Имя</string>
+    <string name="names_name_hint">Нажмите для изменения</string>
+    <string name="names_bad_char">В шрифте игры нет символа «%1$s».</string>
+    <string name="rando_remake">Пересоздать с цветами Линка</string>
+    <string name="rando_remake_ask">При перезапуске пересоберёт этот мир с новыми цветами Линка, сохраняя предметы и прогресс.</string>
+    <string name="rando_remake_go">Пересоздать</string>
+    <string name="rando_remake_pending">%1$s будет пересобрана с новыми цветами при следующем запуске.</string>
+    <string-array name="rando_color_names">
+        <item>Волосы</item>
+        <item>Кожа</item>
+        <item>Рот</item>
+        <item>Глаза</item>
+        <item>Белки глаз</item>
+        <item>Туника</item>
+        <item>Нижняя рубаха</item>
+        <item>Штаны</item>
+        <item>Сапоги</item>
+        <item>Ремень</item>
+        <item>Пряжка</item>
+        <item>Рубашка</item>
+        <item>Узор рубашки</item>
+        <item>Наручи</item>
+        <item>Туфли</item>
+        <item>Подошва</item>
+    </string-array>
+    <string name="rando_running">Создание игры рандомайзера…</string>
+    <string name="rando_failed">Рандомайзеру не удалось создать игру:\n\n%1$s</string>
+    <string name="rando_play_plain">Играть в обычную игру</string>
+    <string name="rando_no_map">Карта находок отключена в рандомайзере (используйте спойлер-лог).</string>
+    <string-array name="rando_progress_names">
+        <item>Подземелья</item>
+        <item>Великие феи</item>
+        <item>Пещеры-головоломки</item>
+        <item>Боевые пещеры</item>
+        <item>Короткие квесты</item>
+        <item>Длинные квесты</item>
+        <item>Обмен трофеев</item>
+        <item>Мини-игры</item>
+        <item>Подарки</item>
+        <item>Почта</item>
+        <item>Вышки и плоты</item>
+        <item>Подлодки</item>
+        <item>Сундуки рифов</item>
+        <item>Гигантские осьминоги и канонерки</item>
+        <item>Карты Трифорса</item>
+        <item>Карты сокровищ</item>
+        <item>Дорогие покупки</item>
+        <item>Прочие места</item>
+        <item>Сундуки Тингла</item>
+        <item>Сплюх-Бубух</item>
+        <item>Пещера испытаний</item>
+        <item>Островные загадки</item>
+        <item>Секреты подземелий</item>
+        <item>Скрытые места</item>
+    </string-array>
+    <string-array name="rando_progress_dungeons">
+        <item>Выкл</item>
+        <item>Вкл</item>
+        <item>Режим гонки</item>
+    </string-array>
+    <string-array name="rando_placement">
+        <item>На обычных местах</item>
+        <item>В своём подземелье</item>
+        <item>В любом подземелье</item>
+        <item>Вне подземелий</item>
+        <item>Где угодно</item>
+    </string-array>
+    <string-array name="rando_caves">
+        <item>Как есть</item>
+        <item>Пещеры перемешаны</item>
+        <item>Пещеры и фонтаны</item>
+    </string-array>
+    <string-array name="rando_entrance_names">
+        <item>Входы в подземелья перемешаны</item>
+        <item>Двери к боссам перемешаны</item>
+        <item>Двери к мини-боссам перемешаны</item>
+        <item>Обычные двери перемешаны</item>
+        <item>Прочие входы перемешаны</item>
+        <item>Смешать подземелья с остальными</item>
+        <item>Смешать двери к боссам</item>
+        <item>Смешать двери к мини-боссам</item>
+        <item>Смешать пещеры</item>
+        <item>Смешать двери</item>
+        <item>Смешать прочие входы</item>
+        <item>Односторонние входы</item>
+        <item>Случайный стартовый остров</item>
+    </string-array>
+    <string-array name="rando_hint_names">
+        <item>Подсказки племени Хо-Хо</item>
+        <item>Племя Хо-Хо об осколках Трифорса</item>
+        <item>Подсказки лодки</item>
+        <item>Лодка о мече</item>
+        <item>На Пристани Ветров: где лук</item>
+        <item>Более ясные подсказки</item>
+        <item>Подсказки для важных мест</item>
+        <item>Указывать важность предмета</item>
+    </string-array>
+    <string-array name="rando_hint_count_names">
+        <item>Подсказки пути</item>
+        <item>Пустые локации</item>
+        <item>Подсказки о предметах</item>
+        <item>Подсказки о местах</item>
+    </string-array>
+    <string-array name="rando_convenience_names">
+        <item>Мгновенный текст</item>
+        <item>Вся морская карта со старта</item>
+        <item>Тихий Быстрый парус</item>
+        <item>Пропуск реваншей с боссами в Башне Ганона</item>
+        <item>Телепорты между подземельями</item>
+        <item>Убрать случайность мини-игр</item>
+        <item>Отзеркаленный морской компас</item>
+        <item>Без музыки</item>
+        <item>Карты сокровищ перемешаны</item>
+        <item>Сундуки показывают тип содержимого</item>
+    </string-array>
+
+    <!-- ТВ и совместная работа устройств (GamePad / Второй экран по Wi-Fi) -->
+    <string name="tv_setup_text">На Android TV: управление геймпадом; пульт работает в меню. Если выборщика файлов нет, скопируйте игру в папку:\n%1$s</string>
+    <string name="tv_import_button">Использовать файлы в папке приложения</string>
+    <string name="tv_import_title">Файлы в папке приложения</string>
+    <string name="tv_import_empty">Папка пуста. Поместите образ диска с ключами или файл .wua в:\n%1$s\n\nНапример с компьютера: adb push MyGame.wua %1$s/</string>
+    <string name="tv_no_chooser_title">Нет выборщика файлов</string>
+    <string name="tv_no_chooser">На этом устройстве нет системного выборщика файлов. Поместите файлы игры в:\n%1$s</string>
+    <string name="pad_title">Телефон как GamePad</string>
+    <string name="opt_page_devices">Другие устройства</string>
+    <string name="opt_page_devices_hint">Совместная игра по Wi-Fi: одно устройство запускает игру, другое служит GamePad или экраном</string>
+    <string name="devices_note">Одно устройство в сети Wi-Fi запускает игру, другое подключается как GamePad или экран.\n\nЧтобы подключиться с этого устройства, выберите «Играть на другом экране» или «Быть экраном другого устройства».</string>
+    <string name="devices_note_tv">Оставьте «Разрешить подключение» включённым, чтобы подключить телефон как GamePad по Wi-Fi.</string>
+    <string name="opt_pad_host">Разрешить подключение других устройств</string>
+    <string name="opt_pad_host_hint">Телефоны, планшеты и ТВ в той же сети Wi-Fi смогут стать GamePad или экраном этого устройства</string>
+    <string name="opt_pad_play">Играть на другом экране</string>
+    <string name="opt_pad_play_hint">Превращает это устройство в беспроводной GamePad для другого устройства в сети</string>
+    <string name="pad_become_text">Игра здесь закроется (с сохранением), и начнётся поиск хоста в сети Wi-Fi.</string>
+    <string name="pad_become">Поиск</string>
+    <string name="pad_searching">Поиск устройств в сети Wi-Fi…</string>
+    <string name="pad_none_hint">На другом устройстве откройте приложение и включите Игра > Другие устройства > Разрешить подключение.</string>
+    <string name="pad_address">Ввести IP-адрес…</string>
+    <string name="pad_address_hint">IP-адрес устройства в сети (например, 192.168.1.20):</string>
+    <string name="pad_leave_search">Прекратить поиск и вернуться?</string>
+    <string name="pad_keep_looking">Искать дальше</string>
+    <string name="pad_back_to_game">Назад в игру</string>
+    <string name="pad_connecting">Подключение к %1$s…</string>
+    <string name="pad_failed">Нет подключения: %1$s</string>
+    <string name="pad_lost">Связь с устройством потеряна. Переподключение…</string>
+    <string name="pad_code_title">Код</string>
+    <string name="pad_code_text">Введите код с экрана другого устройства:</string>
+    <string name="pad_code_wrong">Неверный код. Введите код с экрана другого устройства:</string>
+    <string name="pad_old_version">На другом устройстве установлена другая версия. Обновите до одной версии.</string>
+    <string name="pad_waiting">Подключено к %1$s. Картинка появится при запуске игры.</string>
+    <string name="pad_send_game_title">На %1$s нет файлов игры</string>
+    <string name="pad_send_game_text">Отправить файлы игры (%1$s) на %2$s по сети?</string>
+    <string name="pad_send">Отправить</string>
+    <string name="pad_no_game_here">На этом устройстве тоже нет файлов игры.</string>
+    <string name="pad_sending">Отправка %1$s: %2$d %%</string>
+    <string name="pad_send_failed">Ошибка отправки.</string>
+    <string name="pad_space_states">На %1$s мало места (%2$s свободно): быстрые состояния (%3$s) останутся здесь, остальное отправится.</string>
+    <string name="pad_space_none">На %1$s свободно %2$s, требуется около %3$s.</string>
+    <string name="pad_tv_preparing">%1$s готовит игру к запуску…</string>
+    <string name="pad_saves_restart">Ваши сохранения на %1$s: перезапуск…</string>
+    <string name="pad_end_saving">Возвращаем сохранения назад…</string>
+    <string name="pad_touch_buttons">Сенсорные кнопки</string>
+    <string name="pad_saves_to">Перенести мои сохранения</string>
+    <string name="pad_saves_back">Вернуть сохранения при выходе</string>
+    <string name="pad_other_tv">Другое устройство</string>
+    <string name="pad_end">Отключиться</string>
+    <string name="pad_what_game">файлы игры</string>
+    <string name="pad_what_saves">сохранения</string>
+    <string name="pad_tv_code">%1$s хочет подключиться как GamePad. Введите на нём код: %2$s</string>
+    <string name="pad_tv_joined">%1$s теперь работает как GamePad.</string>
+    <string name="pad_tv_left">%1$s отключился.</string>
+    <string name="pad_tv_receiving">Получение %1$s от %2$s: %3$d %%</string>
+    <string name="pad_tv_game_failed">Не удалось разместить файлы игры.</string>
+    <string name="pad_tv_restart">Получены сохранения с телефона — перезапуск игры.</string>
+    <string name="pad_picture">Изображение GamePad</string>
+    <string name="pad_picture_text">Разрешение трансляции экрана GamePad (сейчас: %1$s). «Без изображения» — режим только геймпада.</string>
+    <string name="pad_picture_none">Без изображения (контроллер)</string>
+    <string name="pad_picture_drawn">Рисуется локально</string>
+    <string name="pad_picture_drawn_video">Локально + системные экраны видеопотоком</string>
+    <string name="pad_screen_items">ПРЕДМЕТЫ</string>
+    <string name="pad_screen_collection">КОЛЛЕКЦИЯ</string>
+    <string name="pad_screen_wait">Предметы появятся после запуска игры на хосте.</string>
+    <string name="pad_screen_options">НАСТРОЙКИ</string>
+    <string name="pad_screen_map">КАРТА</string>
+    <string name="pad_screen_save">Сохранить</string>
+    <string name="pad_screen_options_button">Настройки</string>
+    <string name="pad_screen_back">Назад</string>
+    <string name="pad_screen_collection_hint">Прогресс: %1$d%%. Нажмите на иконку для названия.</string>
+    <string name="pad_picture_on_tv">Экран GamePad остаётся на ТВ (кнопка +).</string>
+    <string name="pad_other_release">Регионы игры отличаются (%1$s и %2$s): обычное сохранение перенесётся, быстрые состояния останутся.</string>
+    <string name="pad_screen_title">Экран для другого устройства</string>
+    <string name="pad_screen_become_text">Принимает видео и звук игры по Wi-Fi с телефона или планшета, оставляя GamePad на нём.</string>
+    <string name="pad_screen_picture">Картинка игры</string>
+    <string name="pad_screen_picture_text">Качество передаваемого видеопотока (сейчас: %1$s).</string>
+    <string name="opt_pad_screen">Быть экраном другого устройства</string>
+    <string name="opt_pad_screen_hint">Этот экран показывает игру и играет звук с телефона или планшета в Wi-Fi</string>
+    <string name="pad_tv_screen_joined">%1$s теперь работает как экран.</string>
+    <string name="pad_sound_screen">Звук здесь</string>
+    <string name="pad_sound_pad">Звуки GamePad здесь</string>
+    <string name="pad_delays">Задержка: видео %1$s мс, сеть %2$s мс, звук %3$s мс</string>
+    <string name="shortcut_pad">GamePad</string>
+    <string name="shortcut_pad_long">GamePad для другого устройства</string>
+    <string name="shortcut_screen">Экран</string>
+    <string name="shortcut_screen_long">Экран для другого устройства</string>
+    <string name="pad_console_options">Параметры консоли</string>
+    <string name="pad_send_game_code_text">Отправить файлы игры (%1$s) на %2$s? Код сначала соберётся здесь для её процессора, чтобы %2$s сразу запустил игру.</string>
+    <string name="pad_preparing_code">Компиляция кода для %1$s: %2$d из %3$d</string>
+    <string name="pad_what_code">код игры</string>
+    <string name="tv_setup_screen">Либо выберите «Быть экраном другого устройства», чтобы принимать картинку с телефона.</string>
+    <string name="drc_game_there">Картинка игры на ТВ (трансляция/кабель)</string>
+    <string name="pad_code_title_other">%1$s компилирует код игры</string>
+    <string name="pad_code_offer">%1$s собирает код игры под свой процессор (на ТВ-приставке это может занять много времени). Собрать здесь за пару минут и отправить, чтобы %1$s запустил игру?</string>
+    <string name="pad_code_prepare">Подготовить здесь</string>
+    <string name="choice_text">Как вы хотите играть сейчас?</string>
+    <string name="choice_here">Играть здесь</string>
+    <string name="choice_here_text">Игра запускается на этом устройстве.</string>
+    <string name="choice_pad">Быть GamePad</string>
+    <string name="choice_pad_text">Игра идёт на другом устройстве, это — его GamePad.</string>
+    <string name="choice_screen">Ждать устройство (Экран)</string>
+    <string name="choice_screen_text">Этот экран показывает игру с телефона или планшета.</string>
+    <string name="choice_later">Этот экран выбора можно отключить в Игра > Другие устройства > Выбирать при запуске.</string>
+    <string name="pad_none_hint_screen">На телефоне с игрой выберите Игра > Другие устройства > Показать на ТВ.</string>
+    <string name="receiver_close">Закрыть</string>
+    <string name="receiver_leave">Остановить поиск и закрыть?</string>
+    <string name="search_splash">Бульк!</string>
+    <string name="search_boom">Бабах!</string>
+    <string name="opt_start_choice">Выбирать режим при запуске</string>
+    <string name="opt_start_choice_hint">При каждом старте спрашивать: играть здесь, стать GamePad или экраном</string>
+    <string name="pad_tv_code_screen">%1$s хочет стать экраном для этого устройства. Введите на нём код: %2$s</string>
+    <string name="opt_pad_cast">Показать на ТВ</string>
+    <string name="opt_pad_cast_hint">Выбрать ТВ или планшет в режиме ожидания экрана в сети Wi-Fi</string>
+    <string name="pad_cast_looking">Поиск экранов в сети Wi-Fi…</string>
+    <string name="pad_cast_pick">Ожидающие экраны — выберите нужный:</string>
+    <string name="pad_cast_sent">Запрос на %1$s…</string>
+    <string name="pad_cast_failed">%1$s не отвечает.</string>
+
+    <!-- Дополнительное меню (strings_more.xml) -->
+    <string name="app_name">TLoZ: TWW HD Recompiled</string>
+    <string name="menu_resolution">Разрешение: %1$s</string>
+    <string name="res_title">Разрешение рендера</string>
+    <string name="res_restart">Новое разрешение вступит в силу после перезапуска. Несохранённый прогресс будет потерян.</string>
+    <string name="menu_fg">Генерация кадров: %1$s</string>
+    <string name="menu_states">Быстрые состояния…</string>
+    <string name="states_title">Быстрые состояния</string>
+    <string name="state_slot">Слот %1$d %2$s</string>
+    <string name="state_empty">— пусто</string>
+    <string name="state_incompatible">%1$s (от другой сборки, нельзя загрузить)</string>
+    <string name="state_save">Сохранить сюда</string>
+    <string name="state_load">Загрузить</string>
+    <string name="menu_mods">Геймплейные моды…</string>
+    <string name="menu_aspect">Соотношение сторон: %1$s</string>
+    <string name="aspect_title">Соотношение сторон экрана</string>
+    <string name="menu_backup">Импорт / экспорт сохранений…</string>
+    <string name="mods_title">Геймплейные моды</string>
+    <string name="mod_direct_camera">Прямая камера правым стиком: %1$s</string>
+    <string name="mod_camera_speed">Скорость прямой камеры: %1$.1f×</string>
+    <string name="mod_speed_title">Скорость прямой камеры</string>
+    <string name="mod_speed_item">%1$.1f×</string>
+    <string name="mod_first_person">Вид от первого лица по R3: %1$s</string>
+    <string name="mod_climb">Взбираться на любые стены: %1$s</string>
+    <string name="mod_quick_doors">Быстрые двери (4×): %1$s</string>
+    <string name="mod_fast_scenes">Быстрая смена сцен (4×): %1$s</string>
+    <string name="fg_choose_dll">Выбрать Lossless.dll…</string>
+    <string name="fg_replace_dll">Выбрать другой Lossless.dll…</string>
+    <string name="fg_remove_dll">Удалить Lossless.dll</string>
+    <string name="fg_enabled">Генерация кадров: %1$s</string>
+    <string name="fg_multiplier">Множитель: ×%1$d (%2$d к/с)</string>
+    <string name="fg_multiplier_title">Кадров на игровой кадр</string>
+    <string name="fg_mode">Нейросеть: %1$s</string>
+    <string name="fg_flow_scale">Масштаб потока: %1$d%%</string>
+    <string name="fg_flow_title">Разрешение оценки движения</string>
+    <string name="fg_flow_item">%1$d%%</string>
+    <string name="fg_ui_detection">Распознавание UI: %1$s</string>
+    <string name="menu_layout">Расположение экранов: %1$s</string>
+    <string name="menu_controls_hide">Скрыть экранные кнопки</string>
+    <string name="menu_controls_show">Показать экранные кнопки</string>
+    <string name="menu_controls_size">Размер экранных кнопок</string>
+    <string name="menu_ao">Ambient Occlusion: %1$s</string>
+    <string name="menu_ao_hires">Полное разрешение глубины AO: %1$s</string>
+    <string name="menu_aniso">Анизотропная фильтрация 16×: %1$s</string>
+    <string name="menu_perf_hud">Оверлей производительности (FPS, CPU/GPU, °C): %1$s…</string>
+    <string name="perf_title">Оверлей производительности</string>
+    <string name="perf_done">Готово</string>
+    <string name="perf_move">Переместить оверлей</string>
+    <string name="perf_reset">Сбросить позицию</string>
+    <string name="bench_step_sea">Замер: открытое море</string>
+    <string name="opt_states">Быстрые состояния</string>
+    <string name="opt_backup">Импорт / экспорт сохранений</string>
+    <string name="preset_name">Название</string>
+    <string name="crash_not_now">Не сейчас</string>
+    <string name="menu_capture">Захват кадра (отладка)</string>
+    <string name="menu_clear_shaders">Удалить кэш шейдеров…</string>
+    <string name="menu_quit">Выйти</string>
+    <string name="layout_title">Расположение экранов</string>
+    <string name="ao_title">Ambient Occlusion</string>
+    <string name="update_title">Обновления приложения</string>
+    <string name="update_check_btn">Проверить обновления</string>
+    <string name="update_check_short">Обновления</string>
+    <string name="update_check_menu">Проверить обновления</string>
+    <string name="update_check_menu_hint">Проверить наличие новой версии на GitHub Releases и обновить приложение с сохранением данных</string>
+    <string name="update_auto_check">Автопроверка обновлений</string>
+    <string name="update_auto_check_hint">Проверять новые релизы в фоне при запуске приложения (не чаще раза в 12 часов)</string>
+    <string name="update_status_current">Текущая %1$s</string>
+    <string name="update_status_available">Доступна %1$s!</string>
+    <string name="update_checking">Проверка релизов на GitHub…</string>
+    <string name="update_up_to_date">Установлена последняя версия (%1$s).</string>
+    <string name="update_not_published">Релизы на GitHub пока не опубликованы.</string>
+    <string name="update_check_failed">Не удалось проверить обновления:\n%1$s</string>
+    <string name="update_available_title">Доступно обновление: %1$s</string>
+    <string name="update_available_body">Доступна новая версия %1$s (установлена: %2$s).\nРазмер APK: %3$s</string>
+    <string name="update_size_unknown">неизвестен</string>
+    <string name="update_skip_version">Пропустить</string>
+    <string name="update_later">Позже</string>
+    <string name="update_install_now">Обновить сейчас</string>
+    <string name="update_open_page">Открыть релиз</string>
+    <string name="update_downloading">Загрузка %1$s: %2$d%% (%3$s)</string>
+    <string name="update_bad_checksum">Ошибка проверки контрольной суммы SHA-256</string>
+    <string name="update_download_failed">Не удалось скачать обновление:\n%1$s</string>
+    <string name="update_permission_needed">Разрешите установку приложений из этого источника в настройках Android, затем вернитесь в приложение для продолжения установки.</string>
+    <string name="update_open_settings">Настройки</string>
+    <string name="update_install_failed">Не удалось запустить установщик:\n%1$s</string>
+    <string name="opt_rus_mode">Источник русификации</string>
+    <string name="opt_rus_mode_hint">«Авто» подключает встроенный Zelda64Rus v1.03 и сам уступает, если перевод уже вшит в образ или мод-пак. Применяется после перезапуска.</string>
+    <string name="opt_rus_mode_hint_embedded">В вашем образе уже обнаружен встроенный русский шрифт и перевод — режим «Авто» использует файлы самого образа без конфликтов.</string>
+    <string-array name="rus_patch_modes">
+        <item>Авто (фоллбэк при вшитом)</item>
+        <item>Встроенный (Zelda64Rus v1.03)</item>
+        <item>Только образ / мод-паки</item>
+    </string-array>
+</resources>

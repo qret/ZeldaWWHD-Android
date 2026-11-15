@@ -1,0 +1,95 @@
+#version 450
+// BC decoder (vk_surfaces.cpp bc_decoder): one invocation per 4x4 block on a 3D dispatch (x, y: block
+// column and row, z: slice). Written for fragile mobile shader compilers (the original project's
+// d17240e7, via WindWakerHD-Android-Plus 74f24f4): each block word is loaded once into a local, every
+// selector and endpoint is cut out of a known word with a bounded shift, there are no local arrays
+// (nothing indexed dynamically), no module-scope mutable state, no signed division (signed BC4/BC5
+// divide magnitudes), no division by a non-constant and no splitting of a 1D index into a 2D group grid.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(std430, binding = 0) readonly buffer Src { uint src[]; };
+layout(std430, binding = 1) writeonly buffer Dst { uint dst[]; };
+layout(push_constant) uniform PC { uint mode, bw, bh, slices; } pc;
+
+// 3-bit selector of texel t (0..15) of a BC4 channel block in words lo, hi: 48 index bits from bit 16
+uint selector3(uint lo, uint hi, uint t) {
+    uint bit = 16u + t * 3u;
+    if (bit >= 32u) return (hi >> (bit - 32u)) & 7u;
+    uint v = lo >> bit;
+    if (bit > 29u) v |= hi << (32u - bit);
+    return v & 7u;
+}
+// signed endpoint byte: -128 counts as -127
+int signed_endpoint(uint b) { int v = int(b); if (v >= 128) v -= 256; return max(v, -127); }
+// C division (truncates toward zero) by a constant, on magnitudes
+int divide(int v, uint d) { return v < 0 ? -int(uint(-v) / d) : int(uint(v) / d); }
+// BC4 texel t of the channel block lo, hi as a byte (signed values as two's complement)
+uint channel(uint lo, uint hi, uint t, bool sgn) {
+    int a = sgn ? signed_endpoint(lo & 255u) : int(lo & 255u);
+    int b = sgn ? signed_endpoint((lo >> 8u) & 255u) : int((lo >> 8u) & 255u);
+    uint i = selector3(lo, hi, t);
+    int s = int(i), v;
+    if (i == 0u) v = a;
+    else if (i == 1u) v = b;
+    else if (a > b) v = divide((8 - s) * a + (s - 1) * b + 3, 7u);
+    else if (i < 6u) v = divide((6 - s) * a + (s - 1) * b + 2, 5u);
+    else if (i == 6u) v = sgn ? -127 : 0;
+    else v = sgn ? 127 : 255;
+    return uint(v) & 255u;
+}
+uvec3 rgb565(uint c) {
+    uint r = (c >> 11u) & 31u, g = (c >> 5u) & 63u, b = c & 31u;
+    return uvec3((r << 3u) | (r >> 2u), (g << 2u) | (g >> 4u), (b << 3u) | (b >> 2u));
+}
+// BC1 palette entry i of endpoints a, b as an RGBA8 word (four: the 4-colour mode)
+uint color(uvec3 a, uvec3 b, bool four, uint i) {
+    uvec3 c;
+    uint al = 255u;
+    if (i == 0u) c = a;
+    else if (i == 1u) c = b;
+    else if (four) c = i == 2u ? (2u * a + b + 1u) / 3u : (a + 2u * b + 1u) / 3u;
+    else if (i == 2u) c = (a + b) / 2u;
+    else { c = uvec3(0u); al = 0u; }
+    return c.r | (c.g << 8u) | (c.b << 16u) | (al << 24u);
+}
+
+void main() {
+    uint bx = gl_GlobalInvocationID.x, by = gl_GlobalInvocationID.y, z = gl_GlobalInvocationID.z;
+    if (bx >= pc.bw || by >= pc.bh || z >= pc.slices) return;
+    uint mode = pc.mode;  // 0 BC1, 1 BC2, 2 BC3, 3/4 BC4 unsigned/signed, 5/6 BC5 unsigned/signed
+    bool wide = mode == 1u || mode == 2u || mode >= 5u;  // 16-byte blocks
+    uint index = (z * pc.bh + by) * pc.bw + bx;
+    uint base = wide ? index * 4u : index * 2u;
+    uint w0 = src[base], w1 = src[base + 1u], w2 = 0u, w3 = 0u;
+    if (wide) { w2 = src[base + 2u]; w3 = src[base + 3u]; }
+    uint row0 = (z * pc.bh + by) * 4u;
+    if (mode <= 2u) {  // BC1, BC2, BC3 -> RGBA8: colour in w0/w1 (BC1) or w2/w3, alpha in w0:w1
+        uint ends = mode == 0u ? w0 : w2, sel = mode == 0u ? w1 : w3;
+        uint c0 = ends & 65535u, c1 = ends >> 16u;
+        uvec3 a = rgb565(c0), b = rgb565(c1);
+        bool four = c0 > c1 || mode != 0u;
+        uint rowWords = pc.bw * 4u;
+        for (uint t = 0u; t < 16u; t++) {
+            uint px = color(a, b, four, (sel >> (t * 2u)) & 3u);
+            if (mode == 1u) px = (px & 0x00FFFFFFu) | (((((t < 8u ? w0 : w1) >> ((t & 7u) * 4u)) & 15u) * 17u) << 24u);
+            else if (mode == 2u) px = (px & 0x00FFFFFFu) | (channel(w0, w1, t, false) << 24u);
+            dst[(row0 + (t >> 2u)) * rowWords + bx * 4u + (t & 3u)] = px;
+        }
+    } else if (mode <= 4u) {  // BC4 -> R8
+        bool sgn = mode == 4u;
+        for (uint r = 0u; r < 4u; r++) {
+            uint t = r * 4u;
+            dst[(row0 + r) * pc.bw + bx] = channel(w0, w1, t, sgn) | (channel(w0, w1, t + 1u, sgn) << 8u) |
+                                           (channel(w0, w1, t + 2u, sgn) << 16u) | (channel(w0, w1, t + 3u, sgn) << 24u);
+        }
+    } else {  // BC5 -> RG8: red in w0:w1, green in w2:w3
+        bool sgn = mode == 6u;
+        uint rowWords = pc.bw * 2u;
+        for (uint r = 0u; r < 4u; r++) {
+            uint t = r * 4u, o = (row0 + r) * rowWords + bx * 2u;
+            dst[o] = channel(w0, w1, t, sgn) | (channel(w2, w3, t, sgn) << 8u) | (channel(w0, w1, t + 1u, sgn) << 16u) |
+                     (channel(w2, w3, t + 1u, sgn) << 24u);
+            dst[o + 1u] = channel(w0, w1, t + 2u, sgn) | (channel(w2, w3, t + 2u, sgn) << 8u) | (channel(w0, w1, t + 3u, sgn) << 16u) |
+                          (channel(w2, w3, t + 3u, sgn) << 24u);
+        }
+    }
+}
