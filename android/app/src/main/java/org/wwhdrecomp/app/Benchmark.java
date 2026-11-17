@@ -330,7 +330,8 @@ final class Benchmark {
     private boolean fits(int t, boolean fg, float extraMs) {
         boolean sixty = GraphicsPresets.fps(t, fg) > 0;
         float frame = sixty ? 1000f / 60 : 1000f / 30, budget = sixty ? BUDGET_60_MS : BUDGET_MS;
-        float top = Float.parseFloat(GraphicsPresets.res(t, fg)), floor = Math.min(top, GraphicsPresets.dyn(t, fg));
+        float d = GraphicsPresets.dyn(t, fg);
+        float top = Float.parseFloat(GraphicsPresets.res(t, fg)), floor = d > 0f ? Math.min(top, d) : top;
         float an = GraphicsPresets.aniso(t) ? Math.max(0, anisoMs) : 0;
         boolean ok = worst(floor) + an * floor * floor + extraMs <= budget && lightest(top) + an * top * top + extraMs <= frame;
         float cpuMs = 0;

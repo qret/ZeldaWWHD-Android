@@ -3,6 +3,8 @@
 #include <chrono>
 extern "C" uint64_t g_shader_state_gen;  // gx2_core.cpp: bumped by shader-relevant register changes
 extern "C" uint64_t g_draw_state_gen;    // gx2_core.cpp: bumped by any non-data register change (draw fast path)
+extern "C" uint64_t g_alu_gen[2];        // gx2_core.cpp: [0] = PS ALU constants, [1] = VS ALU constants
+extern "C" uint64_t g_alu_blk_gen[2][64];  // gx2_core.cpp: per-16-word (4x vec4) block generations [stage][0..63]
 // Draw calls on Vulkan: shader translation (Cemu decompiler, GLSL -> SPIR-V), pipelines, resource
 // binding and primitive submission. Follows gfx/metal_draw.mm; binding conventions are those of
 // the Vulkan GLSL the decompiler emits (one descriptor set per stage, as in Cemu's Vulkan renderer).
@@ -127,8 +129,12 @@ static uint64_t g_fast_draws, g_slow_draws;  // draws through the fast path (sta
 // byte-identical to an earlier copy in the same submission reuses it (the same mesh or uniform block
 // drawn many times). The comparison reads cached upload memory, much cheaper than another copy.
 struct SubmissionCopies {
-    struct Copy { Upload u; uint32_t gen; };
+    struct Copy { Upload u; uint32_t gen; uint32_t shadowOff = UINT32_MAX; };
+    struct Last { uint64_t key = ~0ull; Upload u{}; uint32_t shadowOff = UINT32_MAX; };
     FlatTable<Copy> map;
+    Last last[4]{};
+    uint32_t lastIdx = 0;
+    std::vector<uint8_t> shadow;  // CPU-RAM shadow for deduplication when upload memory is uncached
     uint64_t serial = ~0ull;
 };
 static Upload copy_deduped(SubmissionCopies& c, const void* src, uint32_t addr, uint32_t size, VkDeviceSize align,
@@ -136,12 +142,39 @@ static Upload copy_deduped(SubmissionCopies& c, const void* src, uint32_t addr, 
     command_buffer();
     if (R.cmdSerial != c.serial) {  // transient memory is only valid within one submission
         c.map.clear();
+        for (auto& l : c.last) l.key = ~0ull;
+        c.lastIdx = 0;
+        c.shadow.clear();
         c.serial = R.cmdSerial;
     }
     uint64_t key = (uint64_t)addr << 32 | size;
+    static constexpr uint32_t kMaxShadowCopy = 32768;
+    static constexpr size_t kMaxShadowPool = 2u << 20;
     if (R.uploadCached) {
+        for (uint32_t i = 0; i < 4; i++) {
+            const SubmissionCopies::Last& l = c.last[i];
+            if (l.key == key && l.u.ptr && memcmp(l.u.ptr, src, size) == 0) {
+                reused += size;
+                return l.u;
+            }
+        }
         SubmissionCopies::Copy* it = c.map.find(key);
         if (it && memcmp(it->u.ptr, src, size) == 0) {
+            c.last[c.lastIdx++ & 3u] = {key, it->u, UINT32_MAX};
+            reused += size;
+            return it->u;
+        }
+    } else if (size <= kMaxShadowCopy) {
+        for (uint32_t i = 0; i < 4; i++) {
+            const SubmissionCopies::Last& l = c.last[i];
+            if (l.key == key && l.shadowOff != UINT32_MAX && memcmp(c.shadow.data() + l.shadowOff, src, size) == 0) {
+                reused += size;
+                return l.u;
+            }
+        }
+        SubmissionCopies::Copy* it = c.map.find(key);
+        if (it && it->shadowOff != UINT32_MAX && memcmp(c.shadow.data() + it->shadowOff, src, size) == 0) {
+            c.last[c.lastIdx++ & 3u] = {key, it->u, it->shadowOff};
             reused += size;
             return it->u;
         }
@@ -149,7 +182,16 @@ static Upload copy_deduped(SubmissionCopies& c, const void* src, uint32_t addr, 
     Upload u = upload_alloc(size, align);
     memcpy(u.ptr, src, size);
     copied += size;
-    if (R.uploadCached) c.map[key] = {u, 0};
+    if (R.uploadCached) {
+        c.map[key] = {u, 0, UINT32_MAX};
+        c.last[c.lastIdx++ & 3u] = {key, u, UINT32_MAX};
+    } else if (size <= kMaxShadowCopy && c.shadow.size() + size <= kMaxShadowPool) {
+        uint32_t off = (uint32_t)c.shadow.size();
+        c.shadow.resize(off + size);
+        memcpy(c.shadow.data() + off, src, size);
+        c.map[key] = {u, 0, off};
+        c.last[c.lastIdx++ & 3u] = {key, u, off};
+    }
     return u;
 }
 
@@ -498,6 +540,10 @@ struct Shader {
     bool areaGuest = false;                       // ... its area units read on the console's grid (the bloom extract)
     uint8_t sizeRequest = 0;                      // pixel shader: what its draws ask of their targets' size (area_sample.h)
     uint32_t blockRange[LATTE_NUM_MAX_UNIFORM_BUFFERS] = {};  // size bound for each uniform block
+    uint64_t aluBlkMask = ~0ull;                    // 16-word ALU constant blocks read by vars assembly
+    bool aluMaskExact = false;
+    uint16_t varsCacheMissStreak = 0;
+    uint8_t varsSampleTick = 0;
     std::atomic<int> state{CS_PENDING};       // translation: CS_FAILED, CS_DEFERRED, else see mod
     // depth clamp emulated (devices without the feature, compile_shader): translated for a draw that
     // wants depth clamp, the shader also gets this variant
@@ -533,6 +579,8 @@ size_t pipelines_created() { return g_pipelines_created; }
 static double g_t_decompile;
 static double g_t_warm;  // the render thread's background warm-up steps (cache_warm_step)
 static std::atomic<uint64_t> g_t_spirv_us{0}, g_t_pipeline_us{0};
+uint64_t pipeline_compile_us() { return g_t_pipeline_us.load(std::memory_order_relaxed); }
+uint64_t shader_compile_us() { return g_t_spirv_us.load(std::memory_order_relaxed); }
 static double now_ms() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 static void report_compile_error(const std::string& src, uint64_t key, const std::string& log) {
@@ -882,10 +930,14 @@ static bool ensure_module(Module* m) {
 }
 
 static void free_modules() {
-    static const bool keep = getenv("WWHD_KEEP_MODULES") != nullptr;
+    static const bool keep = [] {
+        if (const char* e = getenv("WWHD_KEEP_MODULES")) return atoi(e) != 0;
+        const uint64_t ram = (uint64_t)sysconf(_SC_PHYS_PAGES) * (uint64_t)sysconf(_SC_PAGESIZE);
+        return ram >= (5ull << 30);
+    }();
     static double last = 0;
     const double now = now_ms();
-    if (keep || now - last < 5000 || g_compiles_in_flight != 0 || !g_deferred_modules.empty()) return;
+    if (keep || now - last < 15000 || g_compiles_in_flight != 0 || !g_deferred_modules.empty()) return;
     last = now;
     size_t n = 0;
     std::lock_guard<std::mutex> lk(g_spv_mutex);
@@ -911,6 +963,34 @@ static void create_set_layout(Shader* sh) {
     if (rm.uniformVarsBufferBindingPoint >= 0) {
         sh->varsRange = (std::max<uint32_t>(dec->uniform.uniformRangeSize, 16) + 15) & ~15u;
         ubos++;
+        if (dec->list_remappedUniformEntries_bufferGroups.empty()) {
+            uint64_t mask = 0;
+            bool exact = true;
+            if (dec->uniform.loc_uniformRegister >= 0) {
+                uint32_t regAt = std::min<uint32_t>((uint32_t)dec->uniform.loc_uniformRegister & ~3u, sh->varsRange);
+                uint32_t regEnd = std::min<uint32_t>(regAt + dec->uniform.count_uniformRegister * 16, sh->varsRange);
+                uint32_t words = (regEnd - regAt) / 4;
+                if (words > 0x400) {
+                    exact = false;
+                } else if (words > 0) {
+                    uint32_t lastBlk = (words - 1) >> 4;
+                    mask |= lastBlk == 63 ? ~0ull : ((1ull << (lastBlk + 1)) - 1ull);
+                }
+            }
+            if (exact) {
+                for (auto& e : dec->list_remappedUniformEntries_register) {
+                    if (e.indexOffset < 0) { exact = false; break; }
+                    uint32_t w = (uint32_t)e.indexOffset / 4;
+                    if (w + 4 > 0x400) { exact = false; break; }
+                    mask |= 1ull << (w >> 4);
+                    mask |= 1ull << ((w + 3) >> 4);
+                }
+            }
+            if (exact) {
+                sh->aluBlkMask = mask;
+                sh->aluMaskExact = true;
+            }
+        }
     }
     for (int i = 0; i < LATTE_NUM_MAX_UNIFORM_BUFFERS; i++) {
         if (rm.uniformBuffersBindingPoint[i] < 0) continue;
@@ -1669,6 +1749,8 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
             a->dynamicUbos = twin->dynamicUbos;
             a->varsRange = twin->varsRange;
             memcpy(a->blockRange, twin->blockRange, sizeof a->blockRange);
+            a->aluBlkMask = twin->aluBlkMask;
+            a->aluMaskExact = twin->aluMaskExact;
             a->state.store(twin->state.load());
             a->clampWanted = twin->clampWanted;
             a->clampMod = twin->clampMod;
@@ -1852,11 +1934,19 @@ struct PassFormats {  // only uint32 members: hashed as raw bytes
     uint32_t stencil = 0;
 };
 
-// clears: bit i = color attachment i, kClearDepth / kClearStencil = depth buffer (the load op
-// clears instead of loading; render passes that differ only in that stay compatible)
+// clears / load-store dont-care bits packed into one uint32_t pass key (load/store ops don't affect pipeline compatibility):
+//   bits  0..7 : clear color i, bit 8: clear depth, bit 9: clear stencil
+//   bits 10..17: load DONT_CARE color i, bit 18: load DONT_CARE depth, bit 19: load DONT_CARE stencil
+//   bits 20..27: store DONT_CARE color i, bit 28: store DONT_CARE depth, bit 29: store NONE depth (read-only depth pass)
 constexpr uint32_t kClearDepth = 1u << 8, kClearStencil = 1u << 9;
+constexpr uint32_t kLoadDontCareColorShift = 10;
+constexpr uint32_t kLoadDontCareDepth = 1u << 18, kLoadDontCareStencil = 1u << 19;
+constexpr uint32_t kStoreDontCareColorShift = 20;
+constexpr uint32_t kStoreDontCareDepth = 1u << 28;
+constexpr uint32_t kStoreNoneDepth = 1u << 29;
 // debug: WWHD_DISCARD_LOADS=1 (color) / 2 (depth) / 3: no attachment loads at all (wrong picture: what loads cost)
 static const int g_discard_loads = getenv("WWHD_DISCARD_LOADS") ? atoi(getenv("WWHD_DISCARD_LOADS")) : 0;
+static const bool g_no_dont_care = getenv("WWHD_NO_DONT_CARE") != nullptr;
 static VkRenderPass get_render_pass(const PassFormats& pf, uint32_t clears = 0) {
     static std::unordered_map<uint64_t, VkRenderPass> cache;
     uint64_t h = hash_bytes(&pf, sizeof pf, clears);
@@ -1872,8 +1962,10 @@ static VkRenderPass get_render_pass(const PassFormats& pf, uint32_t clears = 0) 
         VkAttachmentDescription a{};
         a.format = (VkFormat)pf.color[i];
         a.samples = VK_SAMPLE_COUNT_1_BIT;
-        a.loadOp = clears & (1u << i) ? VK_ATTACHMENT_LOAD_OP_CLEAR : (g_discard_loads & 1) ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_LOAD;
-        a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a.loadOp = (clears & (1u << i)) ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                   : ((clears & (1u << (kLoadDontCareColorShift + i))) || (g_discard_loads & 1)) ? VK_ATTACHMENT_LOAD_OP_DONT_CARE
+                                                                                                   : VK_ATTACHMENT_LOAD_OP_LOAD;
+        a.storeOp = (clears & (1u << (kStoreDontCareColorShift + i))) ? VK_ATTACHMENT_STORE_OP_DONT_CARE : VK_ATTACHMENT_STORE_OP_STORE;
         a.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         a.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
         a.initialLayout = a.finalLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
@@ -1885,11 +1977,19 @@ static VkRenderPass get_render_pass(const PassFormats& pf, uint32_t clears = 0) 
         VkAttachmentDescription a{};
         a.format = (VkFormat)pf.depth;
         a.samples = VK_SAMPLE_COUNT_1_BIT;
-        a.loadOp = clears & kClearDepth ? VK_ATTACHMENT_LOAD_OP_CLEAR : (g_discard_loads & 2) ? VK_ATTACHMENT_LOAD_OP_DONT_CARE : VK_ATTACHMENT_LOAD_OP_LOAD;
-        a.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        a.loadOp = (clears & kClearDepth) ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                   : ((clears & kLoadDontCareDepth) || (g_discard_loads & 2)) ? VK_ATTACHMENT_LOAD_OP_DONT_CARE
+                                                                              : VK_ATTACHMENT_LOAD_OP_LOAD;
+        a.storeOp = (clears & kStoreDontCareDepth) ? VK_ATTACHMENT_STORE_OP_DONT_CARE
+                    : ((clears & kStoreNoneDepth) && R.loadStoreOpNone) ? VK_ATTACHMENT_STORE_OP_NONE_EXT
+                                                                        : VK_ATTACHMENT_STORE_OP_STORE;
         a.stencilLoadOp = !pf.stencil ? VK_ATTACHMENT_LOAD_OP_DONT_CARE
-                          : clears & kClearStencil ? VK_ATTACHMENT_LOAD_OP_CLEAR : VK_ATTACHMENT_LOAD_OP_LOAD;
-        a.stencilStoreOp = pf.stencil ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
+                          : (clears & kClearStencil) ? VK_ATTACHMENT_LOAD_OP_CLEAR
+                          : (clears & kLoadDontCareStencil) ? VK_ATTACHMENT_LOAD_OP_DONT_CARE
+                          : VK_ATTACHMENT_LOAD_OP_LOAD;
+        a.stencilStoreOp = !pf.stencil ? VK_ATTACHMENT_STORE_OP_DONT_CARE
+                           : ((clears & kStoreNoneDepth) && R.loadStoreOpNone) ? VK_ATTACHMENT_STORE_OP_NONE_EXT
+                                                                               : VK_ATTACHMENT_STORE_OP_STORE;
         a.initialLayout = a.finalLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
         depthRef = {(uint32_t)atts.size(), VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL};
         atts.push_back(a);
@@ -1908,7 +2008,8 @@ static VkRenderPass get_render_pass(const PassFormats& pf, uint32_t clears = 0) 
                                      VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
     const VkAccessFlags attWrite = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
     const VkAccessFlags attAll = attWrite | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-    VkSubpassDependency deps[2] = {{VK_SUBPASS_EXTERNAL, 0, att, att, attWrite, attAll, 0}, {0, VK_SUBPASS_EXTERNAL, att, att, attWrite, attAll, 0}};
+    VkSubpassDependency deps[2] = {{VK_SUBPASS_EXTERNAL, 0, att, att, attWrite, attAll, VK_DEPENDENCY_BY_REGION_BIT},
+                                   {0, VK_SUBPASS_EXTERNAL, att, att, attWrite, attAll, VK_DEPENDENCY_BY_REGION_BIT}};
     if (broad) {
         deps[0] = {VK_SUBPASS_EXTERNAL, 0, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, VK_ACCESS_MEMORY_WRITE_BIT,
                    VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT, 0};
@@ -2839,7 +2940,7 @@ static bool filters_linear(VkFormat f) {
     return known.emplace((uint32_t)f, ok).first->second;
 }
 
-static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surface* const* colors, Surface* depth, StageTextures& out) {
+static void resolve_stage_surfaces(const uint32_t* regs, Shader* sh, bool vertex, Surface* const* colors, Surface* depth, StageTextures& out) {
     LatteDecompilerShader* dec = sh->dec;
     auto& rm = dec->resourceMapping;
     uint32_t texBase = vertex ? REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS : REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS;
@@ -2854,7 +2955,6 @@ static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surf
         out.surf[i] = nullptr;
         sint32 unit = rm.getRelativeTextureUnitFromRelativeBindingPoint(i);
         if (unit < 0) continue;
-        VkImageViewType type = shader_view_type(dec->textureUnitDim[unit]);
         const uint32_t* tw = &regs[texBase + unit * 7];
         // the levels its sampler reaches (get_sampler: no mips -> the base level; else up to MAX_LOD)
         uint32_t reach = 16;
@@ -2876,6 +2976,23 @@ static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surf
             for (int c = 0; c < 8 && !attached; c++) attached = colors[c] == s;
             if (attached) s = feedback_copy(s);
         }
+        out.surf[i] = s;
+    }
+}
+
+// Views and samplers are resolved only after all stages' surfaces are settled: a later texture unit
+// calling with_mip_chain()/with_volume() may retire_image() an earlier surface's image.
+static void finalize_stage_textures(const uint32_t* regs, Shader* sh, bool vertex, StageTextures& out) {
+    LatteDecompilerShader* dec = sh->dec;
+    auto& rm = dec->resourceMapping;
+    uint32_t texBase = vertex ? REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS : REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS;
+    uint32_t samplerBase = vertex ? SAMPLER_BASE_INDEX_VERTEX : SAMPLER_BASE_INDEX_PIXEL;
+    for (sint32 i = 0; i < rm.getTextureCount(); i++) {
+        sint32 unit = rm.getRelativeTextureUnitFromRelativeBindingPoint(i);
+        if (unit < 0) continue;
+        Surface* s = out.surf[i];
+        VkImageViewType type = shader_view_type(dec->textureUnitDim[unit]);
+        const uint32_t* tw = &regs[texBase + unit * 7];
         VkImageView v = s && s->img.image ? texture_view(s, type, tw[4]) : VK_NULL_HANDLE;
         uint32_t samplerIdx = dec->textureUnitSamplerAssignment[unit];
         if (samplerIdx >= LATTE_NUM_MAX_TEX_UNITS) samplerIdx = LATTE_NUM_MAX_TEX_UNITS;  // none assigned
@@ -2886,7 +3003,6 @@ static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surf
              regs[REGADDR::SQ_TEX_SAMPLER_WORD0_0 + (std::min<uint32_t>(samplerIdx, 17) + samplerBase) * 3 + 2]);
         if (v) {
             out.sampled[i] = &s->img;  // prepared once the draw's textures are all resolved (prepare_sampled)
-            out.surf[i] = s;
             out.unitScale[unit] = image_scale_x(s);
             out.unitScaleY[unit] = image_scale_y(s);
             out.unitW[unit] = s->width;
@@ -2894,7 +3010,11 @@ static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surf
             // a rendered picture (layouts also draw with 16:9 textures from the game files, 800x450)
             if (s->gpuWritten && s->width >= 640 && target_is_tv(s->width, s->height)) out.tvPicture = true;
         }
-        else v = null_texture(type == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY && !R.features.imageCubeArray ? VK_IMAGE_VIEW_TYPE_CUBE : type);
+        else {
+            s = nullptr;
+            out.surf[i] = nullptr;
+            v = null_texture(type == VK_IMAGE_VIEW_TYPE_CUBE_ARRAY && !R.features.imageCubeArray ? VK_IMAGE_VIEW_TYPE_CUBE : type);
+        }
         out.view[i] = v;
         static const uint32_t kDefaultSampler[3] = {};
         const uint32_t* sw = samplerIdx < LATTE_NUM_MAX_TEX_UNITS ? &regs[REGADDR::SQ_TEX_SAMPLER_WORD0_0 + (samplerIdx + samplerBase) * 3]
@@ -2917,20 +3037,33 @@ static void resolve_textures(const uint32_t* regs, Shader* sh, bool vertex, Surf
     }
 }
 
+static bool tex_matches_addr(const uint32_t* tw, uint32_t targetAddr) {
+    Latte::LATTE_SQ_TEX_RESOURCE_WORD0_N w0;
+    memcpy(&w0, &tw[0], 4);
+    uint32_t addr = tw[2] << 8;
+    if (Latte::TM_IsMacroTiled(w0.get_TILE_MODE())) return (addr & ~0x700u) == (targetAddr & ~0x700u);
+    return addr == targetAddr;
+}
+
 // Descriptor sets for shaders with dynamic uniform buffers, kept across draws and frames. Everything
 // they reference (image views, samplers, transient buffers) lives as long as the renderer.
-static std::unordered_map<uint64_t, VkDescriptorSet> g_set_cache;
-static HotCache<VkDescriptorSet, 1024> g_set_hot;  // the frame's sets first; cleared with g_set_cache
+static FlatTable<VkDescriptorSet> g_set_cache;
+static HotCache<VkDescriptorSet, 2048> g_set_hot;  // the frame's sets first; cleared with g_set_cache
 static uint64_t g_set_cache_epoch = 0;  // bumped when cached sets are dropped (bind_stage's last-set check)
 static std::vector<VkDescriptorPool> g_set_pools;
+static size_t g_sets_allocated = 0;
 
-static VkDescriptorSet cached_descriptor_set(uint64_t key, VkDescriptorSetLayout dsl, VkWriteDescriptorSet* writes, uint32_t nw) {
+static VkDescriptorSet find_cached_descriptor_set(uint64_t key) {
     if (VkDescriptorSet* hs = g_set_hot.find(key)) return *hs;
-    auto it = g_set_cache.find(key);
-    if (it != g_set_cache.end()) {
-        g_set_hot.put(key, it->second);
-        return it->second;
+    if (VkDescriptorSet* cs = g_set_cache.find(key)) {
+        g_set_hot.put(key, *cs);
+        return *cs;
     }
+    return VK_NULL_HANDLE;
+}
+
+static VkDescriptorSet alloc_cached_descriptor_set(uint64_t key, VkDescriptorSetLayout dsl,
+                                                   VkWriteDescriptorSet* writes, uint32_t nw) {
     VkDescriptorSet set = VK_NULL_HANDLE;
     for (int attempt = 0; attempt < 2 && !set; attempt++) {
         if (!g_set_pools.empty()) {
@@ -2956,6 +3089,7 @@ static VkDescriptorSet cached_descriptor_set(uint64_t key, VkDescriptorSetLayout
     vkUpdateDescriptorSets(R.device, nw, writes, 0, nullptr);
     g_set_cache[key] = set;
     g_set_hot.put(key, set);
+    g_sets_allocated++;
     return set;
 }
 
@@ -2998,135 +3132,372 @@ void retire_images(const std::vector<Image>& olds) {
     });
 }
 
-// frame boundary (swap): bound the cache's memory by starting over when it gets large (rare)
-void descriptor_cache_trim() {
-    if (g_set_cache.size() < 32768) return;
-    wait_idle();
-    for (VkDescriptorPool p : g_set_pools) vkResetDescriptorPool(R.device, p, 0);
+void invalidate_descriptor_sets() {
     g_set_cache.clear();
     g_set_hot.clear();
     g_set_cache_epoch++;
+}
+
+// frame boundary (swap): bound the cache's memory by starting over when it gets large (rare)
+void descriptor_cache_trim() {
+    if (g_sets_allocated < 32768) return;
+    wait_idle();
+    for (VkDescriptorPool p : g_set_pools) vkResetDescriptorPool(R.device, p, 0);
+    g_sets_allocated = 0;
+    invalidate_descriptor_sets();
     LOG("[gfx] descriptor set cache reset");
 }
 
+static std::atomic<uint64_t> g_rnd_prof_pass_ns{0}, g_rnd_prof_vars_ns{0}, g_rnd_prof_ubo_ns{0}, g_rnd_prof_desc_ns{0};
+static std::atomic<uint32_t> g_rnd_prof_frames{0};
+static uint64_t g_rnd_prof_last_frame = ~0ull;
+static inline bool rnd_prof_active() {
+    if (!platform::verbose_log() || (R.frame & 3) != 0) return false;
+    if (g_rnd_prof_last_frame != R.frame) {
+        g_rnd_prof_last_frame = R.frame;
+        g_rnd_prof_frames.fetch_add(1, std::memory_order_relaxed);
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------- redundant state filter
+// State recorded by the draws of the current render pass: commands that would set it to what it
+// already is are skipped (each one costs the driver at the next draw). Only draws record state inside
+// their render passes (presentation and the other passes begin their own), so the cache starts over
+// whenever a draw render pass begins.
+struct BoundSet {
+    VkDescriptorSetLayout vsDsl = VK_NULL_HANDLE;
+    VkDescriptorSetLayout dsl = VK_NULL_HANDLE;
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    uint32_t nd = 0;
+    uint32_t offs[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1] = {};
+    bool valid = false;
+};
+struct DrawState {
+    VkPipeline pipeline = VK_NULL_HANDLE;
+    uint32_t stencil[6] = {};
+    float blend[4] = {}, bias[3] = {};
+    VkViewport viewport{};
+    VkRect2D scissor{};
+    VkBuffer vb[16] = {};
+    VkDeviceSize vbOffset[16] = {};
+    VkBuffer ib = VK_NULL_HANDLE;
+    BoundSet ds[2]{};
+    uint32_t rawStencilF = 0, rawStencilB = 0, rawDepthCtl = 0;
+    uint32_t rawBias[3] = {};
+    uint32_t rawVp[6] = {};
+    float vpK = 0.0f, vpKy = 0.0f, vpOx = 0.0f, vpOy = 0.0f;
+    bool rawOffsetEn = false, rawHalfZ = false, dynDepthWritable = false, dynRegsValid = false;
+    bool valid = false;
+};
+static DrawState g_ds;
+
+struct StagePrep {
+    Shader* sh = nullptr;
+    uint64_t baseEnv = 0;
+    uint64_t envHash = 0;
+    uint64_t imagesStamp = 0;
+    uint32_t nt = 0;
+    VkDescriptorImageInfo images[LATTE_NUM_MAX_TEX_UNITS];
+    bool imagesReady = false;
+    bool envReady = false;
+};
+static uint64_t g_stage_prep_stamp = 1;
+
 // binds one stage's descriptor set: textures, support buffer (uniform registers, remapped
 // uniforms, helper values) and uniform blocks
+static inline uint64_t hash_alu_blocks(const uint64_t* gens, uint64_t mask) {
+    uint64_t h = 0xcbf29ce484222325ull;
+    while (mask) {
+        const int b = std::countr_zero(mask);
+        mask &= mask - 1;
+        h ^= (uint64_t)b;
+        h *= 0x100000001b3ull;
+        h ^= gens[b];
+        h *= 0x100000001b3ull;
+    }
+    return h;
+}
+
 static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint32_t* regs, Shader* sh, bool vertex,
-                       const StageTextures& tex, float targetScale, float targetScaleY) {
-    if (!sh->dsl || sh->bindings.empty()) return;
+                       const StageTextures& tex, float targetScale, float targetScaleY, VkDescriptorSetLayout vsDsl,
+                       StagePrep* sp = nullptr) {
+    if (!sh->dsl || sh->bindings.empty()) {
+        const uint32_t setIdx = vertex ? 0 : 1;
+        if (vertex && g_ds.ds[0].dsl != sh->dsl) g_ds.ds[1].valid = false;
+        g_ds.ds[setIdx].valid = false;
+        g_ds.ds[setIdx].dsl = sh->dsl;
+        return;
+    }
+    const bool prof = rnd_prof_active();
+    using clk = std::chrono::steady_clock;
+    auto tVars0 = prof ? clk::now() : clk::time_point{};
     LatteDecompilerShader* dec = sh->dec;
     auto& rm = dec->resourceMapping;
     const bool dyn = sh->dynamicUbos;
-    VkDescriptorSet set = dyn ? VK_NULL_HANDLE : alloc_descriptor_set(sh->dsl);
     const VkDescriptorType uboType = dyn ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
     struct Dyn { uint32_t binding, offset; } dynOffsets[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
     uint32_t nd = 0;
-    VkWriteDescriptorSet writes[LATTE_NUM_MAX_TEX_UNITS + LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
-    VkDescriptorImageInfo images[LATTE_NUM_MAX_TEX_UNITS];
+    VkDescriptorImageInfo localImages[LATTE_NUM_MAX_TEX_UNITS];
+    const VkDescriptorImageInfo* images = localImages;
     VkDescriptorBufferInfo buffers[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
-    uint32_t nw = 0, nb = 0;
-    auto write = [&](uint32_t binding, VkDescriptorType type, VkDescriptorImageInfo* ii, VkDescriptorBufferInfo* bi) {
-        VkWriteDescriptorSet& w = writes[nw++];
-        w = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
-        w.dstSet = set;
-        w.dstBinding = binding;
-        w.descriptorCount = 1;
-        w.descriptorType = type;
-        w.pImageInfo = ii;
-        w.pBufferInfo = bi;
-    };
-    for (sint32 i = 0; i < rm.getTextureCount(); i++) {
-        images[i] = {tex.sampler[i], tex.view[i], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        write((uint32_t)(rm.getTextureBaseBindingPoint() + i), VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &images[i], nullptr);
+    uint32_t bufBindings[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
+    uint32_t nb = 0;
+    const uint32_t nt = (uint32_t)rm.getTextureCount();
+    uint64_t imagesStamp = 0;
+    if (sp && sp->imagesReady && sp->sh == sh && sp->nt == nt) {
+        images = sp->images;
+        imagesStamp = sp->imagesStamp;
+    } else {
+        VkDescriptorImageInfo* dst = sp ? sp->images : localImages;
+        if (nt) memset(dst, 0, nt * sizeof(VkDescriptorImageInfo));
+        for (uint32_t i = 0; i < nt; i++) {
+            dst[i].sampler = tex.sampler[i];
+            dst[i].imageView = tex.view[i];
+            dst[i].imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        }
+        if (sp) {
+            if (sp->sh != sh) sp->envReady = false;
+            sp->sh = sh;
+            sp->nt = nt;
+            sp->imagesStamp = imagesStamp = ++g_stage_prep_stamp;
+            sp->imagesReady = true;
+            images = sp->images;
+        }
     }
     const VkDeviceSize uboAlign = std::max<VkDeviceSize>(R.props.limits.minUniformBufferOffsetAlignment, 16);
     const uint32_t maxRange = R.props.limits.maxUniformBufferRange;
 
     if (rm.uniformVarsBufferBindingPoint >= 0) {
         uint32_t size = sh->varsRange;
-        Upload u = upload_alloc(size, uboAlign);
-        g_bytes_vars += size;
-        // assembled in cached memory, then copied in one go: clearing the upload memory (uncached on
-        // some GPUs, e.g. Adreno) and writing it in scattered 16-byte pieces cost ~4% of the render thread
-        static std::vector<uint8_t> vars;  // (draws run one at a time, under gx2's execution lock: no TLS lookup)
-        if (vars.size() < size) vars.resize(size);
-        // cleared except the uniform registers' range, copied whole below
-        uint32_t regAt = size, regEnd = size;
-        if (dec->uniform.loc_uniformRegister >= 0) {
-            regAt = std::min<uint32_t>((uint32_t)dec->uniform.loc_uniformRegister & ~3u, size);
-            regEnd = std::min<uint32_t>(regAt + dec->uniform.count_uniformRegister * 16, size);
-        }
-        memset(vars.data(), 0, regAt);
-        memset(vars.data() + regEnd, 0, size - regEnd);
-        float* f = (float*)vars.data();
-        auto at = [&](sint32 loc) { return f + loc / 4; };
-        if (dec->uniform.loc_alphaTestRef >= 0) {
-            LATTE_SX_ALPHA_REF ref;
-            uint32_t raw = regs[REGADDR::SX_ALPHA_REF];
-            memcpy(&ref, &raw, 4);
-            *at(dec->uniform.loc_alphaTestRef) = ref.get_ALPHA_TEST_REF();
-        }
-        if (dec->uniform.loc_pointSize >= 0) {
-            float pw = (float)(regs[REGADDR::PA_SU_POINT_SIZE] & 0xFFFF) / 8.0f;
-            *at(dec->uniform.loc_pointSize) = pw == 0 ? 1.0f / 8.0f : pw;
-        }
-        uint32_t aluBase = mmSQ_ALU_CONSTANT0_0 + (vertex ? 0x400 : 0);
-        uint32_t blockBase = vertex ? mmSQ_VTX_UNIFORM_BLOCK_START : mmSQ_PS_UNIFORM_BLOCK_START;
-        if (dec->uniform.loc_remapped >= 0) {
-            uint8_t* dst = (uint8_t*)at(dec->uniform.loc_remapped);
-            // the decompiler fills only the list matching the shader's uniform mode
-            for (auto& e : dec->list_remappedUniformEntries_register)
-                memcpy(dst + e.mappedIndexOffset, &regs[aluBase + e.indexOffset / 4], 16);
-            for (auto& g : dec->list_remappedUniformEntries_bufferGroups) {
-                uint32_t addr = regs[blockBase + g.kcacheBankIdOffset / 4];
-                if (!addr) continue;
-                for (auto& e : g.entries) memcpy(dst + e.mappedIndexOffset, mem::ptr(addr + e.indexOffset), 16);
+        struct StageVarsPreSlot {
+            uint64_t serial = ~0ull;
+            Shader* sh = nullptr;
+            uint64_t aluGen = 0;
+            uint64_t envHash = 0;
+            uint32_t alphaRef = 0, ptSize = 0, vpX = 0, vpY = 0, pgmBits = 0;
+            float targetScale = 0.0f, targetScaleY = 0.0f;
+            Upload u{};
+        };
+        static constexpr size_t kPreVarsSlots = 256;  // 64 buckets x 4-way associative
+        static StageVarsPreSlot g_pre_vars[kPreVarsSlots];
+        const bool canPreCache = dec->list_remappedUniformEntries_bufferGroups.empty() && size > 0;
+        uint64_t curAluGen = 0, curEnvHash = 0;
+        uint32_t curAlphaRef = 0, curPtSize = 0, curVpX = 0, curVpY = 0, curPgmBits = 0;
+        size_t preBucket = 0;
+        Upload u{};
+        bool preHit = false;
+        if (canPreCache) {
+            const int aluStage = vertex ? 1 : 0;
+            curAluGen = sh->aluMaskExact ? hash_alu_blocks(g_alu_blk_gen[aluStage], sh->aluBlkMask) : g_alu_gen[aluStage];
+            if (dec->uniform.loc_alphaTestRef >= 0) curAlphaRef = regs[REGADDR::SX_ALPHA_REF];
+            if (dec->uniform.loc_pointSize >= 0) curPtSize = regs[REGADDR::PA_SU_POINT_SIZE];
+            if (dec->uniform.loc_windowSpaceToClipSpaceTransform >= 0) {
+                curVpX = regs[REGADDR::PA_CL_VPORT_XSCALE];
+                curVpY = regs[REGADDR::PA_CL_VPORT_YSCALE];
             }
-            // AO mode 2: the occlusion pass's VS (44BDF900) scales its noise coordinates by remapped[0].w
-            // for a 640x360 grid; the pass draws 960x540, so tile the 4x4 noise per output pixel instead
-            if (vertex && ao_mode() == 2 && (regs[mmSQ_PGM_START_VS] << 8) == 0x44BDF900)
-                ((float*)dst)[3] *= 1.5f;
-            // Bloom strength: scales the extract shader's intensity (PS 44F91200, remapped[2].z)
-            const int bloom = g_bloom_pct.load(std::memory_order_relaxed);
-            if (!vertex && bloom != 100 && (regs[mmSQ_PGM_START_PS] << 8) == 0x44F91200 &&
-                (uint32_t)dec->uniform.loc_remapped + 2 * 16 + 3 * 4 <= size)
-                ((float*)dst)[2 * 4 + 2] *= bloom / 100.0f;
-            // the half-size light buffer's grid on an upscaled buffer (area_sample.h scale_gather_grid)
-            for (uint32_t units = sh->gatherUnits; units; units &= units - 1) {
-                const int unit = std::countr_zero(units);
-                if (unit < LATTE_NUM_MAX_TEX_UNITS)
-                    vk_area_sample::scale_gather_grid((float*)dst, (size - (uint32_t)dec->uniform.loc_remapped) / 16, tex.unitW[unit],
-                                                      tex.unitH[unit], tex.unitScale[unit], tex.unitScaleY[unit]);
+            const int curAo = ao_mode();
+            const int curBloom = g_bloom_pct.load(std::memory_order_relaxed);
+            if (vertex && curAo == 2) curPgmBits = regs[mmSQ_PGM_START_VS];
+            else if (!vertex && curBloom != 100) curPgmBits = regs[mmSQ_PGM_START_PS];
+            const uint64_t baseEnv = (uint64_t)(vertex ? 1u : 0u) |
+                                     ((uint64_t)(uint8_t)curAo << 1) |
+                                     ((uint64_t)(area_blur_enabled() ? 1u : 0u) << 9) |
+                                     ((uint64_t)(uint32_t)curBloom << 16);
+            if (sp && sp->envReady && sp->sh == sh && sp->baseEnv == baseEnv) {
+                curEnvHash = sp->envHash;
+            } else {
+                if (!sh->gatherUnits && dec->uniform.list_ufTexRescale.empty()) {
+                    curEnvHash = baseEnv;
+                } else {
+                    curEnvHash = baseEnv ^ 0x9e3779b97f4a7c15ull;
+                    for (uint32_t units = sh->gatherUnits; units; units &= units - 1) {
+                        const int unit = std::countr_zero(units);
+                        if (unit < LATTE_NUM_MAX_TEX_UNITS) {
+                            struct { uint32_t w, h; float sx, sy; } gu{tex.unitW[unit], tex.unitH[unit], tex.unitScale[unit], tex.unitScaleY[unit]};
+                            curEnvHash = hash_bytes(&gu, sizeof(gu), curEnvHash);
+                        }
+                    }
+                    for (auto& e : dec->uniform.list_ufTexRescale) {
+                        if (e.texUnit < LATTE_NUM_MAX_TEX_UNITS) {
+                            struct { float sx, sy; } tu{tex.unitScale[e.texUnit], tex.unitScaleY[e.texUnit]};
+                            curEnvHash = hash_bytes(&tu, sizeof(tu), curEnvHash);
+                        }
+                    }
+                }
+                if (sp && sp->sh == sh) {
+                    sp->baseEnv = baseEnv;
+                    sp->envHash = curEnvHash;
+                    sp->envReady = true;
+                }
+            }
+            uint64_t kh = (uintptr_t)sh * 0x9e3779b97f4a7c15ull ^ (vertex ? 1ull : 0ull);
+            preBucket = (size_t)((kh ^ (kh >> 7)) & ((kPreVarsSlots / 4) - 1)) * 4;
+            for (size_t w = 0; w < 4; w++) {
+                const StageVarsPreSlot& ps = g_pre_vars[preBucket + w];
+                if (ps.serial == R.cmdSerial && ps.sh == sh && ps.aluGen == curAluGen &&
+                    ps.alphaRef == curAlphaRef && ps.ptSize == curPtSize && ps.vpX == curVpX && ps.vpY == curVpY &&
+                    ps.pgmBits == curPgmBits && ps.envHash == curEnvHash && ps.targetScale == targetScale &&
+                    ps.targetScaleY == targetScaleY) {
+                    u = ps.u;
+                    preHit = true;
+                    sh->varsCacheMissStreak = 0;
+                    break;
+                }
             }
         }
-        if (dec->uniform.loc_uniformRegister >= 0) memcpy(vars.data() + regAt, &regs[aluBase], regEnd - regAt);
-        if (dec->uniform.loc_windowSpaceToClipSpaceTransform >= 0) {
-            float vw = 2.0f * gx2::bitsf(regs[REGADDR::PA_CL_VPORT_XSCALE]);
-            // same clip coordinates as the Metal renderer: both APIs map clip to window space identically
-            // with the viewports set below and in metal_draw.mm
-            float vh = -2.0f * gx2::bitsf(regs[REGADDR::PA_CL_VPORT_YSCALE]);
-            float* v = at(dec->uniform.loc_windowSpaceToClipSpaceTransform);
-            v[0] = vw != 0 ? 2.0f / vw : 0;
-            v[1] = vh != 0 ? 2.0f / vh : 0;
+        if (!preHit) {
+            // assembled in cached memory, then deduplicated in CPU RAM before copying to upload memory
+            static std::vector<uint8_t> vars;  // (draws run one at a time, under gx2's execution lock: no TLS lookup)
+            if (vars.size() < size) vars.resize(size);
+            // cleared except the uniform registers' range, copied whole below
+            uint32_t regAt = size, regEnd = size;
+            if (dec->uniform.loc_uniformRegister >= 0) {
+                regAt = std::min<uint32_t>((uint32_t)dec->uniform.loc_uniformRegister & ~3u, size);
+                regEnd = std::min<uint32_t>(regAt + dec->uniform.count_uniformRegister * 16, size);
+            }
+            memset(vars.data(), 0, regAt);
+            memset(vars.data() + regEnd, 0, size - regEnd);
+            float* f = (float*)vars.data();
+            auto at = [&](sint32 loc) { return f + loc / 4; };
+            if (dec->uniform.loc_alphaTestRef >= 0) {
+                LATTE_SX_ALPHA_REF ref;
+                uint32_t raw = regs[REGADDR::SX_ALPHA_REF];
+                memcpy(&ref, &raw, 4);
+                *at(dec->uniform.loc_alphaTestRef) = ref.get_ALPHA_TEST_REF();
+            }
+            if (dec->uniform.loc_pointSize >= 0) {
+                float pw = (float)(regs[REGADDR::PA_SU_POINT_SIZE] & 0xFFFF) / 8.0f;
+                *at(dec->uniform.loc_pointSize) = pw == 0 ? 1.0f / 8.0f : pw;
+            }
+            uint32_t aluBase = mmSQ_ALU_CONSTANT0_0 + (vertex ? 0x400 : 0);
+            uint32_t blockBase = vertex ? mmSQ_VTX_UNIFORM_BLOCK_START : mmSQ_PS_UNIFORM_BLOCK_START;
+            if (dec->uniform.loc_remapped >= 0) {
+                uint8_t* dst = (uint8_t*)at(dec->uniform.loc_remapped);
+                // the decompiler fills only the list matching the shader's uniform mode
+                for (auto& e : dec->list_remappedUniformEntries_register)
+                    memcpy(dst + e.mappedIndexOffset, &regs[aluBase + e.indexOffset / 4], 16);
+                for (auto& g : dec->list_remappedUniformEntries_bufferGroups) {
+                    uint32_t addr = regs[blockBase + g.kcacheBankIdOffset / 4];
+                    if (!addr) continue;
+                    for (auto& e : g.entries) memcpy(dst + e.mappedIndexOffset, mem::ptr(addr + e.indexOffset), 16);
+                }
+                // AO mode 2: the occlusion pass's VS (44BDF900) scales its noise coordinates by remapped[0].w
+                // for a 640x360 grid; the pass draws 960x540, so tile the 4x4 noise per output pixel instead
+                if (vertex && ao_mode() == 2 && (regs[mmSQ_PGM_START_VS] << 8) == 0x44BDF900)
+                    ((float*)dst)[3] *= 1.5f;
+                // Bloom strength: scales the extract shader's intensity (PS 44F91200, remapped[2].z)
+                const int bloom = g_bloom_pct.load(std::memory_order_relaxed);
+                if (!vertex && bloom != 100 && (regs[mmSQ_PGM_START_PS] << 8) == 0x44F91200 &&
+                    (uint32_t)dec->uniform.loc_remapped + 2 * 16 + 3 * 4 <= size)
+                    ((float*)dst)[2 * 4 + 2] *= bloom / 100.0f;
+                // the half-size light buffer's grid on an upscaled buffer (area_sample.h scale_gather_grid)
+                for (uint32_t units = sh->gatherUnits; units; units &= units - 1) {
+                    const int unit = std::countr_zero(units);
+                    if (unit < LATTE_NUM_MAX_TEX_UNITS)
+                        vk_area_sample::scale_gather_grid((float*)dst, (size - (uint32_t)dec->uniform.loc_remapped) / 16, tex.unitW[unit],
+                                                          tex.unitH[unit], tex.unitScale[unit], tex.unitScaleY[unit]);
+                }
+            }
+            if (dec->uniform.loc_uniformRegister >= 0) memcpy(vars.data() + regAt, &regs[aluBase], regEnd - regAt);
+            if (dec->uniform.loc_windowSpaceToClipSpaceTransform >= 0) {
+                float vw = 2.0f * gx2::bitsf(regs[REGADDR::PA_CL_VPORT_XSCALE]);
+                // same clip coordinates as the Metal renderer: both APIs map clip to window space identically
+                // with the viewports set below and in metal_draw.mm
+                float vh = -2.0f * gx2::bitsf(regs[REGADDR::PA_CL_VPORT_YSCALE]);
+                float* v = at(dec->uniform.loc_windowSpaceToClipSpaceTransform);
+                v[0] = vw != 0 ? 2.0f / vw : 0;
+                v[1] = vh != 0 ? 2.0f / vh : 0;
+            }
+            if (dec->uniform.loc_fragCoordScale >= 0) {
+                float* v = at(dec->uniform.loc_fragCoordScale);
+                v[0] = 1.0f / targetScale;  // xy: render target pixels -> guest pixels; zw origin (Vulkan layout)
+                v[1] = 1.0f / targetScaleY;
+                v[2] = v[3] = 0.0f;
+            }
+            for (auto& e : dec->uniform.list_ufTexRescale) {  // texel coordinates: guest texels -> image texels
+                bool known = e.texUnit < LATTE_NUM_MAX_TEX_UNITS;
+                // area-sampled blur taps (area_sample.h) switched off: scale 1, the game's one sample
+                if (known && e.texUnit < 32 && (sh->areaUnits >> e.texUnit & 1) && !area_blur_enabled()) known = false;
+                at(e.uniformLocation)[0] = known ? tex.unitScale[e.texUnit] : 1.0f;
+                at(e.uniformLocation)[1] = known ? tex.unitScaleY[e.texUnit] : 1.0f;
+            }
+            // Per-command-buffer CPU RAM 2-way cache of assembled uniformVars blocks backed by a single flat pool.
+            struct VarsCacheSlot {
+                uint64_t serial = 0;
+                uint64_t hash = 0;
+                uint32_t size = 0;
+                uint32_t poolOff = UINT32_MAX;
+                Upload u{};
+            };
+            static constexpr size_t kVarsCacheBuckets = 128;
+            static constexpr size_t kVarsCachePoolCap = 4u << 20;
+            static VarsCacheSlot g_vars_cache[kVarsCacheBuckets * 2];
+            static std::vector<uint8_t> g_vars_pool;
+            static uint64_t g_vars_pool_serial = ~0ull;
+            if (g_vars_pool_serial != R.cmdSerial) {
+                g_vars_pool.clear();
+                g_vars_pool_serial = R.cmdSerial;
+            }
+            bool cacheHit = false;
+            size_t bucket = 0;
+            uint64_t vh = 0;
+            const bool canPool = size > 0 && size <= 16384;
+            // Shaders whose uniformVars are unique matrices every draw miss 8+ times in a row; bypass hash+pool copy (probe 1 in 32)
+            const bool probePool = (sh->varsCacheMissStreak < 8) || ((++sh->varsSampleTick & 31u) == 0);
+            const bool tryPool = canPool && probePool;
+            if (tryPool) {
+                vh = hash_bytes(vars.data(), size, size);
+                bucket = (size_t)(vh & (kVarsCacheBuckets - 1)) * 2;
+                for (size_t w = 0; w < 2; w++) {
+                    const VarsCacheSlot& s = g_vars_cache[bucket + w];
+                    if (s.serial == R.cmdSerial && s.hash == vh && s.size == size && s.poolOff != UINT32_MAX &&
+                        s.poolOff + size <= g_vars_pool.size() &&
+                        memcmp(g_vars_pool.data() + s.poolOff, vars.data(), size) == 0) {
+                        u = s.u;
+                        cacheHit = true;
+                        sh->varsCacheMissStreak = 0;
+                        break;
+                    }
+                }
+            }
+            if (!cacheHit) {
+                u = upload_alloc(size, uboAlign);
+                g_bytes_vars += size;
+                memcpy(u.ptr, vars.data(), size);
+                if (tryPool) {
+                    if (sh->varsCacheMissStreak < 255) sh->varsCacheMissStreak++;
+                    if (g_vars_pool.size() + size <= kVarsCachePoolCap) {
+                        uint32_t off = (uint32_t)g_vars_pool.size();
+                        g_vars_pool.resize(off + size);
+                        memcpy(g_vars_pool.data() + off, vars.data(), size);
+                        size_t victim = (g_vars_cache[bucket].serial != R.cmdSerial) ? 0
+                                      : (g_vars_cache[bucket + 1].serial != R.cmdSerial) ? 1
+                                      : ((vh >> 7) & 1);
+                        g_vars_cache[bucket + victim] = {R.cmdSerial, vh, size, off, u};
+                    }
+                }
+            }
+            if (canPreCache) {
+                size_t victim = 4;
+                for (size_t w = 0; w < 4; w++) {
+                    if (g_pre_vars[preBucket + w].serial != R.cmdSerial) {
+                        victim = w;
+                        break;
+                    }
+                }
+                if (victim == 4) victim = (size_t)((curAluGen ^ curEnvHash) & 3u);
+                g_pre_vars[preBucket + victim] = {R.cmdSerial, sh, curAluGen, curEnvHash, curAlphaRef, curPtSize,
+                                                  curVpX, curVpY, curPgmBits, targetScale, targetScaleY, u};
+            }
         }
-        if (dec->uniform.loc_fragCoordScale >= 0) {
-            float* v = at(dec->uniform.loc_fragCoordScale);
-            v[0] = 1.0f / targetScale;  // xy: render target pixels -> guest pixels; zw origin (Vulkan layout)
-            v[1] = 1.0f / targetScaleY;
-            v[2] = v[3] = 0.0f;
-        }
-        for (auto& e : dec->uniform.list_ufTexRescale) {  // texel coordinates: guest texels -> image texels
-            bool known = e.texUnit < LATTE_NUM_MAX_TEX_UNITS;
-            // area-sampled blur taps (area_sample.h) switched off: scale 1, the game's one sample
-            if (known && e.texUnit < 32 && (sh->areaUnits >> e.texUnit & 1) && !area_blur_enabled()) known = false;
-            at(e.uniformLocation)[0] = known ? tex.unitScale[e.texUnit] : 1.0f;
-            at(e.uniformLocation)[1] = known ? tex.unitScaleY[e.texUnit] : 1.0f;
-        }
-        memcpy(u.ptr, vars.data(), size);
+        const uint32_t varsBinding = (uint32_t)rm.uniformVarsBufferBindingPoint;
         buffers[nb] = {u.buf, dyn ? 0 : u.offset, size};
-        if (dyn) dynOffsets[nd++] = {(uint32_t)rm.uniformVarsBufferBindingPoint, (uint32_t)u.offset};
-        write((uint32_t)rm.uniformVarsBufferBindingPoint, uboType, nullptr, &buffers[nb++]);
+        bufBindings[nb++] = varsBinding;
+        if (dyn) dynOffsets[nd++] = {varsBinding, (uint32_t)u.offset};
     }
+    auto tUbo0 = prof ? clk::now() : clk::time_point{};
+    if (prof) g_rnd_prof_vars_ns.fetch_add((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(tUbo0 - tVars0).count(), std::memory_order_relaxed);
 
     // uniform blocks: snapshot at draw time. The GPU runs after the CPU built the frame, and games
     // rewrite uniform memory between draws.
@@ -3160,70 +3531,135 @@ static void bind_stage(VkCommandBuffer cmd, VkPipelineLayout layout, const uint3
             memset(u.ptr, 0, size);
         }
         buffers[nb] = {u.buf, dyn ? 0 : u.offset, size};
+        bufBindings[nb++] = (uint32_t)binding;
         if (dyn) dynOffsets[nd++] = {(uint32_t)binding, (uint32_t)u.offset};
-        write((uint32_t)binding, uboType, nullptr, &buffers[nb++]);
     }
+    auto tDesc0 = prof ? clk::now() : clk::time_point{};
+    if (prof) g_rnd_prof_ubo_ns.fetch_add((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(tDesc0 - tUbo0).count(), std::memory_order_relaxed);
+    auto buildWrites = [&](VkDescriptorSet dst, VkWriteDescriptorSet* writes) -> uint32_t {
+        uint32_t nw = 0;
+        const uint32_t texBase = (uint32_t)rm.getTextureBaseBindingPoint();
+        for (uint32_t i = 0; i < nt; i++) {
+            VkWriteDescriptorSet& w = writes[nw++];
+            w = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            w.dstSet = dst;
+            w.dstBinding = texBase + i;
+            w.descriptorCount = 1;
+            w.descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+            w.pImageInfo = &images[i];
+        }
+        for (uint32_t i = 0; i < nb; i++) {
+            VkWriteDescriptorSet& w = writes[nw++];
+            w = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
+            w.dstSet = dst;
+            w.dstBinding = bufBindings[i];
+            w.descriptorCount = 1;
+            w.descriptorType = uboType;
+            w.pBufferInfo = &buffers[i];
+        }
+        return nw;
+    };
     if (!dyn) {
+        VkDescriptorSet set = alloc_descriptor_set(sh->dsl);
+        VkWriteDescriptorSet writes[LATTE_NUM_MAX_TEX_UNITS + LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
+        const uint32_t nw = buildWrites(set, writes);
         vkUpdateDescriptorSets(R.device, nw, writes, 0, nullptr);
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, vertex ? 0 : 1, 1, &set, 0, nullptr);
+        const uint32_t setIdx = vertex ? 0 : 1;
+        if (vertex && g_ds.ds[0].dsl != sh->dsl) g_ds.ds[1].valid = false;
+        g_ds.ds[setIdx].valid = false;
+        g_ds.ds[setIdx].dsl = sh->dsl;
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, setIdx, 1, &set, 0, nullptr);
+        if (prof) g_rnd_prof_desc_ns.fetch_add((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(clk::now() - tDesc0).count(), std::memory_order_relaxed);
         return;
     }
     // cached set: identified by its layout and contents (offsets are dynamic). Consecutive draws of a
-    // stage mostly use the same textures and buffers: compare with the previous one before hashing
+    // stage mostly reuse the most recent few texture/buffer combinations: check 4 slots before hashing.
     struct LastSet {
         VkDescriptorSetLayout dsl = VK_NULL_HANDLE;
         uint32_t nt = 0, nb = 0;
+        uint64_t imagesStamp = 0;
         VkDescriptorImageInfo images[LATTE_NUM_MAX_TEX_UNITS];
         VkDescriptorBufferInfo buffers[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
         VkDescriptorSet set = VK_NULL_HANDLE;
         uint64_t epoch = ~0ull;
     };
-    static LastSet lastSet[2];
-    LastSet& L = lastSet[vertex ? 0 : 1];
-    const uint32_t nt = (uint32_t)rm.getTextureCount();
-    if (L.epoch == g_set_cache_epoch && L.dsl == sh->dsl && L.nt == nt && L.nb == nb &&
-        memcmp(L.images, images, nt * sizeof(VkDescriptorImageInfo)) == 0 &&
-        memcmp(L.buffers, buffers, nb * sizeof(VkDescriptorBufferInfo)) == 0) {
-        set = L.set;
-    } else {
+    static LastSet lastSet[2][4];
+    static uint32_t lastSetVictim[2] = {};
+    const uint32_t stage = vertex ? 0 : 1;
+    VkDescriptorSet set = VK_NULL_HANDLE;
+    for (uint32_t slot = 0; slot < 4; slot++) {
+        const LastSet& L = lastSet[stage][slot];
+        const bool imgSame = imagesStamp ? (L.imagesStamp == imagesStamp)
+                                         : (L.imagesStamp == 0 && (nt == 0 || memcmp(L.images, images, nt * sizeof(VkDescriptorImageInfo)) == 0));
+        if (L.epoch == g_set_cache_epoch && L.dsl == sh->dsl && L.nt == nt && L.nb == nb && imgSame &&
+            (nb == 0 || memcmp(L.buffers, buffers, nb * sizeof(VkDescriptorBufferInfo)) == 0)) {
+            set = L.set;
+            break;
+        }
+    }
+    if (!set) {
         uint64_t key = hash_bytes(&sh->dsl, sizeof(sh->dsl));
         for (uint32_t i = 0; i < nt; i++) key = hash_bytes(&images[i], 2 * sizeof(void*), key);
         for (uint32_t i = 0; i < nb; i++) key = hash_bytes(&buffers[i], sizeof(VkBuffer) + sizeof(VkDeviceSize) * 2, key);
-        set = cached_descriptor_set(key, sh->dsl, writes, nw);
+        set = find_cached_descriptor_set(key);
+        if (!set) {
+            VkWriteDescriptorSet writes[LATTE_NUM_MAX_TEX_UNITS + LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
+            const uint32_t nw = buildWrites(VK_NULL_HANDLE, writes);
+            set = alloc_cached_descriptor_set(key, sh->dsl, writes, nw);
+        }
+        uint32_t slot = 0;
+        for (; slot < 4; slot++) {
+            if (lastSet[stage][slot].epoch != g_set_cache_epoch) break;
+        }
+        if (slot == 4) slot = lastSetVictim[stage]++ & 3u;
+        LastSet& L = lastSet[stage][slot];
         L.dsl = sh->dsl;
         L.nt = nt;
         L.nb = nb;
-        memcpy(L.images, images, nt * sizeof(VkDescriptorImageInfo));
-        memcpy(L.buffers, buffers, nb * sizeof(VkDescriptorBufferInfo));
+        L.imagesStamp = imagesStamp;
+        if (nt && !imagesStamp) memcpy(L.images, images, nt * sizeof(VkDescriptorImageInfo));
+        if (nb) memcpy(L.buffers, buffers, nb * sizeof(VkDescriptorBufferInfo));
         L.set = set;
         L.epoch = g_set_cache_epoch;
     }
-    // dynamic offsets go in binding order
-    std::sort(dynOffsets, dynOffsets + nd, [](const Dyn& a, const Dyn& b) { return a.binding < b.binding; });
+    // dynamic offsets go in binding order (tiny array, insertion sort avoids std::sort overhead)
+    for (uint32_t i = 1; i < nd; i++) {
+        Dyn key = dynOffsets[i];
+        uint32_t j = i;
+        while (j > 0 && dynOffsets[j - 1].binding > key.binding) {
+            dynOffsets[j] = dynOffsets[j - 1];
+            j--;
+        }
+        dynOffsets[j] = key;
+    }
     uint32_t offs[LATTE_NUM_MAX_UNIFORM_BUFFERS + 1];
     for (uint32_t i = 0; i < nd; i++) offs[i] = dynOffsets[i].offset;
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, vertex ? 0 : 1, 1, &set, nd, offs);
+    const uint32_t setIdx = vertex ? 0 : 1;
+    BoundSet& cur = g_ds.ds[setIdx];
+    const bool hit = g_ds.valid && cur.valid && cur.vsDsl == vsDsl && cur.dsl == sh->dsl && cur.set == set &&
+                     cur.nd == nd && (nd == 0 || memcmp(cur.offs, offs, nd * sizeof(uint32_t)) == 0);
+    if (!hit) {
+        if (vertex && (!cur.valid || cur.dsl != sh->dsl)) g_ds.ds[1].valid = false;
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, setIdx, 1, &set, nd, offs);
+        cur.vsDsl = vsDsl;
+        cur.dsl = sh->dsl;
+        cur.set = set;
+        cur.nd = nd;
+        if (nd) memcpy(cur.offs, offs, nd * sizeof(uint32_t));
+        cur.valid = true;
+    }
+    if (prof) g_rnd_prof_desc_ns.fetch_add((uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(clk::now() - tDesc0).count(), std::memory_order_relaxed);
 }
 
 // ---------------------------------------------------------------- render pass
-// ---------------------------------------------------------------- redundant state filter
-// State recorded by the draws of the current render pass: commands that would set it to what it
-// already is are skipped (each one costs the driver at the next draw). Only draws record state inside
-// their render passes (presentation and the other passes begin their own), so the cache starts over
-// whenever a draw render pass begins.
-struct DrawState {
-    VkPipeline pipeline = VK_NULL_HANDLE;
-    uint32_t stencil[6] = {};
-    float blend[4] = {}, bias[3] = {};
-    VkViewport viewport{};
-    VkRect2D scissor{};
-    VkBuffer vb[16] = {};
-    VkDeviceSize vbOffset[16] = {};
-    VkBuffer ib = VK_NULL_HANDLE;
-    bool valid = false;
-};
-static DrawState g_ds;
 static uint64_t g_pass_serial = 0;  // render passes begun by draws (the fast path stays within one)
+
+static VkRenderPass resolve_pass_cb(const void* pfData, size_t pfSize, uint32_t flags) {
+    PassFormats pf;
+    if (pfSize != sizeof(pf)) return VK_NULL_HANDLE;
+    memcpy(&pf, pfData, sizeof(pf));
+    return get_render_pass(pf, flags);
+}
 
 static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Surface* depth, uint32_t depthSlice, uint32_t w,
                         uint32_t h, const PassFormats& pf) {
@@ -3233,6 +3669,8 @@ static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Sur
             same = R.passColor[i] == colors[i] && (!colors[i] || R.passColorSlice[i] == colorSlices[i]);
         if (same) return true;
     }
+    const bool prof = rnd_prof_active();
+    auto tPass0 = prof ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     end_pass();
     prefetch_pass_reads(colors, depth, w, h);
     // clears the game asked for that wait for this pass (Image::pendingClear) become its load ops
@@ -3250,6 +3688,30 @@ static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Sur
             if (aspects & VK_IMAGE_ASPECT_DEPTH_BIT) clears |= kClearDepth;
             if (aspects & VK_IMAGE_ASPECT_STENCIL_BIT) clears |= kClearStencil;
         }
+    }
+    // Check load DONT_CARE and gather pass attachments BEFORE prepare() overwrites Image::use == Use::NONE.
+    // Never mark LOAD_OP_DONT_CARE if pendingClear.on remained true (e.g. partial/size-mismatched clear
+    // that prepare() will flush right before this render pass).
+    uint32_t passFlags = clears;
+    rec::PassAtt patts[9]{};
+    uint32_t nPatts = 0;
+    for (int i = 0; i < 8; i++)
+        if (colors[i]) {
+            const bool cl = (clears & (1u << i)) != 0;
+            if (!g_no_dont_care && !cl && !colors[i]->img.pendingClear.on && colors[i]->img.use == Use::NONE)
+                passFlags |= 1u << (kLoadDontCareColorShift + i);
+            patts[nPatts++] = {colors[i]->img.image, (uint8_t)i, false, cl, false,
+                               colors[i]->img.layers == 1 && colors[i]->img.mips == 1 && colorSlices[i] == 0};
+        }
+    if (depth) {
+        const bool cl = (clears & kClearDepth) != 0;
+        const bool scl = (clears & kClearStencil) != 0;
+        if (!g_no_dont_care && !depth->img.pendingClear.on && depth->img.use == Use::NONE) {
+            if (!cl) passFlags |= kLoadDontCareDepth;
+            if (pf.stencil && !scl) passFlags |= kLoadDontCareStencil;
+        }
+        patts[nPatts++] = {depth->img.image, 0, true, cl, scl,
+                           depth->img.layers == 1 && depth->img.mips == 1 && depthSlice == 0};
     }
     for (int i = 0; i < 8; i++)
         if (colors[i]) prepare(colors[i]->img, Use::COLOR);
@@ -3278,7 +3740,7 @@ static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Sur
         lastColor0 = colors[0];
         lastDepth = depth;
     }
-    VkRenderPass rp = get_render_pass(pf, clears);
+    VkRenderPass rp = get_render_pass(pf, passFlags);
     VkRenderPassBeginInfo bi{VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO};
     bi.renderPass = rp;
     bi.framebuffer = get_framebuffer(rp, views, n, w, h);
@@ -3295,6 +3757,10 @@ static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Sur
             if (pf.color[i]) cf[nc++] = (VkFormat)pf.color[i];
         prof_pass_begin(w, h, cf, nc, (VkFormat)pf.depth);
     }
+    if (rec::enabled() && !g_no_dont_care) {
+        static_assert(sizeof(PassFormats) <= 48);
+        rec::track_pass_begin(&pf, sizeof pf, passFlags, patts, nPatts, resolve_pass_cb);
+    }
     vkCmdBeginRenderPass(cb, &bi, VK_SUBPASS_CONTENTS_INLINE);
     // Dynamic state and bindings recorded from here on are tracked again. Not valid until the first
     // draw has set all of it: Vulkan keeps the previous pass's values within a command buffer (and
@@ -3309,9 +3775,14 @@ static bool ensure_pass(Surface* const* colors, const uint32_t* colorSlices, Sur
     }
     R.passDepth = depth;
     R.passDepthSlice = depthSlice;
+    R.passDepthWritable = (passFlags & kClearDepth) != 0 || (pf.stencil != 0 && (passFlags & kClearStencil) != 0);
     if (depth && depth->width == 1280 && depth->height == 720) R.mainDepthAddr = depth->addr;
     R.passWidth = w;
     R.passHeight = h;
+    if (prof)
+        g_rnd_prof_pass_ns.fetch_add(
+            (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tPass0).count(),
+            std::memory_order_relaxed);
     return true;
 }
 
@@ -3469,22 +3940,32 @@ static bool draw_indices(uint32_t prim, uint32_t count, uint32_t indexType, uint
         }
     }
     using namespace keepidx;
+    static HotCache<keepidx::Kept*, 256> keptHot;
     if (cacheable && g_on) {
         if (R.frame - lastSweep >= 256) {  // unused for ~20 s: freed; old candidates forgotten
             lastSweep = R.frame;
+            bool erased = false;
             for (auto it = kept.begin(); it != kept.end();)
                 if (R.frame - it->second.used > 600) {
                     release(it->second);
                     it = kept.erase(it);
+                    erased = true;
                 } else {
                     ++it;
                 }
+            if (erased) keptHot.clear();
             for (auto it = seen.begin(); it != seen.end();)
                 it = R.frame - it->second.frame > 600 && it->second.drops < 2 ? seen.erase(it) : std::next(it);
         }
-        auto k = kept.find(key);
-        if (k != kept.end() && k->second.prim == prim && k->second.indexType == indexType) {
-            Kept& e = k->second;
+        Kept* ePtr = nullptr;
+        if (Kept** hk = keptHot.find(key); hk && (*hk)->prim == prim && (*hk)->indexType == indexType) {
+            ePtr = *hk;
+        } else if (auto k = kept.find(key); k != kept.end() && k->second.prim == prim && k->second.indexType == indexType) {
+            ePtr = &k->second;
+            keptHot.put(key, ePtr);
+        }
+        if (ePtr) {
+            Kept& e = *ePtr;
             bool same = memw::unchanged_since(indexAddr, bytes, e.gen);
             if (same && ((indexAddr >> 6) + R.frame) % 16 == 0) {  // compared now and then, as kept vertices
                 const uint32_t gen = memw::now();
@@ -3502,7 +3983,8 @@ static bool draw_indices(uint32_t prim, uint32_t count, uint32_t indexType, uint
                 return true;
             }
             release(e);  // rewritten: converted per submission again until it proves stable
-            kept.erase(k);
+            kept.erase(key);
+            keptHot.clear();
             Seen& sn = seen[key];
             sn = {memw::now(), R.frame, (uint8_t)std::min(255, sn.drops + 1)};
         }
@@ -3521,10 +4003,12 @@ static bool draw_indices(uint32_t prim, uint32_t count, uint32_t indexType, uint
             if (auto old = kept.find(key); old != kept.end()) {  // (kept for another primitive type)
                 release(old->second);
                 kept.erase(old);
+                keptHot.clear();
             }
             if (alloc(out.n * 4, off, cls)) {
                 memcpy(A.ptr + off, tmp.data(), (size_t)out.n * 4);
-                kept[key] = Kept{off, cls, out.n, gen, prim, indexType, out.type, R.frame};
+                Kept& inserted = (kept[key] = Kept{off, cls, out.n, gen, prim, indexType, out.type, R.frame});
+                keptHot.put(key, &inserted);
                 seen.erase(sn);
                 out.u = Upload{A.buf, off, A.ptr + off};
                 cache[key] = {out, prim, indexType, gen};
@@ -4715,6 +5199,7 @@ static Upload kept_vertex_buffer(uint32_t addr, uint32_t size, bool& handled) {
     struct Seen { uint32_t gen; uint64_t frame; uint8_t drops; };
     static std::unordered_map<uint64_t, Kept> kept;
     static std::unordered_map<uint64_t, Seen> seen;
+    static HotCache<Kept*, 512> keptHot;
     static uint64_t lastSweep = 0;
     constexpr uint64_t kMaxBytes = 96ull << 20;
     auto drop = [](const Kept& k) {  // (the caller updates the counts)
@@ -4724,37 +5209,48 @@ static Upload kept_vertex_buffer(uint32_t addr, uint32_t size, bool& handled) {
     };
     if (R.frame - lastSweep >= 256) {  // unused for ~20 s: freed; old candidates forgotten
         lastSweep = R.frame;
+        bool erased = false;
         for (auto it = kept.begin(); it != kept.end();) {
             if (R.frame - it->second.used > 600) {
                 g_keep_bytes -= (uint32_t)it->first;
                 g_keep_count--;
                 drop(it->second);
                 it = kept.erase(it);
+                erased = true;
             } else {
                 ++it;
             }
         }
+        if (erased) keptHot.clear();
         for (auto it = seen.begin(); it != seen.end();)
             it = R.frame - it->second.frame > 600 && it->second.drops < 2 ? seen.erase(it) : std::next(it);
     }
     const uint64_t key = (uint64_t)addr << 32 | size;
-    auto k = kept.find(key);
-    if (k != kept.end()) {
-        bool same = memw::unchanged_since(addr, size, k->second.gen);
-        if (same && R.uploadCached && ((addr >> 6) + R.frame) % 16 == 0 && memcmp(k->second.ptr, mem::ptr(addr), size) != 0) {
+    Kept* ePtr = nullptr;
+    if (Kept** hk = keptHot.find(key)) {
+        ePtr = *hk;
+    } else if (auto k = kept.find(key); k != kept.end()) {
+        ePtr = &k->second;
+        keptHot.put(key, ePtr);
+    }
+    if (ePtr) {
+        Kept& e = *ePtr;
+        bool same = memw::unchanged_since(addr, size, e.gen);
+        if (same && R.uploadCached && ((addr >> 6) + R.frame) % 16 == 0 && memcmp(e.ptr, mem::ptr(addr), size) != 0) {
             g_stale_reuses++;
             same = false;
         }
         if (same) {
-            k->second.used = R.frame;
+            e.used = R.frame;
             g_keep_reused += size;
             handled = true;
-            return Upload{k->second.buf, 0, k->second.ptr};
+            return Upload{e.buf, 0, e.ptr};
         }
-        drop(k->second);  // rewritten: transient copies again until it proves stable
+        drop(e);  // rewritten: transient copies again until it proves stable
         g_keep_bytes -= size;
         g_keep_count--;
-        kept.erase(k);
+        kept.erase(key);
+        keptHot.clear();
         Seen& s = seen[key];
         s = {memw::now(), R.frame, (uint8_t)std::min(255, s.drops + 1)};
         return {};
@@ -4788,7 +5284,8 @@ static Upload kept_vertex_buffer(uint32_t addr, uint32_t size, bool& handled) {
     g_bytes_vtx += size;
     g_keep_bytes += size;
     g_keep_count++;
-    kept[key] = n;
+    Kept& inserted = (kept[key] = n);
+    keptHot.put(key, &inserted);
     seen.erase(s);
     handled = true;
     return Upload{n.buf, 0, n.ptr};
@@ -4796,7 +5293,7 @@ static Upload kept_vertex_buffer(uint32_t addr, uint32_t size, bool& handled) {
 
 static Upload vertex_buffer(uint32_t addr, uint32_t size) {
     struct Shared { Upload u; uint32_t gen; };
-    static std::unordered_map<uint64_t, Shared> shared;
+    static FlatTable<Shared> shared;
     static uint64_t sharedSerial = ~0ull;
     bool kept;
     Upload ku = kept_vertex_buffer(addr, size, kept);
@@ -4812,11 +5309,11 @@ static Upload vertex_buffer(uint32_t addr, uint32_t size) {
         sharedSerial = R.cmdSerial;
     }
     uint64_t key = (uint64_t)addr << 32 | size;
-    auto it = shared.find(key);
-    if (it != shared.end()) {
-        bool same = g_track_writes ? memw::unchanged_since(addr, size, it->second.gen)
-                                   : R.uploadCached && memcmp(it->second.u.ptr, mem::ptr(addr), size) == 0;
-        if (same) return it->second.u;
+    Shared* it = shared.find(key);
+    if (it) {
+        bool same = g_track_writes ? memw::unchanged_since(addr, size, it->gen)
+                                   : R.uploadCached && memcmp(it->u.ptr, mem::ptr(addr), size) == 0;
+        if (same) return it->u;
     }
     uint32_t gen = memw::now();  // before the copy: a write during it makes the next use copy again
     Upload u = upload(mem::ptr(addr), size, 16);
@@ -4841,6 +5338,7 @@ struct Prepared {
     bool bars = false;                      // ... black outside it
     StageTextures vtex, ptex;
     Pipeline* pipe = nullptr;
+    StagePrep stagePrep[2]{};
 };
 static Prepared g_prep;
 static struct PrepKey {
@@ -4956,7 +5454,7 @@ static void pipeline_budget_step() {
 
 // Records a draw whose state is resolved (Prepared): dynamic state, vertex buffers, descriptors and
 // the draw itself, inside the current render pass.
-static void record_draw(const uint32_t* regs, const Prepared& P, uint32_t prim, uint32_t count, uint32_t indexType,
+static void record_draw(const uint32_t* regs, Prepared& P, uint32_t prim, uint32_t count, uint32_t indexType,
                         uint32_t indexAddr, uint32_t baseVertex, uint32_t instances, const DrawIndices& indices) {
     LatteFetchShader* fs = P.fs;
     Shader* vs = P.vs;
@@ -4983,60 +5481,89 @@ static void record_draw(const uint32_t* regs, const Prepared& P, uint32_t prim, 
         g_ds.pipeline = pipe->pipeline;
     }
 
-    LATTE_DB_STENCILREFMASK sf;
-    LATTE_DB_STENCILREFMASK_BF sbk;
-    uint32_t rf = regs[REGADDR::DB_STENCILREFMASK], rb = regs[REGADDR::DB_STENCILREFMASK_BF];
-    memcpy(&sf, &rf, 4);
-    memcpy(&sbk, &rb, 4);
-    LATTE_DB_DEPTH_CONTROL dc;
-    memcpy(&dc, &stDepthControl, 4);
-    bool backSeparate = dc.get_BACK_STENCIL_ENABLE();
-    const uint32_t stencil[6] = {sf.get_STENCILREF_F(), sbk.get_STENCILREF_B(), sf.get_STENCILMASK_F(), sf.get_STENCILWRITEMASK_F(),
-                                 backSeparate ? sbk.get_STENCILMASK_B() : sf.get_STENCILMASK_F(),
-                                 backSeparate ? sbk.get_STENCILWRITEMASK_B() : sf.get_STENCILWRITEMASK_F()};
-    if (!g_ds.valid || memcmp(stencil, g_ds.stencil, sizeof stencil) != 0) {
-        vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[0]);
-        vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[1]);
-        vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[2]);
-        vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[3]);
-        vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[4]);
-        vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[5]);
-        memcpy(g_ds.stencil, stencil, sizeof stencil);
+    const uint32_t rf = regs[REGADDR::DB_STENCILREFMASK], rb = regs[REGADDR::DB_STENCILREFMASK_BF];
+    if (!g_ds.dynRegsValid || !g_ds.valid || rf != g_ds.rawStencilF || rb != g_ds.rawStencilB ||
+        stDepthControl != g_ds.rawDepthCtl) {
+        LATTE_DB_STENCILREFMASK sf;
+        LATTE_DB_STENCILREFMASK_BF sbk;
+        memcpy(&sf, &rf, 4);
+        memcpy(&sbk, &rb, 4);
+        LATTE_DB_DEPTH_CONTROL dc;
+        memcpy(&dc, &stDepthControl, 4);
+        g_ds.dynDepthWritable = dc.get_Z_WRITE_ENABLE() || dc.get_STENCIL_ENABLE();
+        g_ds.rawStencilF = rf;
+        g_ds.rawStencilB = rb;
+        g_ds.rawDepthCtl = stDepthControl;
+        bool backSeparate = dc.get_BACK_STENCIL_ENABLE();
+        const uint32_t stencil[6] = {sf.get_STENCILREF_F(), sbk.get_STENCILREF_B(), sf.get_STENCILMASK_F(), sf.get_STENCILWRITEMASK_F(),
+                                     backSeparate ? sbk.get_STENCILMASK_B() : sf.get_STENCILMASK_F(),
+                                     backSeparate ? sbk.get_STENCILWRITEMASK_B() : sf.get_STENCILWRITEMASK_F()};
+        if (!g_ds.valid || memcmp(stencil, g_ds.stencil, sizeof stencil) != 0) {
+            vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[0]);
+            vkCmdSetStencilReference(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[1]);
+            vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[2]);
+            vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_FRONT_BIT, stencil[3]);
+            vkCmdSetStencilCompareMask(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[4]);
+            vkCmdSetStencilWriteMask(cmd, VK_STENCIL_FACE_BACK_BIT, stencil[5]);
+            memcpy(g_ds.stencil, stencil, sizeof stencil);
+        }
     }
+    if (depth && g_ds.dynDepthWritable) R.passDepthWritable = true;
     if (!g_ds.valid || memcmp(&regs[REGADDR::CB_BLEND_RED], g_ds.blend, sizeof g_ds.blend) != 0) {
         vkCmdSetBlendConstants(cmd, (const float*)&regs[REGADDR::CB_BLEND_RED]);
         memcpy(g_ds.blend, &regs[REGADDR::CB_BLEND_RED], sizeof g_ds.blend);
     }
-    float bias[3] = {0, 0, 0};  // constant, clamp, slope
-    if (pm.get_OFFSET_FRONT_ENABLED()) {
-        bias[2] = gx2::bitsf(regs[REGADDR::PA_SU_POLY_OFFSET_FRONT_SCALE]) / 16.0f;
-        bias[0] = gx2::bitsf(regs[REGADDR::PA_SU_POLY_OFFSET_FRONT_OFFSET]);
-        bias[1] = R.features.depthBiasClamp ? gx2::bitsf(regs[REGADDR::PA_SU_POLY_OFFSET_CLAMP]) : 0.0f;
-    }
-    if (!g_ds.valid || memcmp(bias, g_ds.bias, sizeof bias) != 0) {
-        vkCmdSetDepthBias(cmd, bias[0], bias[1], bias[2]);
-        memcpy(g_ds.bias, bias, sizeof bias);
+    const bool offsetEn = pm.get_OFFSET_FRONT_ENABLED();
+    const uint32_t rBias0 = regs[REGADDR::PA_SU_POLY_OFFSET_FRONT_SCALE];
+    const uint32_t rBias1 = regs[REGADDR::PA_SU_POLY_OFFSET_FRONT_OFFSET];
+    const uint32_t rBias2 = regs[REGADDR::PA_SU_POLY_OFFSET_CLAMP];
+    if (!g_ds.dynRegsValid || !g_ds.valid || offsetEn != g_ds.rawOffsetEn ||
+        (offsetEn && (rBias0 != g_ds.rawBias[0] || rBias1 != g_ds.rawBias[1] || rBias2 != g_ds.rawBias[2]))) {
+        g_ds.rawOffsetEn = offsetEn;
+        g_ds.rawBias[0] = rBias0;
+        g_ds.rawBias[1] = rBias1;
+        g_ds.rawBias[2] = rBias2;
+        float bias[3] = {0, 0, 0};  // constant, clamp, slope
+        if (offsetEn) {
+            bias[2] = gx2::bitsf(rBias0) / 16.0f;
+            bias[0] = gx2::bitsf(rBias1);
+            bias[1] = R.features.depthBiasClamp ? gx2::bitsf(rBias2) : 0.0f;
+        }
+        if (!g_ds.valid || memcmp(bias, g_ds.bias, sizeof bias) != 0) {
+            vkCmdSetDepthBias(cmd, bias[0], bias[1], bias[2]);
+            memcpy(g_ds.bias, bias, sizeof bias);
+        }
     }
 
-    float xs = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_XSCALE]), xo = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_XOFFSET]);
-    float ys = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_YSCALE]), yo = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_YOFFSET]);
-    float zs = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_ZSCALE]), zo = gx2::bitsf(regs[REGADDR::PA_CL_VPORT_ZOFFSET]);
-    bool halfZ = clipCntl.get_DX_CLIP_SPACE_DEF();
-    VkViewport vp{ox + (xo - xs) * k, oy + (yo - ys) * ky, xs * 2.0f * k, ys * 2.0f * ky, halfZ ? zo : zo - zs, zs + zo};
-    if (vp.height == 0) vp.height = 1;  // Vulkan forbids an empty viewport
-    if (vp.width <= 0) { vp.x += vp.width; vp.width = std::max(-vp.width, 1.0f); }
-    vp.minDepth = std::clamp(vp.minDepth, 0.0f, 1.0f);
-    vp.maxDepth = std::clamp(vp.maxDepth, 0.0f, 1.0f);
-    if (!g_ds.valid || memcmp(&vp, &g_ds.viewport, sizeof vp) != 0) {
-        vkCmdSetViewport(cmd, 0, 1, &vp);
-        g_ds.viewport = vp;
+    const bool halfZ = clipCntl.get_DX_CLIP_SPACE_DEF();
+    const uint32_t* rVp = &regs[REGADDR::PA_CL_VPORT_XSCALE];
+    if (!g_ds.dynRegsValid || !g_ds.valid || halfZ != g_ds.rawHalfZ ||
+        k != g_ds.vpK || ky != g_ds.vpKy || ox != g_ds.vpOx || oy != g_ds.vpOy ||
+        memcmp(rVp, g_ds.rawVp, sizeof g_ds.rawVp) != 0) {
+        g_ds.rawHalfZ = halfZ;
+        g_ds.vpK = k; g_ds.vpKy = ky; g_ds.vpOx = ox; g_ds.vpOy = oy;
+        memcpy(g_ds.rawVp, rVp, sizeof g_ds.rawVp);
+        float xs = gx2::bitsf(rVp[0]), xo = gx2::bitsf(rVp[1]);
+        float ys = gx2::bitsf(rVp[2]), yo = gx2::bitsf(rVp[3]);
+        float zs = gx2::bitsf(rVp[4]), zo = gx2::bitsf(rVp[5]);
+        VkViewport vp{ox + (xo - xs) * k, oy + (yo - ys) * ky, xs * 2.0f * k, ys * 2.0f * ky, halfZ ? zo : zo - zs, zs + zo};
+        if (vp.height == 0) vp.height = 1;  // Vulkan forbids an empty viewport
+        if (vp.width <= 0) { vp.x += vp.width; vp.width = std::max(-vp.width, 1.0f); }
+        vp.minDepth = std::clamp(vp.minDepth, 0.0f, 1.0f);
+        vp.maxDepth = std::clamp(vp.maxDepth, 0.0f, 1.0f);
+        if (!g_ds.valid || memcmp(&vp, &g_ds.viewport, sizeof vp) != 0) {
+            vkCmdSetViewport(cmd, 0, 1, &vp);
+            g_ds.viewport = vp;
+        }
     }
-    VkRect2D scissor{{(int32_t)sx, (int32_t)sy}, {ex - sx, ey - sy}};
-    if (!g_ds.valid || memcmp(&scissor, &g_ds.scissor, sizeof scissor) != 0) {
+    if (!g_ds.valid || g_ds.scissor.offset.x != (int32_t)sx || g_ds.scissor.offset.y != (int32_t)sy ||
+        g_ds.scissor.extent.width != ex - sx || g_ds.scissor.extent.height != ey - sy) {
+        VkRect2D scissor{{(int32_t)sx, (int32_t)sy}, {ex - sx, ey - sy}};
         vkCmdSetScissor(cmd, 0, 1, &scissor);
         g_ds.scissor = scissor;
     }
     g_ds.valid = true;  // all dynamic state above is now set in this pass
+    g_ds.dynRegsValid = true;
     if (P.bars) {  // around the 16:9 band: black
         VkClearAttachment ca{VK_IMAGE_ASPECT_COLOR_BIT, 0, {}};
         ca.clearValue.color.float32[3] = 1.0f;
@@ -5069,16 +5596,16 @@ static void record_draw(const uint32_t* regs, const Prepared& P, uint32_t prim, 
             g_ds.vbOffset[slot] = off;
         }
     }
-    bind_stage(cmd, pipe->layout, regs, vs, true, vtex, targetScale, targetScaleY);
-    bind_stage(cmd, pipe->layout, regs, ps, false, ptex, targetScale, targetScaleY);
+    bind_stage(cmd, pipe->layout, regs, vs, true, vtex, targetScale, targetScaleY, vs->dsl, &P.stagePrep[0]);
+    bind_stage(cmd, pipe->layout, regs, ps, false, ptex, targetScale, targetScaleY, vs->dsl, &P.stagePrep[1]);
 
     static uint64_t drawInFrame = 0, lastFrame = 0;
     if (lastFrame != R.frame) { lastFrame = R.frame; drawInFrame = 0; }
     uint64_t thisDraw = drawInFrame++;
     DLOG("[draw]   #%llu", (unsigned long long)thisDraw);
     DLOG("[draw]   -> target %ux%u fmt %d depth %d (slice %u of %u) vp %.0f,%.0f %.0fx%.0f", w, h,
-         colors[0] ? (int)colors[0]->img.format : 0, depth != nullptr, depthSlice, depth ? depth->slices : 0, vp.x, vp.y, vp.width,
-         vp.height);
+         colors[0] ? (int)colors[0]->img.format : 0, depth != nullptr, depthSlice, depth ? depth->slices : 0,
+         g_ds.viewport.x, g_ds.viewport.y, g_ds.viewport.width, g_ds.viewport.height);
     if (!indices.n) {
         vkCmdDraw(cmd, count, instances, baseVertex, 0);
     } else {
@@ -5233,9 +5760,9 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
                     absent |= 1u << i;
                     ok = R.passColor[i] != &g_cov && R.passColor[i]->addr;
                     // the draw samples the target it doesn't bind: it needs the pass ended (a copy or a barrier)
-                    const uint32_t base = R.passColor[i]->addr >> 8;
+                    const uint32_t targetAddr = R.passColor[i]->addr;
                     for (uint32_t tb : {(uint32_t)REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS, (uint32_t)REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS})
-                        for (int t = 0; t < 18 && ok; t++) ok = regs[tb + t * 7 + 2] != base;
+                        for (int t = 0; t < 18 && ok; t++) ok = !tex_matches_addr(&regs[tb + t * 7], targetAddr);
                 }
             }
             if (ok && absent) {
@@ -5260,9 +5787,9 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
             same |= colors[i] != nullptr;
         }
         if (same) {
-            const uint32_t base = R.passDepth->addr >> 8;
+            const uint32_t targetAddr = R.passDepth->addr;
             for (uint32_t tb : {(uint32_t)REGADDR::SQ_TEX_RESOURCE_WORD0_N_PS, (uint32_t)REGADDR::SQ_TEX_RESOURCE_WORD0_N_VS})
-                for (int t = 0; t < 18 && same; t++) same = regs[tb + t * 7 + 2] != base;
+                for (int t = 0; t < 18 && same; t++) same = !tex_matches_addr(&regs[tb + t * 7], targetAddr);
         }
         if (same) {
             depth = R.passDepth;
@@ -5352,8 +5879,10 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
     Prepared& P = g_hires_redraw ? hiresPrep : g_prep;
     StageTextures& vtex = P.vtex;
     StageTextures& ptex = P.ptex;
-    resolve_textures(regs, vs, true, colors, depth, vtex);
-    resolve_textures(regs, ps, false, colors, depth, ptex);
+    resolve_stage_surfaces(regs, vs, true, colors, depth, vtex);
+    resolve_stage_surfaces(regs, ps, false, colors, depth, ptex);
+    finalize_stage_textures(regs, vs, true, vtex);
+    finalize_stage_textures(regs, ps, false, ptex);
     if (!g_hires_redraw) {
         note_pass_reads(vtex, VK_PIPELINE_STAGE_VERTEX_SHADER_BIT);
         note_pass_reads(ptex, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
@@ -5464,6 +5993,8 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
     P.sx = sx; P.sy = sy; P.ex = ex; P.ey = ey;
     P.pipe = pipe;
     P.depthControl = st.depthControl;
+    P.stagePrep[0].imagesReady = P.stagePrep[0].envReady = false;
+    P.stagePrep[1].imagesReady = P.stagePrep[1].envReady = false;
     if (!g_hires_redraw) {  // state after ensure_pass: it may have begun the render pass and marked targets written
         g_prep_key = {g_draw_state_gen, R.frame, write_seq(), R.surfaces.size(), g_pass_serial, prim, true};
         g_slow_draws++;
@@ -5532,6 +6063,23 @@ size_t headstart_build_pipelines(int maxInFlight, size_t& built, size_t& dropped
     built = g_recipes_built;
     dropped = g_recipes_dropped;
     return g_pending_pipelines.size();
+}
+
+void rnd_prof_take(RndProfSample& out) {
+    uint32_t n = g_rnd_prof_frames.exchange(0, std::memory_order_relaxed);
+    uint64_t p = g_rnd_prof_pass_ns.exchange(0, std::memory_order_relaxed);
+    uint64_t v = g_rnd_prof_vars_ns.exchange(0, std::memory_order_relaxed);
+    uint64_t u = g_rnd_prof_ubo_ns.exchange(0, std::memory_order_relaxed);
+    uint64_t d = g_rnd_prof_desc_ns.exchange(0, std::memory_order_relaxed);
+    out.sampledFrames = n;
+    if (n) {
+        out.passMs = p / 1e6 / n;
+        out.varsMs = v / 1e6 / n;
+        out.uboMs = u / 1e6 / n;
+        out.descMs = d / 1e6 / n;
+    } else {
+        out.passMs = out.varsMs = out.uboMs = out.descMs = 0.0;
+    }
 }
 
 }  // namespace gfx

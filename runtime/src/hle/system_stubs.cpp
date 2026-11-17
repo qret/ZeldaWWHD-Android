@@ -46,10 +46,10 @@ HLE(nn_olv, IsInitialized__Q2_2nn3olvFv) { ret(c, 0); }
 HLE(nn_olv, Finalize__Q2_2nn3olvFv) { ret(c, kResultOk); }
 
 // OliveOperationMgrThread (Miiverse requests) re-posts itself in a tight loop while nn_olv is offline;
-// a 1 ms sleep per step keeps it to ~1000 steps/s without stalling the game core.
+// a 4 ms sleep per step keeps it to ~250 steps/s without stalling the game core.
 extern "C" void f_0203DEEC_orig(Cpu* c);
 extern "C" void hook_0203DEEC(Cpu* c) {
-    threads::park_sleep_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(1));
+    threads::park_sleep_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(4));
     f_0203DEEC_orig(c);
 }
 

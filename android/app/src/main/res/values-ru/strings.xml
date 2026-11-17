@@ -253,6 +253,7 @@
     <string name="opt_drc_shape_hint">Заполнять: экран GamePad растягивается по форме дисплея до краёв</string>
     <string name="opt_dyn_res">Динамическое разрешение</string>
     <string name="opt_dyn_res_hint">Снижает разрешение рендера, когда GPU не успевает за целевым FPS, и поднимает обратно при запасе. Текущее значение видно в оверлее производительности</string>
+    <string name="opt_dyn_res_min">Нижний порог</string>
     <string name="opt_export">Экспорт сохранений</string>
     <string name="opt_export_hint">Сохраняет игровое сохранение и состояния (слоты) в один резервный архив</string>
     <string name="opt_fg_choose_dll">Выбрать Lossless.dll</string>

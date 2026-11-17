@@ -97,6 +97,7 @@ struct Surface {
     Surface* volume = nullptr;        // a render target with slices, as the 3D texture the game samples
     uint64_t volumeSeq = ~0ull;       // writeSeq of the source when volume was last copied
     bool aliased = false;             // another colour surface of the same texel bits shares the address
+    bool sharedAddr = false;          // more than one surface exists at this address (sampled_texture cache)
     uint64_t writtenBackSeq = 0;      // linear render targets: writeSeq when last written to guest memory
     uint64_t lastDrawFrame = ~0ull;   // render targets: the last frame drawn into,
     uint32_t drawStreak = 0;          // and in how many consecutive frames up to it
@@ -112,6 +113,8 @@ struct Screen {
 
 uint64_t next_write_seq();
 uint64_t write_seq();  // the latest; changes whenever a surface is written, uploaded or invalidated
+void next_lookup_gen();
+void invalidate_descriptor_sets();
 inline void mark_gpu_written(Surface* s) { s->gpuWritten = true; s->writeSeq = next_write_seq(); }
 
 // Transient GPU-visible memory for one draw's data (vertices, indices, uniforms, uploads).
@@ -126,6 +129,7 @@ struct Renderer {
     VkPhysicalDevice pd = VK_NULL_HANDLE;
     VkDevice device = VK_NULL_HANDLE;
     VkQueue queue = VK_NULL_HANDLE;
+    VkQueue presentQueue = VK_NULL_HANDLE;
     uint32_t queueFamily = 0;
     VmaAllocator vma = nullptr;
     VkPhysicalDeviceProperties props{};
@@ -135,8 +139,14 @@ struct Renderer {
     bool mirrorClampToEdge = false;
     bool uploadCached = false;   // transient upload memory is CPU-cached (copy_deduped compares in it)
     bool shaderFloat16 = false;  // 16-bit float arithmetic in shaders (frame generation)
+    bool imageCompressionControl = false;  // VK_EXT_image_compression_control (lossless AFBC on Mali)
+    bool loadStoreOpNone = false;  // VK_EXT_load_store_op_none (read-only depth storeOp = NONE)
+    bool separatePresentQueue = false;  // dedicated VkQueue in the graphics family for vkQueuePresentKHR
+    bool passDepthWritable = false;  // current render pass cleared or enabled depth/stencil writes
+    bool hasPendingPeekZ = false;  // current command buffer recorded a peek_z copy
     VkPipelineCache pipelineCache = VK_NULL_HANDLE;
     std::mutex queueMutex;  // vkQueueSubmit/Present from the render thread, waits from the UI thread
+    std::mutex presentQueueMutex;  // protects presentQueue when separatePresentQueue == true
     // vkAcquireNextImageKHR (render thread) and vkQueuePresentKHR (record thread) on the same swapchain
     // need external synchronization; taken before queueMutex
     std::mutex swapchainMutex;
@@ -191,7 +201,14 @@ void prof_draw(uint32_t ps);
 void prof_op_begin(VkCommandBuffer cmd, const char* kind, uint32_t w = 0, uint32_t h = 0);
 void prof_op_end(VkCommandBuffer cmd);
 void prof_frame();
+void prof_take_gpu_window(double& outMs, int& outCmds, double& outGapMs);
 bool gpu_timestamps();  // the GPU can time command buffers
+
+struct RndProfSample {
+    double passMs = 0, uboMs = 0, varsMs = 0, descMs = 0;
+    uint32_t sampledFrames = 0;
+};
+void rnd_prof_take(RndProfSample& out);
 
 // ---- transient memory
 Upload upload_alloc(VkDeviceSize size, VkDeviceSize align = 256);

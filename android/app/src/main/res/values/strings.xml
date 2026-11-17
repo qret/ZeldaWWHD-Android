@@ -250,6 +250,7 @@
     <string name="opt_drc_shape_hint">Fill: the GamePad screen takes the display\'s shape, its background reaches the edges</string>
     <string name="opt_dyn_res">Dynamic resolution</string>
     <string name="opt_dyn_res_hint">Lowers the rendering resolution while the GPU keeps the game below its frame rate (the game slows down then), and raises it back up to the setting above when there is room. The performance overlay shows the current value</string>
+    <string name="opt_dyn_res_min">Minimum scale</string>
     <string name="opt_export">Export saves</string>
     <string name="opt_export_hint">Save your game save and save states into one backup file</string>
     <string name="opt_fg_choose_dll">Select Lossless.dll</string>

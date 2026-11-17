@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <cmath>
 #include <mutex>
 #include <thread>
 #include <unordered_map>
@@ -71,6 +72,17 @@ extern "C" { uint64_t g_shader_state_gen = 1; }
 // any register change outside shader_irrelevant (the draw fast path in vk_draw.cpp: the shader
 // filter leaves out texture addresses and the like, which a draw must resolve again)
 extern "C" { uint64_t g_draw_state_gen = 1; }
+// bumped on ALU uniform constant register writes per stage (0: PS 0..0x3FF, 1: VS 0x400..0xFFF)
+extern "C" {
+uint64_t g_alu_gen[2] = {1, 1};
+uint64_t g_alu_blk_gen[2][64] = {};
+}
+static inline void bump_all_alu_gen() {
+    g_alu_gen[0]++;
+    g_alu_gen[1]++;
+    for (int s = 0; s < 2; s++)
+        for (int b = 0; b < 64; b++) g_alu_blk_gen[s][b]++;
+}
 
 static bool shader_irrelevant(uint32 reg) {
     if (reg >= mmSQ_ALU_CONSTANT0_0 && reg < mmSQ_ALU_CONSTANT0_0 + 0x1000) return true;
@@ -173,9 +185,34 @@ __attribute__((always_inline)) static inline void apply_regs(uint32 first, const
     touch_regs(first, n);
     // uniform constants (most of the register traffic): no draw or shader state, nothing to compare
     if (first >= mmSQ_ALU_CONSTANT0_0 && first + n <= mmSQ_ALU_CONSTANT0_0 + 0x1000) {
-        if (g_gen_stats) reg_stats(first, n, true, false);
-        copy_words(&g_regs[first], v, n);
+        if (n == 0) return;
+        uint32* r = &g_regs[first];
+        uint32 i = 0;
+        while (i < n && r[i] == v[i]) i++;
+        if (g_gen_stats) reg_stats(first, n, true, i == n);
         if (g_shadow) copy_words(&g_shadow[first], v, n);
+        if (i == n) return;
+        uint32 e = n;
+        while (e > i + 1 && r[e - 1] == v[e - 1]) e--;
+        copy_words(&r[i], v + i, e - i);
+        const uint32 off = first - mmSQ_ALU_CONSTANT0_0;
+        const uint32 chgOff = off + i, chgEnd = off + e;
+        if (chgOff < 0x400) {
+            g_alu_gen[0]++;
+            const uint32 b0 = chgOff >> 4;
+            const uint32 b1 = (std::min<uint32>(chgEnd, 0x400) - 1) >> 4;
+            for (uint32 b = b0; b <= b1; b++) g_alu_blk_gen[0][b]++;
+        }
+        if (chgEnd > 0x400) {
+            g_alu_gen[1]++;
+            if (chgOff < 0x800) {
+                const uint32 s1 = chgOff > 0x400 ? chgOff - 0x400 : 0;
+                const uint32 e1 = std::min<uint32>(chgEnd, 0x800) - 0x400;
+                const uint32 b0 = s1 >> 4;
+                const uint32 b1 = (e1 - 1) >> 4;
+                for (uint32 b = b0; b <= b1; b++) g_alu_blk_gen[1][b]++;
+            }
+        }
         return;
     }
     const uint32* r = &g_regs[first];
@@ -450,6 +487,7 @@ static void set_context(uint32 ctx) {
     g_shader_state_gen++;
     g_shader_bulk_gen++;
     g_draw_state_gen++;
+    bump_all_alu_gen();
     if (g_gen_stats) g_gen_ctx++;
 }
 
@@ -617,7 +655,7 @@ static int64_t g_clock_base_ns = std::chrono::duration_cast<std::chrono::nanosec
 static uint64_t g_clock_base_index = 0;
 static int64_t g_clock_period_ns = kVsyncPeriodNs;
 static double g_clock_rate = 1.0;
-namespace interp { int vsync_rate(); }
+namespace interp { int vsync_rate(); void set_display_hz(int hz); }
 
 static int64_t steady_ns() {
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
@@ -650,6 +688,14 @@ void set_clock_rate(double rate) {
 
 // called by display_vsync.cpp (AChoreographer timestamps in CLOCK_MONOTONIC / steady_clock ns)
 void gx2_display_vsync(int64_t vsync_ns, int64_t display_period) {
+    if (display_period > 0) {
+        static int lastHz = 0;
+        const int hz = (int)std::lround(1e9 / (double)display_period);
+        if (hz > 0 && hz != lastHz) {
+            lastHz = hz;
+            interp::set_display_hz(hz);
+        }
+    }
     static const bool off = getenv("WWHD_NO_VSYNC_LOCK") != nullptr;
     if (off || display_period <= 0) return;
     const int64_t target = kVsyncPeriodNs / std::max(1, interp::vsync_rate());
@@ -676,7 +722,7 @@ void gx2_display_vsync(int64_t vsync_ns, int64_t display_period) {
     int64_t err = (vsync_ns - g_clock_base_ns) % display_period;
     if (err < 0) err += display_period;
     if (err > display_period / 2) err -= display_period;
-    if (std::abs(err) > 250000) g_clock_base_ns += err;
+    if (std::abs(err) > 100000) g_clock_base_ns += err / 4;
 }
 
 static void update_flips() {  // g_flip_mutex held
@@ -749,30 +795,37 @@ static float farg(Cpu* c, int i) { return (float)c->f[1 + i].ps0; }
 // Struct parameters are copied into the command (as GX2 encodes them into the command buffer):
 // games reuse one GX2ColorBuffer/GX2DepthBuffer and change its view between calls, also while
 // recording display lists that run later.
-static void put_struct(std::vector<uint32>& p, uint32 addr, uint32 words) {
-    size_t at = p.size();
-    p.resize(at + words);
-    if (addr) memcpy(&p[at], mem::ptr(addr), words * 4);
+static inline void copy_struct(uint32* dst, uint32 addr, uint32 words) {
+    if (addr) memcpy(dst, mem::ptr(addr), words * 4);
+    else memset(dst, 0, words * 4);
 }
 HLE(gx2, GX2ClearColor) {
-    std::vector<uint32> p;
-    put_struct(p, arg(c, 0), kColorBufferWords);
-    for (int i = 0; i < 4; i++) p.push_back(fbits(farg(c, i)));
-    emit(OP_CLEAR_COLOR, p.data(), (uint32)p.size());
+    uint32 p[kColorBufferWords + 4];
+    copy_struct(p, arg(c, 0), kColorBufferWords);
+    for (int i = 0; i < 4; i++) p[kColorBufferWords + i] = fbits(farg(c, i));
+    emit(OP_CLEAR_COLOR, p, kColorBufferWords + 4);
 }
 HLE(gx2, GX2ClearDepthStencilEx) {
-    std::vector<uint32> p;
-    put_struct(p, arg(c, 0), kDepthBufferWords);
-    p.insert(p.end(), {fbits(farg(c, 0)), arg(c, 1) & 0xFF, arg(c, 2)});
-    emit(OP_CLEAR_DEPTH, p.data(), (uint32)p.size());
+    uint32 p[kDepthBufferWords + 3];
+    copy_struct(p, arg(c, 0), kDepthBufferWords);
+    p[kDepthBufferWords + 0] = fbits(farg(c, 0));
+    p[kDepthBufferWords + 1] = arg(c, 1) & 0xFF;
+    p[kDepthBufferWords + 2] = arg(c, 2);
+    emit(OP_CLEAR_DEPTH, p, kDepthBufferWords + 3);
 }
 HLE(gx2, GX2ClearBuffersEx) {
-    std::vector<uint32> p;
-    put_struct(p, arg(c, 0), kColorBufferWords);
-    put_struct(p, arg(c, 1), kDepthBufferWords);
-    p.insert(p.end(), {fbits(farg(c, 0)), fbits(farg(c, 1)), fbits(farg(c, 2)), fbits(farg(c, 3)), fbits(farg(c, 4)),
-                       arg(c, 2) & 0xFF, arg(c, 3)});
-    emit(OP_CLEAR_BUFFERS, p.data(), (uint32)p.size());
+    uint32 p[kColorBufferWords + kDepthBufferWords + 7];
+    copy_struct(p, arg(c, 0), kColorBufferWords);
+    copy_struct(p + kColorBufferWords, arg(c, 1), kDepthBufferWords);
+    const uint32 off = kColorBufferWords + kDepthBufferWords;
+    p[off + 0] = fbits(farg(c, 0));
+    p[off + 1] = fbits(farg(c, 1));
+    p[off + 2] = fbits(farg(c, 2));
+    p[off + 3] = fbits(farg(c, 3));
+    p[off + 4] = fbits(farg(c, 4));
+    p[off + 5] = arg(c, 2) & 0xFF;
+    p[off + 6] = arg(c, 3);
+    emit(OP_CLEAR_BUFFERS, p, off + 7);
 }
 HLE(gx2, GX2SetClearDepthStencil) {
     auto* db = (GX2::GX2DepthBuffer*)mem::ptr(arg(c, 0));
@@ -780,12 +833,14 @@ HLE(gx2, GX2SetClearDepthStencil) {
     db->clearStencil = arg(c, 1) & 0xFF;
 }
 HLE(gx2, GX2CopySurface) {
-    std::vector<uint32> p;
-    put_struct(p, arg(c, 0), kSurfaceWords);
-    p.insert(p.end(), {arg(c, 1), arg(c, 2)});
-    put_struct(p, arg(c, 3), kSurfaceWords);
-    p.insert(p.end(), {arg(c, 4), arg(c, 5)});
-    emit(OP_COPY_SURFACE, p.data(), (uint32)p.size());
+    uint32 p[2 * kSurfaceWords + 4];
+    copy_struct(p, arg(c, 0), kSurfaceWords);
+    p[kSurfaceWords + 0] = arg(c, 1);
+    p[kSurfaceWords + 1] = arg(c, 2);
+    copy_struct(p + kSurfaceWords + 2, arg(c, 3), kSurfaceWords);
+    p[2 * kSurfaceWords + 2] = arg(c, 4);
+    p[2 * kSurfaceWords + 3] = arg(c, 5);
+    emit(OP_COPY_SURFACE, p, 2 * kSurfaceWords + 4);
     // The copy is complete when GX2CopySurface returns: the game uses the result (and frees the
     // surfaces) right away. agl's tile-mode conversion (027B5EEC) copies into a temporary surface,
     // OSBlockMoves it back and frees it at once; executed later on the render thread, the copy wrote
@@ -799,10 +854,10 @@ HLE(gx2, GX2CopySurface) {
     }
 }
 HLE(gx2, GX2CopyColorBufferToScanBuffer) {
-    std::vector<uint32> p;
-    put_struct(p, arg(c, 0), kColorBufferWords);
-    p.push_back(arg(c, 1));
-    emit(OP_COPY_TO_SCAN, p.data(), (uint32)p.size());
+    uint32 p[kColorBufferWords + 1];
+    copy_struct(p, arg(c, 0), kColorBufferWords);
+    p[kColorBufferWords] = arg(c, 1);
+    emit(OP_COPY_TO_SCAN, p, kColorBufferWords + 1);
 }
 HLE(gx2, GX2ExpandAAColorBuffer) { emit(OP_EXPAND_COLOR, {arg(c, 0)}); }
 HLE(gx2, GX2ExpandDepthBuffer) { emit(OP_EXPAND_DEPTH, {arg(c, 0)}); }
@@ -854,7 +909,7 @@ static double thread_cpu_ms(const char* name) {
 }
 
 // GX2DrawDone calls and the time the game spent in them, for the periodic frame report
-static std::atomic<uint64_t> g_drawdone_calls{0}, g_drawdone_us{0};
+static std::atomic<uint64_t> g_drawdone_calls{0}, g_drawdone_wait_calls{0}, g_drawdone_us{0};
 HLE(gx2, GX2DrawDone) {
     BlockingScope b;
     auto t0 = std::chrono::steady_clock::now();
@@ -870,7 +925,10 @@ HLE(gx2, GX2DrawDone) {
             dbgOps = g_pending_ops;
             g_pending_ops = 0;
         }
-        if (wait) render_sync();
+        if (wait) {
+            g_drawdone_wait_calls++;
+            render_sync();
+        }
         // debug: WWHD_TRACE_DRAWDONE=n logs the guest call chain and the wait of n calls every 600
         static const int trace = getenv("WWHD_TRACE_DRAWDONE") ? atoi(getenv("WWHD_TRACE_DRAWDONE")) : 0;
         static uint64_t calls = 0;
@@ -925,6 +983,7 @@ HLE(gx2, GX2SwapScanBuffers) {
 #ifdef __ANDROID__
     {
         static uint32_t swaps = 0;
+        platform::note_thread_cpu(platform::CoreRole::Game);
         if (swaps++ % 30 == 0) platform::apply_thread_cores(false);  // the game thread follows the core setting
     }
 #endif
@@ -934,9 +993,9 @@ HLE(gx2, GX2SwapScanBuffers) {
         double s = std::chrono::duration<double>(now - last).count();
         last = now;
         double renderMs = thread_cpu_ms("GX2 render");
-        LOG("[gx2] frame %llu, %.1f swaps/s, swap interval %u; GX2DrawDone %.1f/frame, %.1f ms/frame; render thread CPU %.1f ms/frame",
+        LOG("[gx2] frame %llu, %.1f swaps/s, swap interval %u; GX2DrawDone %.1f/frame (%llu waits), %.1f ms/frame; render thread CPU %.1f ms/frame",
             (unsigned long long)g_swap_count, 300 / s, g_swap_interval, g_drawdone_calls.exchange(0) / 300.0,
-            g_drawdone_us.exchange(0) / 300.0 / 1000.0, renderMs / 300.0);
+            (unsigned long long)g_drawdone_wait_calls.exchange(0), g_drawdone_us.exchange(0) / 300.0 / 1000.0, renderMs / 300.0);
         if (getenv("WWHD_SCHED_STATS")) threads::report_sched();
         if (g_gen_stats) {
             std::vector<std::pair<uint64_t, uint32>> top;
@@ -1085,6 +1144,7 @@ void gx2_ss_load(ss::Reader& r) {
     g_loaded_context = nullptr;
     g_shader_state_gen++;
     g_draw_state_gen++;
+    bump_all_alu_gen();
     g_swap_interval = std::max<uint32>(r.u32(), 1);
     uint64_t guest_swaps = r.u64();
     {

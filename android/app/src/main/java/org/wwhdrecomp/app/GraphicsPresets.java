@@ -37,9 +37,9 @@ final class GraphicsPresets {
     // per step, Lowest to High: rendering resolution, dynamic resolution's lowest scale (percent),
     // frame interpolation (0 = 30 fps)
     private static final String[] RES_FG = {"0.75", "1", "1.5", "2"};
-    private static final int[] DYN_FG = {50, 60, 75, 100};
+    private static final int[] DYN_FG = {0, 0, 0, 0};
     private static final String[] RES = {"0.75", "1", "1", "1.5"};
-    private static final int[] DYN = {50, 60, 60, 75};
+    private static final int[] DYN = {0, 0, 0, 0};
     private static final int[] FPS = {0, 0, 60, 60};
     // 16x anisotropic filtering (texture bandwidth: the benchmark measures it) and the full-size
     // occlusion depth (one more depth draw; off on Lowest only). Widescreen is the player's choice: the
@@ -105,6 +105,14 @@ final class GraphicsPresets {
      * at the guess; an existing one keeps its settings.
      */
     static void firstStart(Context c, SharedPreferences p, File gameDir) {
+        // Dynamic resolution now defaults to Off (0); migrate an existing installation's saved
+        // value once so updates stop scaling silently unless the user enables it again.
+        if (!p.getBoolean("dyn_res_default_off_v1", false)) {
+            SharedPreferences.Editor e = p.edit().putBoolean("dyn_res_default_off_v1", true);
+            int cur = p.getInt("dyn_res_min", 0);
+            if (cur > 0) e.putInt("dyn_res_last", cur).putInt("dyn_res_min", 0);
+            e.commit();
+        }
         if (p.contains(STATE)) return;
         String gpu = glRenderer();
         int mhz = maxCpuMhz();

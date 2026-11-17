@@ -99,6 +99,7 @@ struct Adpf {
 };
 Adpf g_adpf;
 std::mutex g_hint_mu;
+std::mutex g_affinity_mu;  // always acquired after g_hint_mu (or standalone)
 std::atomic<int64_t> g_last_busiest{0};
 std::vector<int32_t> g_hint_tids;  // threads of the session, and those still to add
 std::vector<uint64_t> g_hint_cpu;   // CPU time of each at the last frame, ns
@@ -115,7 +116,7 @@ int big_cores_mode() {
 std::atomic<bool> g_pinned_any{false};  // a thread's affinity was set (new threads drop what they inherit)
 // the game thread on the fastest cores while frame interpolation is on (WWHD_FAST_CORE=0: never)
 int32_t g_game_tid = 0;
-bool g_game_fast = false;
+std::atomic<bool> g_game_fast{false};
 // the cores above the slowest cluster (by maximum clock), or only the fastest; false on
 // single-cluster devices
 bool find_big_cores(cpu_set_t& set, char* desc, size_t descSize, bool fastest = false) {
@@ -156,16 +157,17 @@ void big_cores_decide(bool session) {
     if (g_big_state) return;
     const int mode = big_cores_mode();
     char desc[128];
-    if (mode == 0 || (mode == 1 && session) || !find_big_cores(g_big_set, desc, sizeof desc)) {
+    if (mode == 0 || !find_big_cores(g_big_set, desc, sizeof desc)) {
         g_big_state = -1;
         return;
     }
+    std::lock_guard<std::mutex> alk(g_affinity_mu);
     g_big_state = 1;
     for (int32_t t : g_big_tids)
-        if (t != g_game_tid || !g_game_fast) big_cores_apply(t);  // (interpolation: the fastest cores already)
+        if (t != g_game_tid || !g_game_fast.load(std::memory_order_relaxed)) big_cores_apply(t);  // (interpolation: the fastest cores already)
     char msg[192];
     snprintf(msg, sizeof msg, "[perf] big cores: game and render thread kept on cores %s (%s)", desc,
-             session ? "WWHD_BIG_CORES=2" : "no performance hint session");
+             session ? "big+prime cluster" : "no performance hint session");
     log_line(msg);
 }
 
@@ -210,7 +212,7 @@ uint64_t tid_cpu_ns(int32_t tid) {
 // 7+ Gen 3 and 855: the prime core; Helio G85: the two big ones): Snapdragon 7+ Gen 3 60 fps, 100% of the in-between frames.
 void game_fast_cores(bool on) {
     static const bool allowed = !getenv("WWHD_FAST_CORE") || atoi(getenv("WWHD_FAST_CORE")) != 0;
-    if (!allowed || !g_game_tid || on == g_game_fast) return;
+    if (!allowed || !g_game_tid || on == g_game_fast.load(std::memory_order_relaxed)) return;
     cpu_set_t set;
     char desc[128];
     if (on && !find_big_cores(set, desc, sizeof desc, true)) return;
@@ -221,8 +223,10 @@ void game_fast_cores(bool on) {
             for (int c = 0, n = (int)sysconf(_SC_NPROCESSORS_CONF); c < n && c < CPU_SETSIZE; c++) CPU_SET(c, &set);
         }
     }
+    std::lock_guard<std::mutex> alk(g_affinity_mu);
     g_pinned_any = true;
-    g_game_fast = on;
+    g_game_fast.store(on, std::memory_order_relaxed);
+    if (!on && core_mode() != 0) return;
     if (sched_setaffinity(g_game_tid, sizeof set, &set) != 0) return;
     char msg[160];
     if (on) snprintf(msg, sizeof msg, "[perf] frame interpolation: game thread kept on the fastest cores (%s)", desc);
@@ -232,9 +236,9 @@ void game_fast_cores(bool on) {
 
 int64_t last_busiest_ns() { return g_last_busiest.load(std::memory_order_relaxed); }
 
-void perf_hint_frame(int framesPerStep) {
+void perf_hint_frame(int framesPerStep, bool frameLate) {
     std::lock_guard<std::mutex> lk(g_hint_mu);
-    game_fast_cores(framesPerStep > 1);
+    game_fast_cores(framesPerStep > 1 && core_mode() == 0);
     if (!adpf_load()) {
         big_cores_decide(false);
         return;
@@ -242,6 +246,7 @@ void perf_hint_frame(int framesPerStep) {
     if (g_hint_tids.empty()) return;
     // CPU time of each thread since the last frame; drop threads that have exited
     int64_t busiest = 0;
+    int32_t busiestTid = 0;
     for (size_t i = 0; i < g_hint_tids.size();) {
         uint64_t now = tid_cpu_ns(g_hint_tids[i]);
         if (!now) {
@@ -250,7 +255,13 @@ void perf_hint_frame(int framesPerStep) {
             g_hint_changed = true;
             continue;
         }
-        if (g_hint_cpu[i]) busiest = std::max<int64_t>(busiest, (int64_t)(now - g_hint_cpu[i]));
+        if (g_hint_cpu[i]) {
+            int64_t dt = (int64_t)(now - g_hint_cpu[i]);
+            if (dt > busiest) {
+                busiest = dt;
+                busiestTid = g_hint_tids[i];
+            }
+        }
         g_hint_cpu[i] = now;
         i++;
     }
@@ -275,34 +286,100 @@ void perf_hint_frame(int framesPerStep) {
     }
     if (g_hint_changed && g_adpf.setThreads) g_adpf.setThreads(g_adpf.session, g_hint_tids.data(), g_hint_tids.size());
     // Frame interpolation shows framesPerStep frames per 30 Hz step: the target per frame is that much
-    // shorter. With the 30 fps target, a Snapdragon 7+ Gen 3 lowered its clocks once paced interpolation left out
-    // the in-between frames, and they never fit again (logic pass 11 -> 15 ms CPU).
-    const int64_t target = g_adpf.targetNs / std::max(1, framesPerStep);
+    // shorter. Keep tighter headroom at >= 60 fps and tighten further while frames miss deadline so
+    // big.LITTLE / MediaTek DVFS doesn't downclock performance cores mid-pipeline.
+    static const bool customTarget = getenv("WWHD_PERF_HINT_MS") != nullptr;
+    const int fpsDiv = std::max(1, framesPerStep);
+    static int boostFrames = 0;
+    if (fpsDiv <= 1) boostFrames = 0;
+    else if (frameLate) boostFrames = 600;
+    else if (boostFrames > 0) boostFrames--;
+    // Hold a steady, tight target at >= 60 fps instead of cycling back up every 3 s and forcing
+    // MediaTek / EAS PowerHAL to wait for another late frame before raising clocks again.
+    const int64_t target = customTarget
+        ? g_adpf.targetNs / fpsDiv
+        : fpsDiv > 1
+            ? std::max<int64_t>(2500000, (g_adpf.targetNs * (boostFrames > 0 ? 2 : 9)) / ((boostFrames > 0 ? 5 : 20) * fpsDiv))
+            : g_adpf.targetNs / fpsDiv;
+    static bool prevBoost = false;
+    const bool curBoost = boostFrames > 0;
     if (target != g_adpf.currentNs) {
         int r = g_adpf.updateTarget ? g_adpf.updateTarget(g_adpf.session, target) : -1;
-        char msg[96];
-        snprintf(msg, sizeof msg, "[perf] performance hint target %.1f ms%s (%d)", target / 1e6, r == 0 ? "" : " refused", r);
-        log_line(msg);
+        if (verbose_log() || curBoost == prevBoost) {
+            char msg[96];
+            snprintf(msg, sizeof msg, "[perf] performance hint target %.1f ms%s (%d)", target / 1e6, r == 0 ? "" : " refused", r);
+            log_line(msg);
+        }
         g_adpf.currentNs = target;  // (refused: not asked again)
     }
+    prevBoost = curBoost;
     g_hint_changed = false;
-    if (busiest > 0) g_adpf.reportActual(g_adpf.session, busiest);
+    // During frame interpolation, alternating hold frames do far less CPU work than logic frames.
+    // Reporting raw hold-frame CPU time tricks big.LITTLE / MediaTek DVFS into downclocking Prime
+    // and Performance cores right before the next heavy frame. Smooth over a short multi-frame window
+    // and maintain a steady floor above target during active play so clocks do not droop mid-scene.
+    static int64_t busiestHist[16]{};
+    static uint32_t busiestIdx = 0;
+    static int prevFpsDiv = 1;
+    if (fpsDiv != prevFpsDiv) {
+        memset(busiestHist, 0, sizeof(busiestHist));
+        busiestIdx = 0;
+        prevFpsDiv = fpsDiv;
+    }
+    const uint32_t win = fpsDiv > 1 ? (uint32_t)std::clamp(fpsDiv * 8, 2, 16) : 1u;
+    busiestHist[busiestIdx++ % win] = busiest;
+    int64_t reportedActual = busiest;
+    if (win > 1 && busiest > 0) {
+        for (uint32_t i = 0; i < win; i++) reportedActual = std::max(reportedActual, busiestHist[i]);
+    }
+    if (boostFrames > 0 && reportedActual > 0) {
+        int64_t boostFloor = target + target / 2;
+        if (reportedActual < boostFloor) reportedActual = boostFloor;
+    } else if (fpsDiv > 1 && reportedActual > target / 2) {
+        int64_t steadyFloor = target + target / 4;
+        if (reportedActual < steadyFloor) reportedActual = steadyFloor;
+    }
+    if (reportedActual > 0) g_adpf.reportActual(g_adpf.session, reportedActual);
     g_last_busiest = busiest;
     static const bool logIt = getenv("WWHD_PERF_LOG") != nullptr;
     static int64_t sum = 0, n = 0;
+    static int32_t lastPeakTid = 0;
+    static int64_t peakNs = 0;
     if (!logIt && !verbose_log()) return;
     sum += busiest;
+    if (busiest >= peakNs && busiestTid > 0) {
+        peakNs = busiest;
+        lastPeakTid = busiestTid;
+    }
     if (++n == 300) {
-        char msg[80];
-        snprintf(msg, sizeof msg, "[perf] hint: busiest thread %.1f ms per frame (300 frames)", sum / 300 / 1e6);
+        char comm[32] = "?";
+        if (lastPeakTid > 0) {
+            char path[64];
+            snprintf(path, sizeof path, "/proc/self/task/%d/comm", lastPeakTid);
+            if (FILE* f = fopen(path, "r")) {
+                if (fgets(comm, sizeof comm, f)) {
+                    size_t len = strlen(comm);
+                    while (len > 0 && (comm[len - 1] == '\n' || comm[len - 1] == '\r')) comm[--len] = 0;
+                }
+                fclose(f);
+            }
+        }
+        char msg[144];
+        snprintf(msg, sizeof msg, "[perf] hint: busiest %.1f ms/frame (%s), target %.1f ms%s", sum / 300 / 1e6, comm,
+                 g_adpf.currentNs / 1e6, boostFrames > 0 ? " [boost]" : "");
         log_line(msg);
         sum = n = 0;
+        peakNs = 0;
+        lastPeakTid = 0;
     }
 }
 
 static void perf_hint_add_thread() {
+    const int32_t tid = (int32_t)syscall(SYS_gettid);
     std::lock_guard<std::mutex> lk(g_hint_mu);
-    g_hint_tids.push_back((int32_t)syscall(SYS_gettid));
+    for (int32_t t : g_hint_tids)
+        if (t == tid) return;
+    g_hint_tids.push_back(tid);
     g_hint_cpu.push_back(0);
     g_hint_changed = true;
 }
@@ -317,14 +394,16 @@ static void drop_inherited_big_cores() {
 }
 
 void prefer_big_cores(bool game) {
+    perf_hint_add_thread();
     std::lock_guard<std::mutex> lk(g_hint_mu);
+    std::lock_guard<std::mutex> alk(g_affinity_mu);
     const int32_t tid = (int32_t)syscall(SYS_gettid);
     if (game) g_game_tid = tid;
     g_big_tids.push_back(tid);
     if (g_big_state == 1) big_cores_apply(tid);
 }
 #else
-void perf_hint_frame(int) {}
+void perf_hint_frame(int, bool) {}
 int64_t last_busiest_ns() { return 0; }
 void prefer_big_cores(bool) {}
 #endif
@@ -337,9 +416,9 @@ int core_mode() { return g_core_mode; }
 #ifdef __ANDROID__
 namespace {
 struct CoreSets {
-    cpu_set_t all, prime, perf;
-    int nPrime = 0, nPerf = 0;
-    bool clusters = false;
+    cpu_set_t all, prime, perf, big, perfRender, perfRecord;
+    int nPrime = 0, nPerf = 0, nBig = 0;
+    bool clusters = false, hasPerfSplit = false;
 };
 const CoreSets& core_sets() {
     static CoreSets c = [] {
@@ -359,12 +438,27 @@ const CoreSets& core_sets() {
         CPU_ZERO(&r.all);
         CPU_ZERO(&r.prime);
         CPU_ZERO(&r.perf);
+        CPU_ZERO(&r.big);
+        CPU_ZERO(&r.perfRender);
+        CPU_ZERO(&r.perfRecord);
+        int perfIds[64] = {};
         for (int i = 0; i < n; i++) {
             CPU_SET(i, &r.all);
+            if (freq[i] != low) { CPU_SET(i, &r.big); r.nBig++; }
             if (freq[i] == best) { CPU_SET(i, &r.prime); r.nPrime++; }
-            else if (freq[i] != low) { CPU_SET(i, &r.perf); r.nPerf++; }
+            else if (freq[i] != low) {
+                CPU_SET(i, &r.perf);
+                perfIds[r.nPerf++] = i;
+            }
         }
         r.clusters = best > 0 && r.nPrime < n;
+        if (r.nPerf >= 2) {
+            // Pin Render and Record onto separate fixed performance cores so the scheduler stops bouncing
+            // them across the cluster and leaves any remaining performance core(s) free for the GPU driver.
+            CPU_SET(perfIds[r.nPerf - 1], &r.perfRender);
+            CPU_SET(perfIds[r.nPerf - 2], &r.perfRecord);
+            r.hasPerfSplit = true;
+        }
         if (r.nPerf == 0) { r.perf = r.prime; r.nPerf = r.nPrime; }
         return r;
     }();
@@ -373,46 +467,120 @@ const CoreSets& core_sets() {
 }  // namespace
 #endif
 
-void apply_thread_cores(bool render) {
+namespace {
+std::atomic<int> g_role_cpu[3]{{-1}, {-1}, {-1}};
+
+void apply_thread_role(CoreRole role) {
 #ifdef __ANDROID__
     const CoreSets& c = core_sets();
     if (!c.clusters) return;
-    int mode = g_core_mode.load(std::memory_order_relaxed);
-    static thread_local int applied = 0;
-    if (mode == 0 && applied == 0) return;
+    static std::atomic<pid_t> g_role_tids[3]{{0}, {0}, {0}};
+    const pid_t tid = (pid_t)syscall(SYS_gettid);
+    g_role_tids[(int)role].store(tid, std::memory_order_relaxed);
+    static const bool renderLittle = getenv("WWHD_RENDER_LITTLE") != nullptr;
+    static const bool perfSplitAllowed = !getenv("WWHD_RENDER_SPLIT") || atoi(getenv("WWHD_RENDER_SPLIT")) != 0;
+    const bool fast = g_game_fast.load(std::memory_order_relaxed);
+    const int mode = g_core_mode.load(std::memory_order_relaxed);
+    const bool bigAllowed = big_cores_mode() != 0 && c.nBig > 0;
+    const bool splitPrimePerf = fast && bigAllowed && c.nPrime > 0 && c.nPerf >= 2 && c.nPrime < c.nBig;
+    static thread_local int appliedMode = -1;
+    static thread_local const cpu_set_t* appliedWant = nullptr;
     const cpu_set_t* want = &c.all;
-    if (mode == 1) want = &c.perf;
-    else if (mode == 2 && render) want = &c.prime;
-    else if (mode == 3) want = render ? &c.perf : &c.prime;
+    if (mode == 0) {
+        if (role == CoreRole::Game) {
+            want = fast ? &c.prime : bigAllowed ? &c.big : &c.all;
+        } else if (role == CoreRole::Render) {
+            want = (!renderLittle && bigAllowed)
+                       ? (splitPrimePerf ? (perfSplitAllowed && c.hasPerfSplit ? &c.perfRender : &c.perf) : &c.big)
+                       : &c.all;
+        } else {
+            want = bigAllowed ? (splitPrimePerf ? (perfSplitAllowed && c.hasPerfSplit ? &c.perfRecord : &c.perf) : &c.big)
+                              : &c.all;
+        }
+    } else if (mode == 1) {
+        want = &c.perf;
+    } else if (mode == 2) {
+        want = (role == CoreRole::Render) ? &c.prime : &c.perf;
+    } else if (mode == 3) {
+        want = (role == CoreRole::Game) ? &c.prime : &c.perf;
+    }
+    std::lock_guard<std::mutex> alk(g_affinity_mu);
     cpu_set_t now;
     bool same = sched_getaffinity(0, sizeof now, &now) == 0 && CPU_EQUAL(&now, want);
-    if (same && applied == mode) return;
+    if (same && appliedMode == mode && appliedWant == want) return;
+    g_pinned_any = true;
     if (!same && sched_setaffinity(0, sizeof *want, want) != 0) return;
-    if (applied != mode) {
-        const char* where = want == &c.prime ? "the prime core" : want == &c.perf ? "the performance cores" : "every core";
-        __android_log_print(ANDROID_LOG_INFO, "wwhd", "[platform] %s thread on %s", render ? "render" : "game", where);
+    if (appliedMode != mode || appliedWant != want) {
+        const char* rname = role == CoreRole::Game ? "game" : role == CoreRole::Render ? "render" : "record";
+        const char* where = want == &c.prime         ? "the prime core"
+                          : want == &c.perfRender  ? "dedicated performance core (render)"
+                          : want == &c.perfRecord  ? "dedicated performance core (record)"
+                          : want == &c.perf        ? "the performance cores"
+                          : want == &c.big         ? "the big cores"
+                                                   : "every core";
+        char msg[96];
+        snprintf(msg, sizeof msg, "[platform] %s thread on %s", rname, where);
+        log_line(msg);
     }
-    applied = mode;
+    appliedMode = mode;
+    appliedWant = want;
     if (want == &c.all) return;
-    // Driver threads spawned from the render thread inherit affinity: restore all cores for siblings.
+    // Driver threads spawned from the render/record thread inherit affinity: restore all cores for siblings.
     if (DIR* d = opendir("/proc/self/task")) {
-        pid_t tid = (pid_t)syscall(SYS_gettid);
+        const pid_t gameTid = g_role_tids[0].load(std::memory_order_relaxed);
+        const pid_t renderTid = g_role_tids[1].load(std::memory_order_relaxed);
+        const pid_t recordTid = g_role_tids[2].load(std::memory_order_relaxed);
+        auto isManaged = [&](pid_t t) {
+            if (t == tid || t == gameTid || t == renderTid || t == recordTid) return true;
+            for (int32_t bt : g_big_tids)
+                if (t == bt) return true;
+            return false;
+        };
         while (dirent* e = readdir(d)) {
             pid_t t = (pid_t)atoi(e->d_name);
             cpu_set_t a;
-            if (t <= 0 || t == tid || sched_getaffinity(t, sizeof a, &a) != 0 || !CPU_EQUAL(&a, want)) continue;
-            sched_setaffinity(t, sizeof c.all, &c.all);
+            if (t <= 0 || isManaged(t) || sched_getaffinity(t, sizeof a, &a) != 0 || CPU_EQUAL(&a, &c.all)) continue;
+            if (CPU_EQUAL(&a, want) || CPU_EQUAL(&a, &c.big) || CPU_EQUAL(&a, &c.perf) || CPU_EQUAL(&a, &c.prime) ||
+                CPU_EQUAL(&a, &c.perfRender) || CPU_EQUAL(&a, &c.perfRecord))
+                sched_setaffinity(t, sizeof c.all, &c.all);
         }
         closedir(d);
     }
 #else
-    (void)render;
+    (void)role;
+#endif
+}
+}  // namespace
+
+void apply_thread_cores(bool render) {
+    apply_thread_role(render ? CoreRole::Render : CoreRole::Game);
+}
+
+void apply_record_cores() {
+    apply_thread_role(CoreRole::Record);
+}
+
+void note_thread_cpu(CoreRole role) {
+#ifdef __ANDROID__
+    int c = sched_getcpu();
+    if (c >= 0) g_role_cpu[(int)role].store(c, std::memory_order_relaxed);
+#else
+    (void)role;
 #endif
 }
 
-void set_thread_high_priority() {
+void format_thread_cpus(char* buf, int size) {
+    snprintf(buf, size, "G:%d,R:%d,C:%d",
+             g_role_cpu[0].load(std::memory_order_relaxed),
+             g_role_cpu[1].load(std::memory_order_relaxed),
+             g_role_cpu[2].load(std::memory_order_relaxed));
+}
+
+void set_thread_high_priority(bool joinPerfHint) {
 #ifdef __ANDROID__
-    perf_hint_add_thread();
+    if (joinPerfHint) perf_hint_add_thread();
+#else
+    (void)joinPerfHint;
 #endif
     if (getenv("WWHD_NO_QOS")) return;
 #ifdef __APPLE__

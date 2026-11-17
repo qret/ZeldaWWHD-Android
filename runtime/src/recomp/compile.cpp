@@ -18,6 +18,7 @@
 #include <llvm/Transforms/Scalar/InstSimplifyPass.h>
 
 #if defined(__aarch64__) && defined(__linux__)
+#include <asm/hwcap.h>
 #include <sys/auxv.h>
 #endif
 
@@ -120,8 +121,17 @@ std::string host_features() {
     if (hw & (1UL << 9)) f += "+fullfp16,";   // HWCAP_FPHP
     if (hw & (1UL << 20)) f += "+dotprod,";   // HWCAP_ASIMDDP
     if (hw & (1UL << 15)) f += "+rcpc,";      // HWCAP_LRCPC
+#ifdef HWCAP_ILRCPC
+    if (hw & HWCAP_ILRCPC) f += "+rcpc-immo,";
+#endif
+#ifdef HWCAP_FLAGM
+    if (hw & HWCAP_FLAGM) f += "+flagm,";
+#endif
     if (hw & (1UL << 12)) f += "+rdm,";       // HWCAP_ASIMDRDM (bit 7 is CRC32)
     unsigned long hw2 = getauxval(AT_HWCAP2);
+#ifdef HWCAP2_FRINT
+    if (hw2 & HWCAP2_FRINT) f += "+fptoint,";
+#endif
     static const bool sveOn = getenv("WWHD_SVE") && atoi(getenv("WWHD_SVE")) != 0;
     const bool sve = sveOn && (hw & (1UL << 22));  // HWCAP_SVE
     const bool sve2 = sve && (hw2 & (1UL << 1));  // HWCAP2_SVE2

@@ -103,7 +103,10 @@ static void trim_upload_chunks() {
         delete c;
         freed++;
     }
-    if (freed) LOG("[vk] gave back %zu upload chunks (%llu MB)", freed, (unsigned long long)(bytes >> 20));
+    if (freed) {
+        invalidate_descriptor_sets();
+        LOG("[vk] gave back %zu upload chunks (%llu MB)", freed, (unsigned long long)(bytes >> 20));
+    }
 }
 
 Upload upload_alloc(VkDeviceSize size, VkDeviceSize align) {
@@ -217,6 +220,15 @@ struct RecordFlight {
     RecordJob job;
     VkFence fence = VK_NULL_HANDLE;
     VkCommandBuffer cmd = VK_NULL_HANDLE;
+    uint32_t frameEndCount = 0;
+};
+struct PresentJob {
+    uint64_t presentId = 0;
+    bool countPresent = false;
+    VkSemaphore wait = VK_NULL_HANDLE;
+    VkSwapchainKHR swapchain = VK_NULL_HANDLE;
+    uint32_t imageIndex = 0;
+    std::atomic<bool>* presentOutdated = nullptr;
 };
 std::mutex g_record_mutex;
 std::condition_variable g_record_cv;
@@ -224,9 +236,69 @@ std::deque<RecordJob> g_record_jobs;
 std::deque<RecordDone> g_record_done;
 uint64_t g_record_next_id = 0, g_record_submitted_id = 0, g_record_complete_id = 0;
 uint64_t g_record_present_next = 0, g_record_present_done = 0;
+uint64_t g_main_present_next = 0, g_main_present_done = 0;
 uint64_t g_record_frame_end_next = 0, g_record_frame_end_done = 0;
+std::mutex g_present_mutex;
+std::condition_variable g_present_cv;
+std::deque<PresentJob> g_present_jobs;
+std::atomic<uint64_t> g_frames_completed{0}, g_frames_submitted{0};
 std::atomic<uint64_t> g_record_cpu_ns{0}, g_record_stream_bytes{0}, g_record_streams{0};
+std::atomic<uint64_t> g_win_prs_ns{0}, g_win_prs_wait_ns{0};
+std::atomic<uint32_t> g_win_prs_n{0}, g_win_prs_wait_n{0};
 void submit_frame_end_fence();
+
+VkResult present_on_queue(const VkPresentInfoKHR* pi) {
+    std::lock_guard<std::mutex> sl(R.swapchainMutex);
+    if (R.separatePresentQueue) {
+        std::lock_guard<std::mutex> lk(R.presentQueueMutex);
+        return vkQueuePresentKHR(R.presentQueue, pi);
+    }
+    std::lock_guard<std::mutex> lk(R.queueMutex);
+    return vkQueuePresentKHR(R.queue, pi);
+}
+
+void present_thread_main() {
+    platform::set_thread_name("GX2 present");
+    platform::set_thread_high_priority(true);
+    for (;;) {
+        PresentJob pj;
+        {
+            std::unique_lock<std::mutex> lk(g_present_mutex);
+            g_present_cv.wait(lk, [] { return !g_present_jobs.empty(); });
+            pj = g_present_jobs.front();
+            g_present_jobs.pop_front();
+        }
+        const bool vlog = platform::verbose_log();
+        auto tPrs0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
+        pi.waitSemaphoreCount = 1;
+        pi.pWaitSemaphores = &pj.wait;
+        pi.swapchainCount = 1;
+        pi.pSwapchains = &pj.swapchain;
+        pi.pImageIndices = &pj.imageIndex;
+        VkResult r = present_on_queue(&pi);
+        if (vlog && pj.countPresent) {
+            g_win_prs_ns.fetch_add(
+                (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tPrs0).count(),
+                std::memory_order_relaxed);
+            g_win_prs_n.fetch_add(1, std::memory_order_relaxed);
+        }
+        if (r == VK_ERROR_OUT_OF_DATE_KHR && pj.presentOutdated)
+            pj.presentOutdated->store(true, std::memory_order_release);
+        if (pj.countPresent) count_present();
+        {
+            std::lock_guard<std::mutex> lk(g_record_mutex);
+            g_record_present_done = pj.presentId;
+            if (pj.countPresent) g_main_present_done++;
+        }
+        g_record_cv.notify_all();
+    }
+}
+
+void start_present_thread() {
+    static std::once_flag once;
+    std::call_once(once, [] { std::thread(present_thread_main).detach(); });
+}
 
 uint64_t thread_cpu_ns() {
     timespec ts{};
@@ -236,7 +308,11 @@ uint64_t thread_cpu_ns() {
 
 void record_thread_main() {
     platform::set_thread_name("GX2 record");
-    platform::set_thread_high_priority();  // also joins the performance hint session (Android)
+    platform::set_thread_high_priority(true);  // also joins the performance hint session (Android)
+    platform::apply_record_cores();
+    platform::note_thread_cpu(platform::CoreRole::Record);
+    static const bool mergeSubmits = getenv("WWHD_MERGE_SUBMITS") != nullptr;
+    uint64_t streamsHandled = 0;
     std::deque<RecordFlight> flights;
     std::vector<VkFence> fences;
     std::vector<VkCommandBuffer> commands;
@@ -246,7 +322,7 @@ void record_thread_main() {
             std::unique_lock<std::mutex> lk(g_record_mutex);
             if (g_record_jobs.empty()) {
                 if (flights.empty()) g_record_cv.wait(lk, [] { return !g_record_jobs.empty(); });
-                else g_record_cv.wait_for(lk, std::chrono::milliseconds(1));
+                else g_record_cv.wait_for(lk, mergeSubmits ? std::chrono::microseconds(500) : std::chrono::microseconds(1000));
             }
             if (!g_record_jobs.empty()) {
                 job = std::move(g_record_jobs.front());
@@ -254,34 +330,34 @@ void record_thread_main() {
             }
         }
         if (job.frameEnd) {
-            submit_frame_end_fence();
+            if (mergeSubmits) {
+                if (!flights.empty()) flights.back().frameEndCount++;
+                else g_frames_completed.fetch_add(1, std::memory_order_relaxed);
+            } else {
+                submit_frame_end_fence();
+            }
             {
                 std::lock_guard<std::mutex> lk(g_record_mutex);
                 g_record_frame_end_done = job.frameEndId;
             }
             g_record_cv.notify_all();
         } else if (job.present) {
-            VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
-            pi.waitSemaphoreCount = 1;
-            pi.pWaitSemaphores = &job.wait;
-            pi.swapchainCount = 1;
-            pi.pSwapchains = &job.swapchain;
-            pi.pImageIndices = &job.imageIndex;
-            VkResult r;
+            start_present_thread();
+            PresentJob pj;
+            pj.presentId = job.presentId;
+            pj.countPresent = job.countPresent;
+            pj.wait = job.wait;
+            pj.swapchain = job.swapchain;
+            pj.imageIndex = job.imageIndex;
+            pj.presentOutdated = job.presentOutdated;
             {
-                std::lock_guard<std::mutex> sl(R.swapchainMutex);
-                std::lock_guard<std::mutex> lk(R.queueMutex);
-                r = vkQueuePresentKHR(R.queue, &pi);
+                std::lock_guard<std::mutex> lk(g_present_mutex);
+                g_present_jobs.push_back(pj);
             }
-            if (r == VK_ERROR_OUT_OF_DATE_KHR && job.presentOutdated)
-                job.presentOutdated->store(true, std::memory_order_release);
-            if (job.countPresent) count_present();
-            {
-                std::lock_guard<std::mutex> lk(g_record_mutex);
-                g_record_present_done = job.presentId;
-            }
-            g_record_cv.notify_all();
+            g_present_cv.notify_one();
         } else if (job.id) {
+            if (++streamsHandled % 60 == 0) platform::apply_record_cores();
+            platform::note_thread_cpu(platform::CoreRole::Record);
             uint64_t cpu0 = thread_cpu_ns();
             VkCommandBuffer cmd;
             if (!commands.empty()) {
@@ -297,7 +373,7 @@ void record_thread_main() {
             VkCommandBufferBeginInfo bi{VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO};
             bi.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
             VK_CHECK(vkBeginCommandBuffer(cmd, &bi));
-            size_t streamBytes = job.stream.data.size();
+            size_t streamBytes = job.stream.size();
             rec::replay(job.stream, cmd);
             rec::recycle(std::move(job.stream));
             VK_CHECK(vkEndCommandBuffer(cmd));
@@ -354,6 +430,7 @@ void record_thread_main() {
             vkResetCommandBuffer(f.cmd, 0);
             fences.push_back(f.fence);
             commands.push_back(f.cmd);
+            if (f.frameEndCount) g_frames_completed.fetch_add(f.frameEndCount, std::memory_order_relaxed);
             flights.pop_front();
             {
                 std::lock_guard<std::mutex> lk(g_record_mutex);
@@ -367,7 +444,10 @@ void record_thread_main() {
 
 void start_record_thread() {
     static std::once_flag once;
-    std::call_once(once, [] { std::thread(record_thread_main).detach(); });
+    std::call_once(once, [] {
+        start_present_thread();
+        std::thread(record_thread_main).detach();
+    });
 }
 
 void drain_record_done() {
@@ -408,6 +488,7 @@ void enqueue_record_present(VkSemaphore wait, VkSwapchainKHR swapchain, uint32_t
     {
         std::lock_guard<std::mutex> lk(g_record_mutex);
         job.presentId = ++g_record_present_next;
+        if (count) g_main_present_next++;
         g_record_jobs.push_back(std::move(job));
     }
     g_record_cv.notify_all();
@@ -429,6 +510,15 @@ void wait_record_submitted(uint64_t id) {
     if (!id) return;
     std::unique_lock<std::mutex> lk(g_record_mutex);
     g_record_cv.wait(lk, [=] { return g_record_submitted_id >= id; });
+}
+
+void wait_record_present_budget(uint64_t minCompleteSubmitId, uint32_t maxPendingPresents) {
+    std::unique_lock<std::mutex> lk(g_record_mutex);
+    g_record_cv.wait(lk, [=] {
+        bool okSubmit = !minCompleteSubmitId || g_record_complete_id >= minCompleteSubmitId;
+        bool okPresent = (g_main_present_next - g_main_present_done) < maxPendingPresents;
+        return okSubmit && okPresent;
+    });
 }
 
 void wait_record_idle(bool drain = true) {
@@ -460,12 +550,17 @@ void poll(bool wait = false) {
     }
 }
 
-uint64_t submit(VkSemaphore wait = VK_NULL_HANDLE, VkSemaphore signal = VK_NULL_HANDLE) {
+enum SubmitReason { kSubFlush = 0, kSubChunk, kSubDrawDone, kSubPresent, kSubIdle };
+uint32_t g_win_sub_counts[5] = {};
+
+uint64_t submit(VkSemaphore wait = VK_NULL_HANDLE, VkSemaphore signal = VK_NULL_HANDLE, SubmitReason reason = kSubFlush) {
     end_pass();
+    R.hasPendingPeekZ = false;
     if (!R.cmd) {
         if (!wait && !signal) return 0;
         command_buffer();
     }
+    if (platform::verbose_log()) g_win_sub_counts[(int)reason]++;
     prof_cmd_end();
     if (rec::enabled()) {
         RecordJob job;
@@ -573,22 +668,36 @@ void on_complete(std::function<void()> fn) { g_pending_done.push_back(std::move(
 
 void end_pass() {
     if (R.pass) {
+        if (R.passDepth && !R.passDepthWritable && R.loadStoreOpNone && rec::enabled())
+            rec::mark_current_pass_depth_readonly();
         vkCmdEndRenderPass(R.cmd);
         prof_pass_end();
         R.pass = VK_NULL_HANDLE;
+        R.passDepthWritable = false;
         // submit work in chunks so the GPU starts while the frame is still being built (like the
-        // hardware command processor), instead of all at once on swap
-        static const bool chunked = getenv("WWHD_NO_CHUNK") == nullptr;
-        if (chunked && g_draws_since_commit_ >= 1024) submit();
+        // hardware command processor), instead of all at once on swap. With the deferred record
+        // thread and especially on tiled GPUs (Mali 0x13B5), small chunks split passes and clear
+        // per-submission copy caches mid-frame, so use a larger batch threshold.
+        static const uint32_t chunkDraws = []() -> uint32_t {
+            if (getenv("WWHD_NO_CHUNK") != nullptr) return 0;
+            if (const char* e = getenv("WWHD_CHUNK_DRAWS")) return (uint32_t)std::max(0, atoi(e));
+            if (rec::enabled() && R.props.vendorID == 0x13B5) return 12288;
+            return rec::enabled() ? 8192 : 1024;
+        }();
+        if (chunkDraws && g_draws_since_commit_ >= chunkDraws) submit(VK_NULL_HANDLE, VK_NULL_HANDLE, kSubChunk);
     }
     for (auto& c : R.passColor) c = nullptr;
     R.passDepth = nullptr;
+    R.passDepthWritable = false;
 }
 
-void flush() { submit(); }
+void flush() {
+    static const bool mergeSubmits = getenv("WWHD_MERGE_SUBMITS") != nullptr;
+    if (!mergeSubmits || !rec::enabled()) submit(VK_NULL_HANDLE, VK_NULL_HANDLE, kSubFlush);
+}
 
 void wait_idle() {
-    submit();
+    submit(VK_NULL_HANDLE, VK_NULL_HANDLE, kSubIdle);
     if (rec::enabled()) wait_record_idle();
     else poll(true);
     auto done = std::move(g_pending_done);
@@ -604,8 +713,9 @@ void wait_idle() {
 // lowest clock. Frame pacing still waits for finished frames (flips). WWHD_STRICT_DRAWDONE=1 waits.
 void draw_done() {
     static const bool strict = getenv("WWHD_STRICT_DRAWDONE") != nullptr;
+    static const bool mergeSubmits = getenv("WWHD_MERGE_SUBMITS") != nullptr;
     if (strict) wait_idle();
-    else submit();
+    else if (!mergeSubmits || !rec::enabled() || R.hasPendingPeekZ) submit(VK_NULL_HANDLE, VK_NULL_HANDLE, kSubDrawDone);
     write_back_linear();  // except what the CPU reads: linear targets (the Picto Box picture, issue #22)
 }
 
@@ -731,6 +841,11 @@ bool create_image(Image& img, VkImageType type, VkImageViewType viewType, VkForm
     ci.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     ci.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     if (cube) ci.flags |= VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+    VkImageCompressionControlEXT icc{VK_STRUCTURE_TYPE_IMAGE_COMPRESSION_CONTROL_EXT};
+    if (R.imageCompressionControl && (usage & (VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT))) {
+        icc.flags = VK_IMAGE_COMPRESSION_DEFAULT_EXT;
+        ci.pNext = &icc;
+    }
     VmaAllocationCreateInfo ai{};
     ai.usage = VMA_MEMORY_USAGE_AUTO;
     if (dedicated) ai.flags |= VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
@@ -1082,13 +1197,26 @@ static void create_device() {
     vkEnumerateDeviceExtensionProperties(R.pd, nullptr, &n, exts.data());
     std::vector<const char*> devExts = {VK_KHR_SWAPCHAIN_EXTENSION_NAME};
     {  // the device's extensions, once (what a driver offers decides workarounds; e.g. depth clip control)
-        std::string all;
-        for (auto& e : exts) all += std::string(all.empty() ? "" : " ") + e.extensionName;
-        LOG("[vk] device extensions: %s", all.c_str());
+        std::string chunk;
+        int part = 0;
+        for (auto& e : exts) {
+            if (!chunk.empty() && chunk.size() + 1 + strlen(e.extensionName) > 280) {
+                LOG("[vk] device extensions%s: %s", part == 0 ? "" : "+", chunk.c_str());
+                chunk.clear();
+                part++;
+            }
+            if (!chunk.empty()) chunk += ' ';
+            chunk += e.extensionName;
+        }
+        if (!chunk.empty()) LOG("[vk] device extensions%s: %s", part == 0 ? "" : "+", chunk.c_str());
     }
     if (has_ext(exts, VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME)) {
         devExts.push_back(VK_KHR_SAMPLER_MIRROR_CLAMP_TO_EDGE_EXTENSION_NAME);
         R.mirrorClampToEdge = true;
+    }
+    if (!getenv("WWHD_NO_STORE_NONE") && has_ext(exts, VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME)) {
+        devExts.push_back(VK_EXT_LOAD_STORE_OP_NONE_EXTENSION_NAME);
+        R.loadStoreOpNone = true;
     }
 
     // frame generation runs 16-bit float shaders where the GPU supports them
@@ -1105,21 +1233,59 @@ static void create_device() {
         }
     }
 
-    float prio = 1.0f;
+    // request lossless hardware image compression explicitly on render targets (e.g. AFBC on Mali)
+    VkPhysicalDeviceImageCompressionControlFeaturesEXT imgComp{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_IMAGE_COMPRESSION_CONTROL_FEATURES_EXT};
+    if (!getenv("WWHD_NO_AFBC") && has_ext(exts, VK_EXT_IMAGE_COMPRESSION_CONTROL_EXTENSION_NAME)) {
+        VkPhysicalDeviceFeatures2 f2{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+        f2.pNext = &imgComp;
+        vkGetPhysicalDeviceFeatures2(R.pd, &f2);
+        imgComp.pNext = nullptr;
+        if (imgComp.imageCompressionControl) {
+            devExts.push_back(VK_EXT_IMAGE_COMPRESSION_CONTROL_EXTENSION_NAME);
+            R.imageCompressionControl = true;
+        }
+    }
+
+    const uint32_t qAvail = qf[R.queueFamily].queueCount;
+    // Android WSI (QueueSignalReleaseImageANDROID on Mali) fails with error 2 when presenting from a
+    // second VkQueue in the same family; keep present on R.queue unless explicitly opted in.
+    const bool wantTwoQueues = qAvail >= 2 && getenv("WWHD_TWO_QUEUES") != nullptr;
+    float prios[2] = {1.0f, 1.0f};
     VkDeviceQueueCreateInfo qi{VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
     qi.queueFamilyIndex = R.queueFamily;
-    qi.queueCount = 1;
-    qi.pQueuePriorities = &prio;
+    qi.queueCount = wantTwoQueues ? 2 : 1;
+    qi.pQueuePriorities = prios;
     VkDeviceCreateInfo di{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
     di.queueCreateInfoCount = 1;
     di.pQueueCreateInfos = &qi;
     di.enabledExtensionCount = (uint32_t)devExts.size();
     di.ppEnabledExtensionNames = devExts.data();
     di.pEnabledFeatures = &en;
-    if (R.shaderFloat16) di.pNext = &f16;
+    void* devNext = nullptr;
+    if (R.shaderFloat16) {
+        f16.pNext = devNext;
+        devNext = &f16;
+    }
+    if (R.imageCompressionControl) {
+        imgComp.pNext = devNext;
+        devNext = &imgComp;
+    }
+    di.pNext = devNext;
     VK_CHECK(vkCreateDevice(R.pd, &di, nullptr, &R.device));
+    if (R.imageCompressionControl) LOG("[vk] image compression control enabled (lossless default)");
+    if (R.loadStoreOpNone) LOG("[vk] load_store_op_none enabled");
     volkLoadDevice(R.device);  // direct entry points of the one device
     vkGetDeviceQueue(R.device, R.queueFamily, 0, &R.queue);
+    if (wantTwoQueues) {
+        vkGetDeviceQueue(R.device, R.queueFamily, 1, &R.presentQueue);
+        R.separatePresentQueue = (R.presentQueue != VK_NULL_HANDLE && R.presentQueue != R.queue);
+    } else {
+        R.presentQueue = R.queue;
+        R.separatePresentQueue = false;
+    }
+    LOG("[vk] queue family %u: avail=%u using=%u separatePresent=%d", R.queueFamily, qAvail, qi.queueCount,
+        R.separatePresentQueue ? 1 : 0);
 
     VmaVulkanFunctions vf{};
     vf.vkGetInstanceProcAddr = vkGetInstanceProcAddr;
@@ -1347,6 +1513,7 @@ static bool no_60hz_request() {
 static bool gen_on() { return fg::loaded() || rp::enabled(); }
 static int gen_multiplier() { return rp::enabled() ? 2 : fg::config().multiplier; }
 static float g_rate_requested = -1.0f;
+static int8_t g_compat_requested = -1;
 static void request_display_rate(ANativeWindow* window, bool force) {
     if (!window) return;
     const int shown = 30 * interp::frames_per_step();
@@ -1358,8 +1525,13 @@ static void request_display_rate(ANativeWindow* window, bool force) {
         compat = ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE;
     } else {
         // without it the game flips at most 60 times a second (more with interpolation): let a 90/120 Hz
-        // panel drop to 60 Hz (from pull request #8 by SSunnKing, 62a723b); WWHD_NO_60HZ=1 leaves it alone
-        rate = no_60hz_request() ? 0.0f : (float)std::max(60, shown);
+        // panel drop to 60 Hz (from pull request #8 by SSunnKing, 62a723b); WWHD_NO_60HZ=1 leaves it alone.
+        // Keep 120 Hz with FIXED_SOURCE only for 40 fps (3 vsyncs); regular 30/60 fps uses DEFAULT so
+        // 60 Hz panels and Game Space overlays do not re-negotiate refresh mode mid-play.
+        const bool m40 = interp::mode40();
+        const int minRate = m40 ? 120 : 60;
+        rate = no_60hz_request() ? 0.0f : (float)std::max(minRate, shown);
+        if (rate > 0.0f && m40) compat = ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE;
     }
     // test: WWHD_DISPLAY_RATE=<Hz> asks for that rate as a fixed source (MediaTek FPSGO derives its target from it?)
     static const float testRate = getenv("WWHD_DISPLAY_RATE") ? (float)atof(getenv("WWHD_DISPLAY_RATE")) : 0.0f;
@@ -1367,8 +1539,9 @@ static void request_display_rate(ANativeWindow* window, bool force) {
         rate = testRate;
         compat = ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_FIXED_SOURCE;
     }
-    if (!force && rate == g_rate_requested) return;
+    if (!force && rate == g_rate_requested && compat == g_compat_requested) return;
     g_rate_requested = rate;
+    g_compat_requested = compat;
     ANativeWindow_setFrameRate(window, rate, compat);
     LOG("[vk] display rate requested: %.0f Hz%s", rate, gen_on() ? " (frame generation)" : "");
 }
@@ -1379,8 +1552,14 @@ bool ensure_swapchain(Swapchain& sc, bool main = true) {
     if (sc.sc && !sc.stale) return true;
     if (sc.sc) {
         if (rec::enabled()) wait_record_idle(false);
-        std::lock_guard<std::mutex> lk(R.queueMutex);
-        vkQueueWaitIdle(R.queue);
+        {
+            std::lock_guard<std::mutex> lk(R.queueMutex);
+            vkQueueWaitIdle(R.queue);
+        }
+        if (R.separatePresentQueue) {
+            std::lock_guard<std::mutex> pl(R.presentQueueMutex);
+            vkQueueWaitIdle(R.presentQueue);
+        }
         destroy_swapchain(sc, true);
     }
     if (!sc.surface) {
@@ -1461,7 +1640,8 @@ bool ensure_swapchain(Swapchain& sc, bool main = true) {
         sp.colorAttachmentCount = 1;
         sp.pColorAttachments = &ref;
         VkSubpassDependency dep{VK_SUBPASS_EXTERNAL, 0, VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
-                                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, 0};
+                                VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT, 0, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                                VK_DEPENDENCY_BY_REGION_BIT};
         VkRenderPassCreateInfo rp{VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO};
         rp.attachmentCount = 1;
         rp.pAttachments = &a;
@@ -1499,8 +1679,9 @@ bool ensure_swapchain(Swapchain& sc, bool main = true) {
         sc.lastRenderDone.push_back(VK_NULL_HANDLE);
     }
     sc.stale = false;
-    LOG("[vk] %sswapchain %ux%u, %u images, format %d, %s, display transform %d", main ? "" : "GamePad display ", ext.width, ext.height, n, (int)fmt.format,
-        mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "fifo", (int)caps.currentTransform);
+    LOG("[vk] %sswapchain %ux%u, %u images (caps %u..%u), format %d, %s, display transform %d",
+        main ? "" : "GamePad display ", ext.width, ext.height, n, caps.minImageCount, caps.maxImageCount,
+        (int)fmt.format, mode == VK_PRESENT_MODE_MAILBOX_KHR ? "mailbox" : "fifo", (int)caps.currentTransform);
     return true;
 }
 
@@ -1579,6 +1760,8 @@ void draw_screen(VkCommandBuffer cmd, Screen& scr, const ScreenRect& r, VkExtent
 std::atomic<uint64_t> g_presents{0};
 void count_present() { g_presents.fetch_add(1, std::memory_order_relaxed); }
 std::atomic<bool> g_present_outdated{false}, g_drc_present_outdated{false};
+static uint64_t g_win_acq_ns = 0, g_win_acq_max_ns = 0, g_win_sub_ns = 0;
+static uint32_t g_win_acq_n = 0, g_win_sub_n = 0;
 
 // record the window image and submit the frame; false if there is no window to present to
 bool present_frame() {
@@ -1586,6 +1769,33 @@ bool present_frame() {
     if (g_present_outdated.exchange(false, std::memory_order_acquire)) g_sc.stale = true;
     if (!ensure_swapchain(g_sc)) return false;
     request_display_rate(g_sc.window, false);
+    const bool vlog = platform::verbose_log();
+    // Cap queued presents and swapchain frames in flight so drivers offering 8-10 images cannot
+    // overflow Android's BLASTBufferQueue acquired limit (typically 5+2).
+    static uint64_t recentSubmit[8] = {};
+    static uint32_t recentAt = 0;
+    static const uint32_t kMaxPresentFlight = [] {
+        const char* e = getenv("WWHD_MAX_PRESENT_FLIGHT");
+        return e ? (uint32_t)std::clamp(atoi(e), 2, 8) : 2u;
+    }();
+    if (rec::enabled()) {
+        uint64_t waitId = recentSubmit[recentAt % kMaxPresentFlight];
+        bool needWait = false;
+        {
+            std::lock_guard<std::mutex> lk(g_record_mutex);
+            needWait = (waitId && g_record_complete_id < waitId) || (g_main_present_next - g_main_present_done) >= 2;
+        }
+        if (needWait) {
+            auto tW0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+            wait_record_present_budget(waitId, 2);
+            if (vlog) {
+                g_win_prs_wait_ns.fetch_add(
+                    (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tW0).count(),
+                    std::memory_order_relaxed);
+                g_win_prs_wait_n.fetch_add(1, std::memory_order_relaxed);
+            }
+        }
+    }
     VkSemaphore acquire;
     if (!g_acquire_free.empty()) {
         acquire = g_acquire_free.back();
@@ -1595,6 +1805,7 @@ bool present_frame() {
         VK_CHECK(vkCreateSemaphore(R.device, &si, nullptr, &acquire));
     }
     uint32_t idx = 0;
+    auto tAcq0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     // a short timeout: a window that isn't being composited must not stall the game
     VkResult r;
     {
@@ -1605,6 +1816,12 @@ bool present_frame() {
         // step without a free image is simply not shown
         r = vkAcquireNextImageKHR(R.device, g_sc.sc, g_fast_forward.load(std::memory_order_relaxed) ? 0 : 100 * 1000000ull, acquire,
                                   VK_NULL_HANDLE, &idx);
+    }
+    if (vlog) {
+        uint64_t ns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tAcq0).count();
+        g_win_acq_ns += ns;
+        g_win_acq_max_ns = std::max(g_win_acq_max_ns, ns);
+        g_win_acq_n++;
     }
     if (r == VK_ERROR_OUT_OF_DATE_KHR || r == VK_TIMEOUT || r == VK_NOT_READY || r < 0) {
         if (r != VK_TIMEOUT && r != VK_NOT_READY) g_sc.stale = true;
@@ -1646,10 +1863,14 @@ bool present_frame() {
         g_acquire_free.push_back(acquire);
         if (prevDone) g_render_done_free.push_back(prevDone);
     });
-    uint64_t submitId = submit(acquire, renderDone);
-    if (rec::enabled()) enqueue_record_present(renderDone, g_sc.sc, idx, &g_present_outdated, true);
-    else {
+    auto tSub0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+    uint64_t submitId = submit(acquire, renderDone, kSubPresent);
+    if (rec::enabled()) {
+        recentSubmit[recentAt++ % kMaxPresentFlight] = submitId;
+        enqueue_record_present(renderDone, g_sc.sc, idx, &g_present_outdated, true);
+    } else {
         wait_record_submitted(submitId);
+        auto tPrs0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         VkPresentInfoKHR pi{VK_STRUCTURE_TYPE_PRESENT_INFO_KHR};
         pi.waitSemaphoreCount = 1;
         pi.pWaitSemaphores = &renderDone;
@@ -1657,12 +1878,20 @@ bool present_frame() {
         pi.pSwapchains = &g_sc.sc;
         pi.pImageIndices = &idx;
         {
-            std::lock_guard<std::mutex> sl(R.swapchainMutex);
-            std::lock_guard<std::mutex> lk(R.queueMutex);
-            r = vkQueuePresentKHR(R.queue, &pi);
+            r = present_on_queue(&pi);
+        }
+        if (vlog) {
+            g_win_prs_ns.fetch_add(
+                (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tPrs0).count(),
+                std::memory_order_relaxed);
+            g_win_prs_n.fetch_add(1, std::memory_order_relaxed);
         }
         if (r == VK_ERROR_OUT_OF_DATE_KHR) g_sc.stale = true;
         count_present();
+    }
+    if (vlog) {
+        g_win_sub_ns += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tSub0).count();
+        g_win_sub_n++;
     }
     return true;
 }
@@ -1784,9 +2013,7 @@ void present_extra_window(Swapchain& sc, std::atomic<bool>& outdated, std::vecto
         pi.pSwapchains = &sc.sc;
         pi.pImageIndices = &idx;
         {
-            std::lock_guard<std::mutex> sl(R.swapchainMutex);
-            std::lock_guard<std::mutex> lk(R.queueMutex);
-            r = vkQueuePresentKHR(R.queue, &pi);
+            r = present_on_queue(&pi);
         }
         if (r == VK_ERROR_OUT_OF_DATE_KHR) sc.stale = true;
     }
@@ -1955,11 +2182,10 @@ bool fg_present(const Image* img) {
     pi.pSwapchains = &g_sc.sc;
     pi.pImageIndices = &idx;
     {
-        std::lock_guard<std::mutex> sl(R.swapchainMutex);
         std::lock_guard<std::mutex> lk(R.queueMutex);
         VK_CHECK(vkQueueSubmit(R.queue, 1, &si, ps.fence));
-        r = vkQueuePresentKHR(R.queue, &pi);
     }
+    r = present_on_queue(&pi);
     if (r == VK_ERROR_OUT_OF_DATE_KHR) g_sc.stale = true;
     count_present();
     return true;
@@ -1967,7 +2193,7 @@ bool fg_present(const Image* img) {
 
 void fg_present_thread() {
     platform::set_thread_name("wwhd-present");
-    platform::set_thread_high_priority();
+    platform::set_thread_high_priority(true);
     double interval = 1.0 / 30;  // the game's frame interval, smoothed
     Clock::time_point last{};
     for (;;) {
@@ -2245,8 +2471,14 @@ void set_window(ANativeWindow* w) {
     }
     if (g_sc.sc || g_sc.surface) {
         if (rec::enabled()) wait_record_idle(false);
-        std::lock_guard<std::mutex> lk(R.queueMutex);
-        vkQueueWaitIdle(R.queue);
+        {
+            std::lock_guard<std::mutex> lk(R.queueMutex);
+            vkQueueWaitIdle(R.queue);
+        }
+        if (R.separatePresentQueue) {
+            std::lock_guard<std::mutex> pl(R.presentQueueMutex);
+            vkQueueWaitIdle(R.presentQueue);
+        }
         destroy_swapchain(g_sc, false);
     }
     if (g_sc.window) ANativeWindow_release(g_sc.window);
@@ -2262,8 +2494,14 @@ void set_extra_window(Swapchain& sc, ANativeWindow* w, const char* what) {
     }
     if (sc.sc || sc.surface) {
         if (rec::enabled()) wait_record_idle(false);
-        std::lock_guard<std::mutex> lk(R.queueMutex);
-        vkQueueWaitIdle(R.queue);
+        {
+            std::lock_guard<std::mutex> lk(R.queueMutex);
+            vkQueueWaitIdle(R.queue);
+        }
+        if (R.separatePresentQueue) {
+            std::lock_guard<std::mutex> pl(R.presentQueueMutex);
+            vkQueueWaitIdle(R.presentQueue);
+        }
         destroy_swapchain(sc, false);
     }
     if (sc.window) ANativeWindow_release(sc.window);
@@ -2587,6 +2825,7 @@ void peek_z(const uint32_t* cells, uint32_t n) {
     }
     prepare(img, Use::COPY_SRC);
     vkCmdCopyImageToBuffer(command_buffer(), img.image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, buf, points, regions.data());
+    R.hasPendingPeekZ = true;
     static const bool log = getenv("WWHD_PEEKZ_LOG") != nullptr;
     on_complete([=]() {
         vmaInvalidateAllocation(R.vma, alloc, 0, VK_WHOLE_SIZE);
@@ -2751,7 +2990,6 @@ static void dump_tv(uint64_t frame) {
 }
 
 // ---------------------------------------------------------------- swap
-static std::atomic<uint64_t> g_frames_completed{0}, g_frames_submitted{0};
 // Frames the game may treat as done (GX2 flips wait for this). On the console a flip waits for the
 // GPU so the game can reuse the frame's buffers; this renderer has copied all guest data by the time
 // a frame is submitted, so a submitted frame counts, as long as the GPU is at most one frame behind.
@@ -2825,6 +3063,8 @@ void cache_warm_step();
 const char* capture_begin_frame();
 void report_skips();
 size_t pipelines_created();
+uint64_t pipeline_compile_us();
+uint64_t shader_compile_us();
 
 void descriptor_cache_trim();
 
@@ -2850,6 +3090,7 @@ static void service_tv_dumps() {
 // performance overlay: game frame times over one-second windows, and running totals for the average
 static std::mutex g_perf_mu;
 static float g_perf[kPerfStats];
+static bool g_perf_frame_late = false;
 static void perf_frame() {
     using clk = std::chrono::steady_clock;
     static clk::time_point last{}, windowStart{};
@@ -2857,7 +3098,11 @@ static void perf_frame() {
     static int frames = 0, late = 0;
     static uint64_t presents0 = 0;
     static double totalFrames = 0, totalSec = 0;
+    static uint64_t prevCpuNs = 0, prevPipeUs = 0, prevShaderUs = 0, prevSkip = 0;
+    static size_t prevPipes = 0;
     static const bool logIt = getenv("WWHD_PERF_LOG") != nullptr;  // debug: log the numbers every second
+    platform::note_thread_cpu(platform::CoreRole::Render);
+    g_perf_frame_late = false;
     clk::time_point now = clk::now();
     if (last != clk::time_point{}) {
         double ms = std::chrono::duration<double, std::milli>(now - last).count();
@@ -2867,10 +3112,30 @@ static void perf_frame() {
             sumMs = maxMs = 0;
             frames = late = 0;
             presents0 = g_presents.load(std::memory_order_relaxed);
+            prevCpuNs = platform::verbose_log() ? thread_cpu_ns() : 0;
+            g_win_acq_ns = g_win_acq_max_ns = g_win_sub_ns = 0;
+            g_win_acq_n = g_win_sub_n = 0;
+            g_win_prs_ns.store(0, std::memory_order_relaxed);
+            g_win_prs_wait_ns.store(0, std::memory_order_relaxed);
+            g_win_prs_n.store(0, std::memory_order_relaxed);
+            g_win_prs_wait_n.store(0, std::memory_order_relaxed);
+            for (auto& c : g_win_sub_counts) c = 0;
+            prevPipes = pipelines_created();
+            prevPipeUs = pipeline_compile_us();
+            prevShaderUs = shader_compile_us();
+            prevSkip = skipped_compiling();
+            double dummyMs = 0, dummyGap = 0;
+            int dummyCmds = 0;
+            prof_take_gpu_window(dummyMs, dummyCmds, dummyGap);
+            RndProfSample dummyRnd;
+            rnd_prof_take(dummyRnd);
         } else {
             sumMs += ms;
             maxMs = std::max(maxMs, ms);
-            if (ms > 40) late++;
+            if (ms > (interp::mode40() ? 30.0 : interp::frames_per_step() > 1 ? 22.0 : 40.0)) {
+                late++;
+                if (!interp::mode40()) g_perf_frame_late = true;
+            }
             frames++;
             std::lock_guard<std::mutex> lk(g_perf_mu);
             totalFrames++;
@@ -2892,8 +3157,85 @@ static void perf_frame() {
         g_perf[3] = (float)((p - presents0) / el);
         g_perf[4] = fg::loaded() ? fg::gpu_ms() : 0.0f;
         static int verboseWindow = 0;
-        if (logIt || (platform::verbose_log() && (++verboseWindow % 4 == 0)))
-            LOG("[perf] game %.1f fps, present %.1f fps, frame %.1f ms, max %.1f, late %d", g_perf[0], g_perf[3], g_perf[1], g_perf[2], late);
+        const bool vlog = platform::verbose_log();
+        const int target = interp::mode40() ? 40 : interp::mode() == 2 ? 60 : interp::mode() == 1 ? interp::output_fps() : 30;
+        const bool perfDrop = late > 0 || g_perf[0] < target - 1.5f;
+        if (!interp::mode40() && perfDrop) g_perf_frame_late = true;
+        if (vlog) {
+            uint64_t cpuNow = thread_cpu_ns();
+            double rndCpuMs = (prevCpuNs && cpuNow >= prevCpuNs) ? (cpuNow - prevCpuNs) / 1e6 / frames : -1.0;
+            prevCpuNs = cpuNow;
+            double acqMs = g_win_acq_n ? g_win_acq_ns / 1e6 / g_win_acq_n : 0.0;
+            double acqMaxMs = g_win_acq_max_ns / 1e6;
+            double subMs = g_win_sub_n ? g_win_sub_ns / 1e6 / g_win_sub_n : 0.0;
+            uint32_t prsN = g_win_prs_n.exchange(0, std::memory_order_relaxed);
+            uint64_t prsNs = g_win_prs_ns.exchange(0, std::memory_order_relaxed);
+            uint32_t prsWaitN = g_win_prs_wait_n.exchange(0, std::memory_order_relaxed);
+            uint64_t prsWaitNs = g_win_prs_wait_ns.exchange(0, std::memory_order_relaxed);
+            double prsMs = prsN ? prsNs / 1e6 / prsN : 0.0;
+            double prsWaitMs = prsWaitN ? prsWaitNs / 1e6 / prsWaitN : 0.0;
+            uint32_t cChunk = g_win_sub_counts[kSubChunk];
+            uint32_t cDD = g_win_sub_counts[kSubDrawDone];
+            uint32_t cPrs = g_win_sub_counts[kSubPresent];
+            for (auto& c : g_win_sub_counts) c = 0;
+            g_win_acq_ns = g_win_acq_max_ns = g_win_sub_ns = 0;
+            g_win_acq_n = g_win_sub_n = 0;
+            double gpuWinMs = 0, gpuGapMs = 0;
+            int gpuCmds = 0;
+            prof_take_gpu_window(gpuWinMs, gpuCmds, gpuGapMs);
+            RndProfSample rnd{};
+            rnd_prof_take(rnd);
+            size_t curPipes = pipelines_created();
+            uint64_t curPipeUs = pipeline_compile_us();
+            uint64_t curShaderUs = shader_compile_us();
+            uint64_t curSkip = skipped_compiling();
+            size_t dPipe = curPipes - prevPipes;
+            double dPipeMs = (curPipeUs - prevPipeUs) / 1000.0;
+            double dShaderMs = (curShaderUs - prevShaderUs) / 1000.0;
+            uint64_t dSkip = curSkip - prevSkip;
+            prevPipes = curPipes;
+            prevPipeUs = curPipeUs;
+            prevShaderUs = curShaderUs;
+            prevSkip = curSkip;
+            bool drop = perfDrop || dPipe > 0 || dSkip > 0 || dShaderMs >= 1.0;
+            if (logIt || drop || (++verboseWindow % 4 == 0)) {
+                char gpuBuf[24], gapBuf[24], rndBuf[24], cpuBuf[32];
+                if (gpuCmds > 0) snprintf(gpuBuf, sizeof gpuBuf, "%.2fms", gpuWinMs / frames);
+                else snprintf(gpuBuf, sizeof gpuBuf, "n/a");
+                if (gpuCmds > 0) snprintf(gapBuf, sizeof gapBuf, "%.2fms", gpuGapMs / frames);
+                else snprintf(gapBuf, sizeof gapBuf, "n/a");
+                if (rndCpuMs >= 0.0) snprintf(rndBuf, sizeof rndBuf, "%.2fms", rndCpuMs);
+                else snprintf(rndBuf, sizeof rndBuf, "n/a");
+                platform::format_thread_cpus(cpuBuf, sizeof cpuBuf);
+                LOG("[perf] game %.1f fps, present %.1f fps, frame %.1f ms, max %.1f, late %d | rndCpu %s acq %.2f(max %.1f)ms sub %.2fms prs %.2fms(w%u/%.1fms) gpu %s gap %s subN=%u:%u:%u cpu=%s pipe +%zu(%.1fms) shd %.1fms skip+%llu",
+                    g_perf[0], g_perf[3], g_perf[1], g_perf[2], late, rndBuf, acqMs, acqMaxMs, subMs, prsMs, prsWaitN,
+                    prsWaitMs, gpuBuf, gapBuf, cChunk, cDD, cPrs, cpuBuf, dPipe, dPipeMs, dShaderMs, (unsigned long long)dSkip);
+                if (rnd.sampledFrames > 0) {
+                    LOG("[perf] rnd-detail pass %.2fms vars %.2fms ubo %.2fms desc %.2fms (n=%u)",
+                        rnd.passMs, rnd.varsMs, rnd.uboMs, rnd.descMs, rnd.sampledFrames);
+                }
+            }
+        } else {
+            prevCpuNs = 0;
+            g_win_acq_ns = g_win_acq_max_ns = g_win_sub_ns = 0;
+            g_win_acq_n = g_win_sub_n = 0;
+            g_win_prs_ns.store(0, std::memory_order_relaxed);
+            g_win_prs_wait_ns.store(0, std::memory_order_relaxed);
+            g_win_prs_n.store(0, std::memory_order_relaxed);
+            g_win_prs_wait_n.store(0, std::memory_order_relaxed);
+            for (auto& c : g_win_sub_counts) c = 0;
+            prevPipes = pipelines_created();
+            prevPipeUs = pipeline_compile_us();
+            prevShaderUs = shader_compile_us();
+            prevSkip = skipped_compiling();
+            double dummyMs = 0, dummyGap = 0;
+            int dummyCmds = 0;
+            prof_take_gpu_window(dummyMs, dummyCmds, dummyGap);
+            RndProfSample dummyRnd;
+            rnd_prof_take(dummyRnd);
+            if (logIt)
+                LOG("[perf] game %.1f fps, present %.1f fps, frame %.1f ms, max %.1f, late %d", g_perf[0], g_perf[3], g_perf[1], g_perf[2], late);
+        }
         late = 0;
         presents0 = p;
         windowStart = now;
@@ -2944,7 +3286,7 @@ void swap() {
     evict_unused_textures();
     trim_upload_chunks();
     perf_frame();
-    platform::perf_hint_frame(interp::frames_per_step());
+    platform::perf_hint_frame(interp::frames_per_step(), g_perf_frame_late);
     benchmark_frame();
     prof_frame();
     latch_resolution_scale();
@@ -3086,6 +3428,7 @@ void invalidate(uint32_t flags, uint32_t addr, uint32_t size) {
             s->dirty = true;
             g_stat_invalidated_surfaces++;
             next_write_seq();  // draws must check their textures again (draw's fast path)
+            next_lookup_gen();
         }
     }
 }

@@ -97,12 +97,15 @@ final class PerfStats {
         // fields after the command name in parentheses: utime and stime are the 12th and 13th
         String[] f = s.substring(s.lastIndexOf(')') + 2).split(" ");
         if (f.length < 13) return;
-        long ticks = Long.parseLong(f[11]) + Long.parseLong(f[12]);
-        long now = SystemClock.elapsedRealtime();
-        if (lastCpuTicks >= 0 && now > lastWallMs)
-            cpuPercent = 100f * (ticks - lastCpuTicks) * 1000f / ticksPerSec / (now - lastWallMs) / cores;
-        lastCpuTicks = ticks;
-        lastWallMs = now;
+        try {
+            long ticks = Long.parseLong(f[11]) + Long.parseLong(f[12]);
+            long now = SystemClock.elapsedRealtime();
+            if (lastCpuTicks >= 0 && now > lastWallMs)
+                cpuPercent = 100f * (ticks - lastCpuTicks) * 1000f / ticksPerSec / (now - lastWallMs) / cores;
+            lastCpuTicks = ticks;
+            lastWallMs = now;
+        } catch (NumberFormatException ignored) {
+        }
     }
 
     // GPU load files: Adreno's "busy total" counter, else the first number of a percentage file
@@ -131,8 +134,11 @@ final class PerfStats {
         if (gpuFile.equals(KGSL)) {
             String[] f = s.trim().split("\\s+");
             if (f.length < 2) return;
-            long busy = Long.parseLong(f[0]), total = Long.parseLong(f[1]);
-            if (total > 0) gpuPercent = 100f * busy / total;
+            try {
+                long busy = Long.parseLong(f[0]), total = Long.parseLong(f[1]);
+                if (total > 0) gpuPercent = 100f * busy / total;
+            } catch (NumberFormatException ignored) {
+            }
         } else {
             float v = firstNumber(s);
             if (v >= 0 && v <= 100) gpuPercent = v;
@@ -142,7 +148,12 @@ final class PerfStats {
     private static float firstNumber(String s) {
         if (s == null) return Float.NaN;
         java.util.regex.Matcher m = NUMBER.matcher(s);
-        return m.find() ? Float.parseFloat(m.group()) : Float.NaN;
+        if (!m.find()) return Float.NaN;
+        try {
+            return Float.parseFloat(m.group());
+        } catch (NumberFormatException e) {
+            return Float.NaN;
+        }
     }
 
     private void findZones() {
@@ -190,5 +201,58 @@ final class PerfStats {
         } catch (Exception e) {
             return null;
         }
+    }
+
+    private static volatile String[] freqPaths;
+
+    static String cpuFreqSummary() {
+        String[] paths = freqPaths;
+        if (paths == null) {
+            java.io.File dir = new java.io.File("/sys/devices/system/cpu/cpufreq");
+            java.io.File[] list = dir.listFiles((d, name) -> name.startsWith("policy"));
+            if (list == null || list.length == 0) {
+                freqPaths = new String[0];
+                return "n/a";
+            }
+            java.util.Arrays.sort(list, (a, b) -> {
+                try {
+                    return Integer.compare(Integer.parseInt(a.getName().substring(6)), Integer.parseInt(b.getName().substring(6)));
+                } catch (Exception e) {
+                    return a.getName().compareTo(b.getName());
+                }
+            });
+            java.util.ArrayList<String> ok = new java.util.ArrayList<>(list.length);
+            for (java.io.File p : list) {
+                String f = p.getAbsolutePath() + "/scaling_cur_freq";
+                if (readLine(f) != null) ok.add(f);
+            }
+            paths = ok.toArray(new String[0]);
+            freqPaths = paths;
+        }
+        if (paths.length == 0) return "n/a";
+        StringBuilder sb = new StringBuilder();
+        for (String p : paths) {
+            String s = readLine(p);
+            if (s == null) continue;
+            try {
+                int mhz = Integer.parseInt(s.trim()) / 1000;
+                if (sb.length() > 0) sb.append(',');
+                sb.append(mhz);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return sb.length() > 0 ? sb.append("MHz").toString() : "n/a";
+    }
+
+    private static String fmtVal(float v, String suffix) {
+        return Float.isNaN(v) || v < 0 ? "-" : Math.round(v) + suffix;
+    }
+
+    String verboseSysLine() {
+        update(ControlsView.PERF_CPU | ControlsView.PERF_GPU | ControlsView.PERF_TEMP_CPU
+                | ControlsView.PERF_TEMP_GPU | ControlsView.PERF_TEMP_BAT);
+        return "[sys] cpu=" + fmtVal(cpuPercent, "%") + " gpu=" + fmtVal(gpuPercent, "%")
+                + " temp=" + fmtVal(cpuTemp, "C") + "," + fmtVal(gpuTemp, "C") + "," + fmtVal(batteryTemp, "C")
+                + " freq=" + cpuFreqSummary();
     }
 }

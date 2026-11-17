@@ -4,12 +4,48 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <vector>
+#include <cstdlib>
 
 namespace gfx::rec {
 
+// Uninitialized byte buffer so command stream writes never zero-fill on resize.
 struct Stream {
-    std::vector<uint8_t> data;
+    uint8_t* ptr = nullptr;
+    size_t len = 0;
+    size_t cap = 0;
+
+    Stream() = default;
+    ~Stream() { std::free(ptr); }
+    Stream(const Stream&) = delete;
+    Stream& operator=(const Stream&) = delete;
+    Stream(Stream&& o) noexcept : ptr(o.ptr), len(o.len), cap(o.cap) {
+        o.ptr = nullptr;
+        o.len = o.cap = 0;
+    }
+    Stream& operator=(Stream&& o) noexcept {
+        if (this != &o) {
+            std::free(ptr);
+            ptr = o.ptr;
+            len = o.len;
+            cap = o.cap;
+            o.ptr = nullptr;
+            o.len = o.cap = 0;
+        }
+        return *this;
+    }
+
+    const uint8_t* data() const { return ptr; }
+    size_t size() const { return len; }
+    void clear() { len = 0; }
+    void reserve(size_t want) {
+        if (want <= cap) return;
+        size_t next = cap ? cap : 256 * 1024;
+        while (next < want) next *= 2;
+        uint8_t* p = static_cast<uint8_t*>(std::realloc(ptr, next));
+        if (!p) std::abort();
+        ptr = p;
+        cap = next;
+    }
 };
 
 bool enabled();
@@ -18,6 +54,19 @@ void begin();
 Stream finish();
 void recycle(Stream&& stream);
 void replay(const Stream& stream, VkCommandBuffer cmd);
+
+struct PassAtt {
+    VkImage img = VK_NULL_HANDLE;
+    uint8_t slot = 0;
+    bool isDepth = false;
+    bool clearLoad = false;
+    bool stencilClear = false;
+    bool simple = false;  // layers == 1 && mips == 1 && slice == 0
+};
+using ResolvePassFn = VkRenderPass (*)(const void* pfData, size_t pfSize, uint32_t flags);
+void track_pass_begin(const void* pfData, size_t pfSize, uint32_t flags, const PassAtt* atts, uint32_t count, ResolvePassFn resolve);
+void mark_current_pass_depth_readonly();
+uint64_t store_dont_care_hits();
 
 void CmdBeginRenderPass(VkCommandBuffer, const VkRenderPassBeginInfo*, VkSubpassContents);
 void CmdEndRenderPass(VkCommandBuffer);

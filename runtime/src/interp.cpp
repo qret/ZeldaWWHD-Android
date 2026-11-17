@@ -102,7 +102,7 @@ namespace interp {
 // cleanup and the pacing counters still run regardless of whether logs are on.
 static bool performance_reports() {
     static const bool on = getenv("WWHD_INTERP_PASS_STATS") || getenv("WWHD_LOG_FLIP_PACING") || getenv("WWHD_VK_STATS");
-    return on;
+    return on || platform::verbose_log();
 }
 
 // Output frame rate with interpolation: 60, 120 or 240 (in-between frames per step: fps/30 - 1).
@@ -638,18 +638,26 @@ void clipper_blend(Cpu* c, uint32_t cam, float fovy, float exact) {
 namespace interp {
 struct TevKeep { uint32_t addr; uint8_t bytes[0x1C8]; };
 std::vector<TevKeep> g_tev_kept;
+constexpr uint32_t kTevHashSize = 8192;
+uint32_t g_tev_hash[kTevHashSize] = {};
 void tevstr_put_back() {
+    if (g_tev_kept.empty()) return;
     for (auto it = g_tev_kept.rbegin(); it != g_tev_kept.rend(); ++it) memcpy(ppc_ptr(it->addr), it->bytes, sizeof it->bytes);
     g_tev_kept.clear();
+    memset(g_tev_hash, 0, sizeof g_tev_hash);
 }
 }  // namespace interp
 void interp_tevstr_keep(uint32_t tevstr) {
     using namespace interp;
     static const bool off = getenv("WWHD_INTERP_TEV_KEEP") && !atoi(getenv("WWHD_INTERP_TEV_KEEP"));
     if (off || !g_hold || !enabled() || true60::enabled() || tevstr < 0x10000000 || tevstr >= 0x50000000) return;
-    for (const auto& k : g_tev_kept)
-        if (k.addr == tevstr) return;
+    uint32_t slot = ((tevstr >> 4) * 2654435761u) & (kTevHashSize - 1);
+    while (g_tev_hash[slot]) {
+        if (g_tev_hash[slot] == tevstr) return;
+        slot = (slot + 1) & (kTevHashSize - 1);
+    }
     if (g_tev_kept.size() >= 4096) return;
+    g_tev_hash[slot] = tevstr;
     g_tev_kept.emplace_back();
     g_tev_kept.back().addr = tevstr;
     memcpy(g_tev_kept.back().bytes, ppc_ptr(tevstr), sizeof g_tev_kept.back().bytes);
@@ -1256,9 +1264,24 @@ extern "C" void hook_025A4204(Cpu* c) {
     f_025A4204_orig(c);
     interp::g_ptcl_model_draw = saved;
 }
+static uint64_t g_v_mdl_ns = 0, g_v_mdl_ubo_ns = 0;
+static uint32_t g_v_mdl_calls = 0, g_v_mdl_blend = 0;
+struct MdlScopeTimer {
+    bool on;
+    std::chrono::steady_clock::time_point t0;
+    explicit MdlScopeTimer(bool v) : on(v), t0(v ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{}) {
+        if (on) g_v_mdl_calls++;
+    }
+    ~MdlScopeTimer() {
+        if (on) g_v_mdl_ns += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    }
+};
+
 // J3DModel::viewCalc(J3DModel*)
 extern "C" void hook_027F55FC(Cpu* c) {
     using namespace interp;
+    const bool vprof = platform::verbose_log();
+    MdlScopeTimer mdlTimer(vprof);
     static const bool off = getenv("WWHD_INTERP_MODELS") && !atoi(getenv("WWHD_INTERP_MODELS"));  // debug
     if (!enabled() || off || g_ptcl_model_draw || (!g_hold && (true60::drawing_60() || g_exact_step))) {
         f_027F55FC_orig(c);
@@ -1340,8 +1363,9 @@ extern "C" void hook_027F55FC(Cpu* c) {
     }
     static const float kCut = getenv("WWHD_INTERP_MODEL_CUT") ? (float)atof(getenv("WWHD_INTERP_MODEL_CUT")) : 400.0f;
     const float t = pass_t();
-    std::vector<uint32_t> saved(cur, cur + words);
-    std::vector<uint32_t> mid(words);
+    static thread_local std::vector<uint32_t> saved, mid;
+    saved.assign(cur, cur + words);
+    mid.resize(words);
     const auto r = joints::blend(prev.data(), saved.data(), it->second.stale.size() == n ? it->second.stale.data() : nullptr, n,
                                  kCut, t, mid.data(), blend_mtx);
     // debug: WWHD_INTERP_JOINT_TRACE=1 logs (on the logic pass) the hidden joints drawn at the current
@@ -1380,7 +1404,12 @@ extern "C" void hook_027F55FC(Cpu* c) {
     f_027F55FC_orig(c);
     const uint32_t r3 = c->r[3];
     c->r[3] = model;
+    auto tUbo0 = vprof ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     f_027F5018_orig(c);  // the model's UBO update, here and now on the blended matrices
+    if (vprof) {
+        g_v_mdl_ubo_ns += (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - tUbo0).count();
+        g_v_mdl_blend++;
+    }
     c->r[3] = r3;
     memcpy(ppc_ptr(mtx), saved.data(), 4 * words);
 }
@@ -1490,8 +1519,11 @@ static bool g_wait_step = false;  // the next logic pass waits for its time
 static uint64_t g_paced_possible = 0, g_paced_holds = 0, g_paced_steps = 0, g_paced_planned = 0;
 constexpr auto kPacedStep = std::chrono::nanoseconds(33'333'333);
 // a logic pass and an in-between pass both wait for the 59.94 Hz grid (2 x 16.68 = 33.37 ms, more
-// than kPacedStep): 2 ms of slack
-constexpr auto kPacedBudget = std::chrono::nanoseconds(kPacedStep + std::chrono::milliseconds(2));
+// than kPacedStep): 5 ms of slack at 60 fps absorbs Android wakeup jitter while still catching missed
+// vsyncs (~50 ms), while 120/240 fps keeps the tight 2 ms slack
+static std::chrono::nanoseconds paced_budget() {
+    return kPacedStep + std::chrono::milliseconds(in_between() == 1 ? 5 : 2);
+}
 // start of every pass: the last pass's own duration, and the wait before a logic pass that follows
 // a dropped in-between pass (and at 120/240 fps before every logic pass that comes early)
 // The decision after a logic pass sees the time so far, but not the rest of the pass: its frame still
@@ -1525,10 +1557,23 @@ static int overruns(int last) {  // among the last `last` steps of the window
     for (int i = 0; i < std::min(last, g_window_n); i++) n += g_overrun[i];
     return n;
 }
+static unsigned g_v_overruns = 0;
+static double g_v_max_step_ms = 0;
+static double g_v_pass_ms[3] = {0, 0, 0};
+static uint32_t g_v_pass_n[3] = {0, 0, 0};
 // a step with in-between frames ended after `step`
 static void step_timed(pace_clock::duration step) {
+    const auto budget = paced_budget();
+    if (platform::verbose_log()) {
+        double sms = std::chrono::duration<double, std::milli>(step).count();
+        g_v_max_step_ms = std::max(g_v_max_step_ms, sms);
+        if (step > budget) g_v_overruns++;
+    } else {
+        g_v_overruns = 0;
+        g_v_max_step_ms = 0;
+    }
     g_overrun <<= 1;
-    g_overrun[0] = step > kPacedBudget;
+    g_overrun[0] = step > budget;
     g_window_n = std::min(g_window_n + 1, kWindow);
     if (g_probe_left > 0) {
         if (--g_probe_left > 0) return;
@@ -1544,7 +1589,7 @@ static void step_timed(pace_clock::duration step) {
         g_window_n = 0;
     }
     LOG("[interp] paced: in-between frames %s (steps over %.1f ms: %d of the last %d)", g_steps_fit ? "fit" : "left out for now",
-        std::chrono::duration<double, std::milli>(kPacedBudget).count(), overruns(kWindow), g_window_n);
+        std::chrono::duration<double, std::milli>(budget).count(), overruns(kWindow), g_window_n);
 }
 // debug: WWHD_PACE_TRACE=n logs the pacing of n passes every 1200 (durations, decisions, waits)
 static const int g_pace_trace_n = getenv("WWHD_PACE_TRACE") ? atoi(getenv("WWHD_PACE_TRACE")) : 0;
@@ -1595,7 +1640,7 @@ static int g_step_holds = 0;  // hold passes drawn in this step (a skip to the r
 static int plan_step() {
     int n = std::max(1, in_between());
     if (n > 1 && paced() && interp_on()) {
-        n = pacing::plan_in_between(n, kPacedBudget.count(), std::chrono::duration_cast<std::chrono::nanoseconds>(g_logic_avg).count(),
+        n = pacing::plan_in_between(n, paced_budget().count(), std::chrono::duration_cast<std::chrono::nanoseconds>(g_logic_avg).count(),
                                     std::chrono::duration_cast<std::chrono::nanoseconds>(g_hold_avg).count());
         g_paced_planned += n;
     }
@@ -1614,6 +1659,36 @@ static void paced_step_done(int holds) {
     if (++recentN == 60) {
         g_paced_share.store(recentHolds / float(recentPossible), std::memory_order_relaxed);
         recentHolds = recentPossible = recentN = 0;
+    }
+    static unsigned vHolds = 0, vPoss = 0, vSteps = 0, vQuiet = 0;
+    if (platform::verbose_log()) {
+        vHolds += holds;
+        vPoss += n;
+        if (++vSteps >= 30) {
+            if (vHolds < vPoss || g_v_overruns > 0 || ++vQuiet >= 4) {
+                auto vavg = [](int k) { return g_v_pass_n[k] ? g_v_pass_ms[k] / g_v_pass_n[k] : 0.0; };
+                const double totalPasses = (double)std::max(1u, vSteps + vHolds);
+                double mdlMs = g_v_mdl_ns / 1e6 / totalPasses;
+                double mdlUboMs = g_v_mdl_ubo_ns / 1e6 / totalPasses;
+                LOG("[interp] pace 1s: %.0f%% (%u/%u holds) over=%u maxStep=%.1fms logicAvg=%.1fms holdAvg=%.1fms cpu=%.2f,%.2f,%.2fms mdl=%.2fms(ubo=%.2f,%u/%u) fits=%d",
+                    100.0 * vHolds / double(vPoss), vHolds, vPoss, g_v_overruns, g_v_max_step_ms,
+                    std::chrono::duration<double, std::milli>(g_logic_avg).count(),
+                    std::chrono::duration<double, std::milli>(g_hold_avg).count(), vavg(0), vavg(1), vavg(2),
+                    mdlMs, mdlUboMs, g_v_mdl_blend, g_v_mdl_calls, (int)g_steps_fit);
+                vQuiet = 0;
+            }
+            vHolds = vPoss = vSteps = g_v_overruns = 0;
+            g_v_max_step_ms = 0;
+            g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
+            g_v_mdl_calls = g_v_mdl_blend = 0;
+            for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
+        }
+    } else {
+        vHolds = vPoss = vSteps = vQuiet = g_v_overruns = 0;
+        g_v_max_step_ms = 0;
+        g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
+        g_v_mdl_calls = g_v_mdl_blend = 0;
+        for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
     }
     if (g_paced_steps >= 300) {
         if (n > 1)
@@ -1656,10 +1731,11 @@ static void after_pass(int phase) {
     // (27-29 ms on a Snapdragon 7+ Gen 3 while moving), and as no in-between frame fit any more it was never
     // measured again: 30 fps for good.
     const auto pass = std::chrono::duration_cast<std::chrono::nanoseconds>(probe || in_between() == 1 ? vsync_tick() : g_hold_avg).count();
+    const int64_t budgetNs = paced_budget().count();
     if (g_pace_trace > 0)
         LOG("[pace] end of %s pass: %.1f ms since the logic start, hold estimate %.1f ms, steps fit %d -> %s", phase ? "hold" : "logic",
-            elapsed / 1e6, pass / 1e6, (int)g_steps_fit, !steps_fit() || pacing::next_pass(phase, g_step_n, elapsed, pass, kPacedBudget.count()) == pacing::Next::kDrop ? "drop" : "draw");
-    switch (!steps_fit() ? pacing::Next::kDrop : pacing::next_pass(phase, g_step_n, elapsed, pass, kPacedBudget.count())) {
+            elapsed / 1e6, pass / 1e6, (int)g_steps_fit, !steps_fit() || pacing::next_pass(phase, g_step_n, elapsed, pass, budgetNs) == pacing::Next::kDrop ? "drop" : "draw");
+    switch (!steps_fit() ? pacing::Next::kDrop : pacing::next_pass(phase, g_step_n, elapsed, pass, budgetNs)) {
     case pacing::Next::kHold:
         g_hold_next = true;
         g_probe = probe;
@@ -1693,7 +1769,7 @@ struct PassCpu {
 PassCpu g_pass_cpu;
 bool pass_stats() {
     static const bool on = getenv("WWHD_INTERP_PASS_STATS") != nullptr;
-    return on;
+    return on || platform::verbose_log();
 }
 double thread_cpu_ms() {  // CPU time of the calling thread (upstream: rprof::thread_cpu_ns)
     timespec ts;
@@ -1703,12 +1779,18 @@ double thread_cpu_ms() {  // CPU time of the calling thread (upstream: rprof::th
 // around one pass of the per-frame function: kind 0 logic, 1 blended hold, 2 record
 struct PassTimer {
     int kind;
+    bool active;
     double t0;
-    explicit PassTimer(int k) : kind(k), t0(pass_stats() ? thread_cpu_ms() : 0) {}
+    explicit PassTimer(int k) : kind(k), active(pass_stats()), t0(active ? thread_cpu_ms() : 0) {}
     ~PassTimer() {
-        if (!pass_stats()) return;
-        g_pass_cpu.ms[kind] += thread_cpu_ms() - t0;
+        if (!active) return;
+        double dt = thread_cpu_ms() - t0;
+        g_pass_cpu.ms[kind] += dt;
         g_pass_cpu.n[kind]++;
+        if (paced() && interp_on()) {
+            g_v_pass_ms[kind] += dt;
+            g_v_pass_n[kind]++;
+        }
     }
 };
 std::string pass_cpu_report() {
@@ -1843,15 +1925,17 @@ extern "C" void hook_0203593C(Cpu* c) {
         if (true60::enabled()) g_step_n = 1;  // (switched to true 60 within a step)
         g_hold = true;
         g_hold_frame = true;
-        PassTimer timer(record_pass() ? 2 : 1);
-        if (record_pass()) {
-            g_record_passes++;
-        } else {
-            fx_hold_blend(pass_t());  // the effects blended at logic time, at this pass's fraction
+        {
+            PassTimer timer(record_pass() ? 2 : 1);
+            if (record_pass()) {
+                g_record_passes++;
+            } else {
+                fx_hold_blend(pass_t());  // the effects blended at logic time, at this pass's fraction
+            }
+            g_in_frame = true;
+            f_0203593C_orig(c);
+            g_in_frame = false;
         }
-        g_in_frame = true;
-        f_0203593C_orig(c);
-        g_in_frame = false;
         g_hold_frame = false;
         after_pass(g_phase);
         g_hold = false;

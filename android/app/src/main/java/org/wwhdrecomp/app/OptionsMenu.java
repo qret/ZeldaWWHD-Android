@@ -1259,14 +1259,23 @@ final class OptionsMenu extends Dialog {
     // Graphics > Resolution & upscaling
     private void resolutionPage() {
         pageTitle(R.string.opt_page_res);
-        String[] dyn = new String[MainActivity.DYN_RES_MINS.length];
-        int dynCur = 0;
-        for (int i = 0; i < dyn.length; i++) {
-            int m = MainActivity.DYN_RES_MINS[i];
-            dyn[i] = m == 0 ? a.getString(R.string.opt_off) : a.getString(R.string.dyn_res_down_to, String.valueOf(m / 100f), Math.round(7.2f * m) + "p");
-            if (m == a.prefs.getInt("dyn_res_min", 0)) dynCur = i;
+        int dynVal = a.prefs.getInt("dyn_res_min", 0);
+        toggle(R.string.opt_dyn_res, R.string.opt_dyn_res_hint, dynVal > 0, on -> {
+            a.setDynResEnabled(on);
+            fill();
+        });
+        if (dynVal > 0) {
+            int n = MainActivity.DYN_RES_MINS.length - 1;
+            String[] dyn = new String[n];
+            int dynCur = 0;
+            for (int i = 0; i < n; i++) {
+                int m = MainActivity.DYN_RES_MINS[i + 1];
+                dyn[i] = a.getString(R.string.dyn_res_down_to, String.valueOf(m / 100f), Math.round(7.2f * m) + "p");
+                if (m == dynVal) dynCur = i;
+            }
+            indentNext = true;
+            choice(R.string.opt_dyn_res_min, 0, dyn, dynCur, i -> a.setDynResMin(i + 1));
         }
-        choice(R.string.opt_dyn_res, R.string.opt_dyn_res_hint, dyn, dynCur, a::setDynResMin);
         choice(R.string.opt_upscale, R.string.opt_upscale_hint, a.getResources().getStringArray(R.array.upscale_modes),
                Native.getOption("upscale"), i -> {
                    a.prefs.edit().putInt("upscale", i).apply();

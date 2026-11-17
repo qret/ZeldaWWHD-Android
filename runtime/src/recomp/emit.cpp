@@ -245,7 +245,11 @@ private:
     }
     llvm::Function* external(const std::string& name) {
         llvm::Function* f = M.getFunction(name);
-        return f ? f : llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, name, M);
+        if (!f) {
+            f = llvm::Function::Create(fnTy, llvm::Function::ExternalLinkage, name, M);
+            f->addParamAttr(0, llvm::Attribute::NoAlias);  // guest memory never aliases the register file
+        }
+        return f;
     }
     std::string import_name(uint32_t slot) { return import_symbol(P.imports.at(slot)); }
 

@@ -11,14 +11,18 @@ namespace platform {
 // name of the calling thread, as shown by debuggers and profilers (truncated to 15 characters on Linux)
 void set_thread_name(const char* name);
 // game, render and service threads: ask the OS to keep them on fast cores
-// (macOS QoS user-interactive; Android: a raised nice value and the performance hint session).
+// (macOS QoS user-interactive; Android: a raised nice value and optionally the performance hint session).
 // WWHD_NO_QOS=1 skips the priority.
-void set_thread_high_priority();
-// Android: where the render and game threads run (0 automatic, 1 performance cores, 2 prime core
+void set_thread_high_priority(bool joinPerfHint = false);
+// Android: where the render, record and game threads run (0 automatic, 1 performance cores, 2 prime core
 // for the render thread, 3 prime core for the game thread); applied periodically on each thread.
 void set_core_mode(int m);
 int core_mode();
 void apply_thread_cores(bool render);
+void apply_record_cores();
+enum class CoreRole { Game = 0, Render = 1, Record = 2 };
+void note_thread_cpu(CoreRole role);
+void format_thread_cpus(char* buf, int size);
 // game and render thread: kept on the big cores where the scheduler places threads by load alone
 // (no performance hint session: Android 12 and older, or the device refuses one). Without the
 // session's guidance, a lighter render thread or the game thread drifts to the little cores (Snapdragon 855:
@@ -29,8 +33,9 @@ void apply_thread_cores(bool render);
 void prefer_big_cores(bool game);
 // once per frame shown (render thread): reports the frame's CPU work of the game, render and present
 // threads to Android's performance hint session (no-op elsewhere); framesPerStep: frames shown per
-// 30 Hz game step (frame interpolation: 2 at 60 fps), which divides the target
-void perf_hint_frame(int framesPerStep = 1);
+// 30 Hz game step (frame interpolation: 2 at 60 fps), which divides the target; frameLate: boost
+// tightness when recent frames missed their budget
+void perf_hint_frame(int framesPerStep = 1, bool frameLate = false);
 // the busiest of those threads' CPU time over the last frame shown, ns (0: no hint session, unknown)
 int64_t last_busiest_ns();
 // bounds of the calling thread's stack: [lo, hi)

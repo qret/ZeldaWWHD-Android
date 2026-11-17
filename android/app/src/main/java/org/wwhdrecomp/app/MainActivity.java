@@ -130,6 +130,16 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
             packFileSwitch(f);
             firstStartMessage();
             checkMemory();
+            if (started && resumed && prefs.getBoolean("verbose_log", false)) {
+                if (++sysLogTicks >= 8) {
+                    sysLogTicks = 0;
+                    if (sysLogPerf == null) sysLogPerf = new PerfStats(MainActivity.this);
+                    Native.logLine(sysLogPerf.verboseSysLine());
+                }
+            } else {
+                sysLogTicks = 0;
+                sysLogPerf = null;
+            }
             if (controls != null && !benchRunning && tour == null) {
                 int[] ts = Native.touchState();
                 controls.ringHint(ts);
@@ -162,6 +172,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         }
     };
     private final android.os.Handler frontHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private PerfStats sysLogPerf;
+    private int sysLogTicks;
     private static final float TV_ASPECT = 16f / 9f, DRC_ASPECT = 854f / 480f;
 
     SharedPreferences prefs;
@@ -1125,6 +1137,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.start(gameDir(), new File(play, "save").getAbsolutePath(),
                 new File(getNoBackupFilesDir(), "shadercache").getAbsolutePath(), base.getAbsolutePath());
         started = true;
+        updateGameState(true);
         applyOptions();
         // Game > Skip the title screen: the logos go straight to the file select (mods/warp.cpp; B there still leads
         // to the title); not for the benchmark (it warps from the title)
@@ -3543,11 +3556,37 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     // ------------------------------------------------------------------ lifecycle
     private boolean resumed;
+    private int lastGameStateMode = -1;
+    private boolean gameModeLogged;
+
+    @android.annotation.TargetApi(33)
+    private static final class GameStateApi33 {
+        static void apply(MainActivity act, boolean activeGameplay) {
+            android.app.GameManager gm = act.getSystemService(android.app.GameManager.class);
+            if (gm == null) return;
+            if (!act.gameModeLogged) {
+                act.gameModeLogged = true;
+                Log.i(TAG, "[app] Android game mode: " + gm.getGameMode());
+            }
+            int mode = activeGameplay
+                    ? android.app.GameState.MODE_GAMEPLAY_UNINTERRUPTIBLE
+                    : android.app.GameState.MODE_NONE;
+            if (mode == act.lastGameStateMode) return;
+            act.lastGameStateMode = mode;
+            gm.setGameState(new android.app.GameState(false, mode));
+        }
+    }
+
+    private void updateGameState(boolean activeGameplay) {
+        if (android.os.Build.VERSION.SDK_INT < 33) return;
+        GameStateApi33.apply(this, activeGameplay);
+    }
 
     @Override
     protected void onPause() {
         super.onPause();
         resumed = false;
+        if (started) updateGameState(false);
         if (itemRing != null) itemRing.cancel();  // a paused game can't save
         if (songs != null) songs.pause();
         // Android may end the app any time once it's in the background, without a word: the moment it
@@ -3572,6 +3611,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         if (started) {
             Native.setPaused(false);
             Native.setBackgroundPaused(false);
+            updateGameState(true);
             startMotion();
         }
         if (controls != null) controls.resumed();
@@ -3788,8 +3828,22 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     static final int[] DYN_RES_MINS = {0, 100, 75, 60, 50, 40};
 
     void setDynResMin(int i) {
-        prefs.edit().putInt("dyn_res_min", DYN_RES_MINS[i]).apply();
-        Native.setOption("dyn_res_min", DYN_RES_MINS[i]);
+        int v = DYN_RES_MINS[i];
+        SharedPreferences.Editor e = prefs.edit().putInt("dyn_res_min", v);
+        if (v > 0) e.putInt("dyn_res_last", v);
+        e.apply();
+        Native.setOption("dyn_res_min", v);
+        controls.resetPerfAverage();
+    }
+
+    void setDynResEnabled(boolean on) {
+        int cur = prefs.getInt("dyn_res_min", 0);
+        int v = on ? prefs.getInt("dyn_res_last", 60) : 0;
+        if (on && v <= 0) v = 60;
+        SharedPreferences.Editor e = prefs.edit().putInt("dyn_res_min", v);
+        if (!on && cur > 0) e.putInt("dyn_res_last", cur);
+        e.apply();
+        Native.setOption("dyn_res_min", v);
         controls.resetPerfAverage();
     }
 

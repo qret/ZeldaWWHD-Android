@@ -39,43 +39,43 @@ size_t align_up(size_t n, size_t a) { return (n + a - 1) & ~(a - 1); }
 struct Writer {
     size_t start;
     size_t cursor;
-    std::vector<uint8_t>& data;
+    Stream& stream;
     explicit Writer(Op op, size_t payloadCapacity = 0)
-        : start(g_stream.data.size()), cursor(start), data(g_stream.data) {
-        // Grow once per record. The default covers all fixed commands and common small arrays;
-        // variable-sized wrappers pass their exact payload size below.
-        data.resize(align_up(start + sizeof(Header) + payloadCapacity + 16, alignof(uint64_t)));
+        : start(g_stream.len), cursor(start), stream(g_stream) {
+        // Reserve without zero-filling; exact byte length is committed on destruction.
+        stream.reserve(align_up(start + sizeof(Header) + payloadCapacity + 16, alignof(uint64_t)));
         Header h{op, 0, 0};
         put(h);
     }
     void ensure(size_t end) {
-        if (end > data.size()) data.resize(align_up(end + 32, alignof(uint64_t)));
+        if (end > stream.cap) stream.reserve(align_up(end + 32, alignof(uint64_t)));
     }
     template <class T> void put(const T& v) {
         static_assert(std::is_trivially_copyable_v<T>);
         size_t p = align_up(cursor, alignof(T));
         ensure(p + sizeof(T));
-        memcpy(data.data() + p, &v, sizeof(T));
+        memcpy(stream.ptr + p, &v, sizeof(T));
         cursor = p + sizeof(T);
     }
     template <class T> void array(const T* v, uint32_t n) {
         if (!n) return;
         size_t p = align_up(cursor, alignof(T));
         ensure(p + sizeof(T) * n);
-        memcpy(data.data() + p, v, sizeof(T) * n);
+        memcpy(stream.ptr + p, v, sizeof(T) * n);
         cursor = p + sizeof(T) * n;
     }
     void bytes(const void* v, uint32_t n) {
         if (!n) return;
         size_t p = cursor;
         ensure(p + n);
-        memcpy(data.data() + p, v, n);
+        memcpy(stream.ptr + p, v, n);
         cursor = p + n;
     }
     ~Writer() {
         size_t end = align_up(cursor, alignof(uint64_t));
-        data.resize(end);
-        reinterpret_cast<Header*>(data.data() + start)->size = static_cast<uint32_t>(end - start);
+        ensure(end);
+        stream.len = end;
+        reinterpret_cast<Header*>(stream.ptr + start)->size = static_cast<uint32_t>(end - start);
     }
 };
 
@@ -125,6 +125,102 @@ template <class T> void clear_pnext(T* v, uint32_t n) {
     for (uint32_t i = 0; i < n; i++) v[i].pNext = nullptr;
 }
 
+// Track attachment clears/reads inside each recorded stream so storeOp = STORE can be safely
+// converted to DONT_CARE when an attachment is cleared again before any read/transfer/stream end.
+enum class ImgEvType : uint8_t {
+    Read,
+    ClearColor,
+    ClearDepth,
+    PassLoad,
+    PassClearColor,
+    PassClearDepth,
+    OpaqueBarrier,
+};
+struct ImgEv {
+    ImgEvType type;
+    VkImage img;
+};
+struct TrackedPass {
+    size_t biOffset = 0;
+    size_t eventEnd = 0;
+    uint32_t flags = 0;
+    uint32_t count = 0;
+    bool depthReadOnly = false;
+    PassAtt atts[9]{};
+    uint8_t pfData[48]{};
+    size_t pfSize = 0;
+    ResolvePassFn resolve = nullptr;
+};
+struct PendingPass {
+    bool valid = false;
+    uint32_t flags = 0;
+    uint32_t count = 0;
+    PassAtt atts[9]{};
+    uint8_t pfData[48]{};
+    size_t pfSize = 0;
+    ResolvePassFn resolve = nullptr;
+};
+std::vector<ImgEv> g_img_events;
+std::vector<TrackedPass> g_tracked_passes;
+PendingPass g_pending_pass;
+std::atomic<uint64_t> g_store_dont_care_hits{0};
+
+void note_barrier_events(uint32_t imgCount, const VkImageMemoryBarrier* imgs) {
+    for (uint32_t i = 0; i < imgCount; i++) {
+        VkImageLayout nl = imgs[i].newLayout;
+        if (nl == VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL || nl == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL ||
+            nl == VK_IMAGE_LAYOUT_GENERAL || nl == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR ||
+            nl == VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL) {
+            g_img_events.push_back({ImgEvType::Read, imgs[i].image});
+        }
+    }
+}
+
+void optimize_store_ops() {
+    static const bool disabled = getenv("WWHD_NO_DONT_CARE") != nullptr;
+    if (disabled || g_tracked_passes.empty()) return;
+    // Matches bit layout in vk_draw.cpp: kStoreDontCareColor(i) = 1u << (20 + i), kStoreDontCareDepth = 1u << 28,
+    // kStoreNoneDepth = 1u << 29.
+    constexpr uint32_t kStoreDontCareDepthBit = 1u << 28;
+    constexpr uint32_t kStoreNoneDepthBit = 1u << 29;
+    for (const TrackedPass& p : g_tracked_passes) {
+        if (!p.resolve || p.biOffset + sizeof(VkRenderPassBeginInfo) > g_stream.len) continue;
+        uint32_t newFlags = p.flags;
+        for (uint32_t k = 0; k < p.count; k++) {
+            const PassAtt& att = p.atts[k];
+            const uint32_t dcBit = att.isDepth ? kStoreDontCareDepthBit : (1u << (20 + att.slot));
+            if (!att.simple || !att.img) continue;
+            for (size_t e = p.eventEnd; e < g_img_events.size(); e++) {
+                const ImgEv& ev = g_img_events[e];
+                if (ev.type == ImgEvType::OpaqueBarrier) break;
+                if (ev.img != att.img) continue;
+                if (ev.type == ImgEvType::Read || ev.type == ImgEvType::PassLoad) break;
+                if (!att.isDepth && (ev.type == ImgEvType::ClearColor || ev.type == ImgEvType::PassClearColor)) {
+                    newFlags |= dcBit;
+                    break;
+                }
+                if (att.isDepth && (ev.type == ImgEvType::ClearDepth || ev.type == ImgEvType::PassClearDepth)) {
+                    newFlags |= dcBit;
+                    break;
+                }
+            }
+            if (att.isDepth && att.simple && !(newFlags & kStoreDontCareDepthBit) && p.depthReadOnly)
+                newFlags |= kStoreNoneDepthBit;
+        }
+        if (newFlags != p.flags) {
+            VkRenderPass newRp = p.resolve(p.pfData, p.pfSize, newFlags);
+            if (newRp != VK_NULL_HANDLE) {
+                VkRenderPassBeginInfo bi;
+                memcpy(&bi, g_stream.ptr + p.biOffset, sizeof(bi));
+                bi.renderPass = newRp;
+                memcpy(g_stream.ptr + p.biOffset, &bi, sizeof(bi));
+                if (g_store_dont_care_hits.fetch_add(1, std::memory_order_relaxed) == 0)
+                    LOG("[vk] render-pass storeOp=DONT_CARE optimization active");
+            }
+        }
+    }
+}
+
 }  // namespace
 
 // On with every driver. With Qualcomm's own driver on a Snapdragon 7+ Gen 3 (Adreno 732, driver v762) the render
@@ -152,22 +248,77 @@ void begin() {
         g_stream = std::move(g_free_streams.back());
         g_free_streams.pop_back();
     }
-    g_stream.data.clear();
-    if (g_stream.data.capacity() < 256 * 1024) g_stream.data.reserve(256 * 1024);
+    g_stream.clear();
+    g_stream.reserve(256 * 1024);
+    g_img_events.clear();
+    g_tracked_passes.clear();
+    g_pending_pass.valid = false;
 }
-Stream finish() { Stream out = std::move(g_stream); g_stream = {}; return out; }
+void track_pass_begin(const void* pfData, size_t pfSize, uint32_t flags, const PassAtt* atts, uint32_t count, ResolvePassFn resolve) {
+    if (!pfData || pfSize > sizeof(g_pending_pass.pfData) || count > 9) {
+        g_pending_pass.valid = false;
+        return;
+    }
+    g_pending_pass.valid = true;
+    g_pending_pass.flags = flags;
+    g_pending_pass.count = count;
+    g_pending_pass.pfSize = pfSize;
+    g_pending_pass.resolve = resolve;
+    memcpy(g_pending_pass.pfData, pfData, pfSize);
+    for (uint32_t i = 0; i < count; i++) g_pending_pass.atts[i] = atts[i];
+}
+void mark_current_pass_depth_readonly() {
+    if (!g_tracked_passes.empty()) g_tracked_passes.back().depthReadOnly = true;
+}
+uint64_t store_dont_care_hits() { return g_store_dont_care_hits.load(std::memory_order_relaxed); }
+Stream finish() {
+    optimize_store_ops();
+    g_img_events.clear();
+    g_tracked_passes.clear();
+    g_pending_pass.valid = false;
+    Stream out = std::move(g_stream);
+    g_stream = Stream{};
+    return out;
+}
 void recycle(Stream&& stream) {
-    stream.data.clear();
+    stream.clear();
     std::lock_guard<std::mutex> lk(g_free_mutex);
     g_free_streams.push_back(std::move(stream));
 }
 
 void CmdBeginRenderPass(VkCommandBuffer cmd, const VkRenderPassBeginInfo* info, VkSubpassContents contents) {
     if (!deferred(cmd)) return vkCmdBeginRenderPass(cmd, info, contents);
+    size_t biOffset = align_up(g_stream.len + sizeof(Header), alignof(VkRenderPassBeginInfo));
     VkRenderPassBeginInfo copy = *info;
     copy.pNext = nullptr; copy.pClearValues = nullptr;
-    Writer w(Op::BeginRenderPass, sizeof(copy) + sizeof(contents) + sizeof(VkClearValue) * info->clearValueCount);
-    w.put(copy); w.put(contents); w.array(info->pClearValues, info->clearValueCount);
+    {
+        Writer w(Op::BeginRenderPass, sizeof(copy) + sizeof(contents) + sizeof(VkClearValue) * info->clearValueCount);
+        w.put(copy); w.put(contents); w.array(info->pClearValues, info->clearValueCount);
+    }
+    if (g_pending_pass.valid) {
+        TrackedPass tp{};
+        tp.biOffset = biOffset;
+        tp.flags = g_pending_pass.flags;
+        tp.count = g_pending_pass.count;
+        tp.pfSize = g_pending_pass.pfSize;
+        tp.resolve = g_pending_pass.resolve;
+        memcpy(tp.pfData, g_pending_pass.pfData, tp.pfSize);
+        for (uint32_t i = 0; i < tp.count; i++) {
+            tp.atts[i] = g_pending_pass.atts[i];
+            const PassAtt& a = tp.atts[i];
+            if (!a.img) continue;
+            if (a.clearLoad) {
+                g_img_events.push_back({a.isDepth ? ImgEvType::PassClearDepth : ImgEvType::PassClearColor, a.img});
+            } else {
+                g_img_events.push_back({ImgEvType::PassLoad, a.img});
+            }
+        }
+        tp.eventEnd = g_img_events.size();
+        g_tracked_passes.push_back(tp);
+        g_pending_pass.valid = false;
+    } else {
+        g_img_events.push_back({ImgEvType::OpaqueBarrier, VK_NULL_HANDLE});
+    }
 }
 void CmdEndRenderPass(VkCommandBuffer cmd) {
     if (!deferred(cmd)) return vkCmdEndRenderPass(cmd);
@@ -248,6 +399,7 @@ void CmdPipelineBarrier(VkCommandBuffer cmd, VkPipelineStageFlags src, VkPipelin
                         uint32_t memCount, const VkMemoryBarrier* mem, uint32_t bufCount, const VkBufferMemoryBarrier* buf,
                         uint32_t imgCount, const VkImageMemoryBarrier* img) {
     if (!deferred(cmd)) return vkCmdPipelineBarrier(cmd, src, dst, deps, memCount, mem, bufCount, buf, imgCount, img);
+    note_barrier_events(imgCount, img);
     Writer w(Op::PipelineBarrier, sizeof(PipelineBarrier) + sizeof(VkMemoryBarrier) * memCount +
              sizeof(VkBufferMemoryBarrier) * bufCount + sizeof(VkImageMemoryBarrier) * imgCount);
     w.put(PipelineBarrier{src, dst, deps, memCount, bufCount, imgCount});
@@ -259,6 +411,7 @@ void CmdCopyImage(VkCommandBuffer cmd, VkImage src, VkImageLayout srcLayout, VkI
     if (!deferred(cmd)) {
         vkCmdCopyImage(cmd, src, srcLayout, dst, dstLayout, count, regions);
     } else {
+        g_img_events.push_back({ImgEvType::Read, src});
         Writer w(Op::CopyImage, sizeof(CopyImage) + sizeof(VkImageCopy) * count);
         w.put(CopyImage{src, srcLayout, dst, dstLayout, count}); w.array(regions, count);
     }
@@ -269,6 +422,7 @@ void CmdCopyImage2(VkCommandBuffer cmd, const VkCopyImageInfo2* info) {
     if (!deferred(cmd)) {
         vkCmdCopyImage2(cmd, info);
     } else {
+        g_img_events.push_back({ImgEvType::Read, info->srcImage});
         VkCopyImageInfo2 copy = *info; copy.pNext = nullptr; copy.pRegions = nullptr;
         Writer w(Op::CopyImage2, sizeof(copy) + sizeof(VkImageCopy2) * info->regionCount); w.put(copy); w.array(info->pRegions, info->regionCount);
     }
@@ -280,6 +434,7 @@ void CmdBlitImage(VkCommandBuffer cmd, VkImage src, VkImageLayout srcLayout, VkI
     if (!deferred(cmd)) {
         vkCmdBlitImage(cmd, src, srcLayout, dst, dstLayout, count, regions, filter);
     } else {
+        g_img_events.push_back({ImgEvType::Read, src});
         Writer w(Op::BlitImage, sizeof(BlitImage) + sizeof(VkImageBlit) * count);
         w.put(BlitImage{src, srcLayout, dst, dstLayout, count, filter}); w.array(regions, count);
     }
@@ -291,6 +446,7 @@ void CmdCopyBufferToImage(VkCommandBuffer cmd, VkBuffer buffer, VkImage image, V
     if (!deferred(cmd)) {
         vkCmdCopyBufferToImage(cmd, buffer, image, layout, count, regions);
     } else {
+        g_img_events.push_back({ImgEvType::Read, image});
         Writer w(Op::CopyBufferToImage, sizeof(CopyBufferImage) + sizeof(VkBufferImageCopy) * count);
         w.put(CopyBufferImage{buffer, image, layout, count}); w.array(regions, count);
     }
@@ -302,6 +458,7 @@ void CmdCopyImageToBuffer(VkCommandBuffer cmd, VkImage image, VkImageLayout layo
     if (!deferred(cmd)) {
         vkCmdCopyImageToBuffer(cmd, image, layout, buffer, count, regions);
     } else {
+        g_img_events.push_back({ImgEvType::Read, image});
         Writer w(Op::CopyImageToBuffer, sizeof(CopyImageBuffer) + sizeof(VkBufferImageCopy) * count);
         w.put(CopyImageBuffer{image, layout, buffer, count}); w.array(regions, count);
     }
@@ -313,6 +470,8 @@ void CmdClearColorImage(VkCommandBuffer cmd, VkImage image, VkImageLayout layout
     if (!deferred(cmd)) {
         vkCmdClearColorImage(cmd, image, layout, color, count, ranges);
     } else {
+        if (count > 0 && ranges[0].baseMipLevel == 0 && ranges[0].baseArrayLayer == 0 && (ranges[0].aspectMask & VK_IMAGE_ASPECT_COLOR_BIT))
+            g_img_events.push_back({ImgEvType::ClearColor, image});
         Writer w(Op::ClearColorImage, sizeof(ClearColor) + sizeof(VkImageSubresourceRange) * count);
         w.put(ClearColor{image, layout, *color, count}); w.array(ranges, count);
     }
@@ -330,6 +489,8 @@ void CmdClearDepthStencilImage(VkCommandBuffer cmd, VkImage image, VkImageLayout
     if (!deferred(cmd)) {
         vkCmdClearDepthStencilImage(cmd, image, layout, value, count, ranges);
     } else {
+        if (count > 0 && ranges[0].baseMipLevel == 0 && ranges[0].baseArrayLayer == 0 && (ranges[0].aspectMask & VK_IMAGE_ASPECT_DEPTH_BIT))
+            g_img_events.push_back({ImgEvType::ClearDepth, image});
         Writer w(Op::ClearDepthStencilImage, sizeof(ClearDepth) + sizeof(VkImageSubresourceRange) * count);
         w.put(ClearDepth{image, layout, *value, count}); w.array(ranges, count);
     }
@@ -486,9 +647,9 @@ void replay(const Stream& stream, VkCommandBuffer cmd) {
     const bool crumbs = crumbs_enabled();
     if (crumbs) g_crumb_stream++;
     size_t at = 0;
-    while (at < stream.data.size()) {
-        Header h; memcpy(&h, stream.data.data() + at, sizeof(h));
-        Reader r{stream.data.data() + at, sizeof(Header)};
+    while (at < stream.size()) {
+        Header h; memcpy(&h, stream.data() + at, sizeof(h));
+        Reader r{stream.data() + at, sizeof(Header)};
         switch (h.op) {
         case Op::BeginRenderPass: { auto v = r.get<VkRenderPassBeginInfo>(); auto c = r.get<VkSubpassContents>();
             v.pClearValues = r.array<VkClearValue>(v.clearValueCount); vkCmdBeginRenderPass(cmd, &v, c);

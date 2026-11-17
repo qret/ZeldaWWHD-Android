@@ -1,7 +1,7 @@
 // Display vsync timestamps from AChoreographer, fed to the guest vsync clock (gx2_core.cpp).
 // The refresh period is measured from the timestamps: the median of the last intervals (a missed
 // frame or a late callback only adds outliers), snapped to the panel's nominal rate when it is
-// within 0.6% of one, so the guest clock runs at exactly 60 Hz instead of following the jitter.
+// within 1.2% of one, so the guest clock runs at exactly 60 Hz instead of following minor panel skew.
 #include "display_vsync.h"
 
 #include <android/choreographer.h>
@@ -33,7 +33,7 @@ int64_t measure() {
     int64_t med = v[n / 2];
     for (double hz : {30.0, 60.0, 90.0, 120.0, 144.0}) {
         int64_t nominal = (int64_t)(1e9 / hz + 0.5);
-        if (std::abs(med - nominal) * 1000 < nominal * 6) return nominal;
+        if (std::abs(med - nominal) * 1000 < nominal * 12) return nominal;
     }
     return med;
 }

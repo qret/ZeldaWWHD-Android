@@ -51,10 +51,12 @@ static uint64_t content_hash(const uint8_t* p, size_t n) {
 }
 
 static uint64_t g_write_seq = 0;
+static uint64_t g_lookup_gen = 0;
 static std::vector<Surface*> g_linear_targets;  // linear-aligned colour render targets (never freed: see evict_unused_textures)
 static Surface* adopt_newer_alias(Surface* s);
 uint64_t next_write_seq() { return ++g_write_seq; }
 uint64_t write_seq() { return g_write_seq; }
+void next_lookup_gen() { ++g_lookup_gen; }
 
 // image shape for a surface: Vulkan image type, natural view type, layers, depth
 static void image_shape(uint32_t dim, uint32_t slices, bool forRendering, VkImageType& type, VkImageViewType& view, uint32_t& layers,
@@ -355,12 +357,15 @@ Surface* find_or_create_surface(const SurfaceDesc& d, bool forRendering) {
         LOG("[surface] %s %08X %ux%u x%u format %X tile %u", s->isDepth ? "depth" : "color", s->addr, s->width, s->height,
             s->slices, s->format, s->tileMode);
     Surface* raw = s.get();
-    // another format view of the same texel bits at this address (adopt_newer_alias)
-    if (!raw->isDepth)
-        for (auto it = range.first; it != range.second; ++it)
-            if (!it->second->isDepth && (it->second->format & 0x3F) == (raw->format & 0x3F)) raw->aliased = it->second->aliased = true;
+    // another surface or format view at this address (adopt_newer_alias, sampled_texture lookup cache)
+    for (auto it = range.first; it != range.second; ++it) {
+        raw->sharedAddr = it->second->sharedAddr = true;
+        if (!raw->isDepth && !it->second->isDepth && (it->second->format & 0x3F) == (raw->format & 0x3F))
+            raw->aliased = it->second->aliased = true;
+    }
     raw->lastSampledFrame = R.frame;
     R.surfaces.emplace(d.addr, std::move(s));
+    next_lookup_gen();
     if (forRendering && !raw->isDepth && raw->tileMode == (uint32_t)Latte::E_HWTILEMODE::TM_LINEAR_ALIGNED) g_linear_targets.push_back(raw);
     surfaces_changed();
     return raw;
@@ -784,6 +789,7 @@ struct TexLookup {
     bool depthSampler;
     SurfaceDesc d;  // what the words describe (the mip chain is applied on every hit)
     uint64_t writeSeq;
+    uint64_t lookupGen;
     size_t surfaces;
     Surface* s;
     bool used;
@@ -795,8 +801,9 @@ Surface* sampled_texture(const uint32_t* w, bool isDepthSampler, uint32_t maxLev
     uint64_t key = 0x9E3779B97F4A7C15ull;
     for (int i = 0; i < 7; i++) key = (key ^ w[i]) * 0xFF51AFD7ED558CCDull;
     TexLookup& tl = g_tex_lookups[(key ^ (key >> 29)) & 511];
-    if (tl.used && tl.writeSeq == g_write_seq && tl.surfaces == R.surfaces.size() && tl.depthSampler == isDepthSampler &&
-        memcmp(tl.w, w, sizeof tl.w) == 0) {
+    if (tl.used && tl.surfaces == R.surfaces.size() && tl.depthSampler == isDepthSampler &&
+        memcmp(tl.w, w, sizeof tl.w) == 0 &&
+        (tl.writeSeq == g_write_seq || (tl.lookupGen == g_lookup_gen && tl.s && !tl.s->gpuWritten && !tl.s->sharedAddr))) {
         Surface* s = check_texture(tl.s);
         if (s && s->gpuWritten && tl.d.dim == (uint32_t)Latte::E_DIM::DIM_3D) return with_volume(s, tl.d);
         if (s && s->gpuWritten && tl.d.mips > 1 && !isDepthSampler) return with_mip_chain(s, tl.d, maxLevels);
@@ -855,6 +862,7 @@ Surface* sampled_texture(const uint32_t* w, bool isDepthSampler, uint32_t maxLev
     tl.depthSampler = isDepthSampler;
     tl.d = d;
     tl.writeSeq = g_write_seq;  // after the check: an upload counts as a write
+    tl.lookupGen = g_lookup_gen;
     tl.surfaces = R.surfaces.size();
     tl.s = s;
     tl.used = true;
@@ -949,7 +957,9 @@ void evict_unused_textures() {
         it = R.surfaces.erase(it);
     }
     retire_images(imgs);
+    memset(g_tex_lookups, 0, sizeof g_tex_lookups);
     next_write_seq();  // texture lookups and the draw's fast path keep Surface pointers: look again
+    next_lookup_gen();
     surfaces_changed();
     LOG("[gfx] freed %zu unused textures (%llu MB; %llu MB of textures left, budget %llu MB%s)", drop.size(),
         (unsigned long long)(freed >> 20), (unsigned long long)((total - freed) >> 20), (unsigned long long)(budget >> 20),
