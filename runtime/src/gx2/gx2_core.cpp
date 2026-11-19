@@ -671,7 +671,10 @@ static uint64_t vsync_index() {
 }
 static std::chrono::steady_clock::time_point vsync_time(uint64_t n) {
     std::lock_guard<std::mutex> lk(g_clock_mutex);
-    double s = (double)(n - g_clock_base_index) * (double)g_clock_period_ns * 1e-9 / g_clock_rate;
+    const int64_t dn = (int64_t)n - (int64_t)g_clock_base_index;
+    if (g_clock_rate == 1.0)
+        return std::chrono::steady_clock::time_point(std::chrono::nanoseconds(g_clock_base_ns + dn * g_clock_period_ns));
+    double s = (double)dn * (double)g_clock_period_ns * 1e-9 / g_clock_rate;
     return std::chrono::steady_clock::time_point(std::chrono::nanoseconds(g_clock_base_ns)) +
            std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(s));
 }
@@ -685,6 +688,17 @@ void set_clock_rate(double rate) {
     g_clock_rate = rate;
 }
 }  // namespace gx2
+
+// Advance the phase anchor by whole periods so it stays near `now` without changing vsync_index_at(now)
+static void align_clock_anchor(int64_t now, uint64_t minIdx) {
+    int64_t k = (now - g_clock_base_ns) / g_clock_period_ns;
+    if (k > 0) {
+        g_clock_base_index += (uint64_t)k;
+        g_clock_base_ns += k * g_clock_period_ns;
+    }
+    uint64_t afterIdx = vsync_index_at(now);
+    if (afterIdx < minIdx) g_clock_base_index += (minIdx - afterIdx);
+}
 
 // called by display_vsync.cpp (AChoreographer timestamps in CLOCK_MONOTONIC / steady_clock ns)
 void gx2_display_vsync(int64_t vsync_ns, int64_t display_period) {
@@ -703,7 +717,9 @@ void gx2_display_vsync(int64_t vsync_ns, int64_t display_period) {
     int64_t period = n * display_period;
     std::lock_guard<std::mutex> lk(g_clock_mutex);
     if (g_clock_rate != 1.0) return;
+    static bool lockedToDisplay = false;
     if (std::abs(period - target) * 50 > target) {
+        lockedToDisplay = false;
         if (g_clock_period_ns != target) {
             int64_t now = steady_ns();
             g_clock_base_index = vsync_index_at(now);
@@ -712,17 +728,30 @@ void gx2_display_vsync(int64_t vsync_ns, int64_t display_period) {
         }
         return;
     }
-    if (std::abs(period - g_clock_period_ns) * 200 > period) {
-        g_clock_base_index = vsync_index_at(steady_ns());
-        g_clock_base_ns = vsync_ns;
+    // Snap even small differences (e.g. 60.00 Hz display vs 59.94 Hz NTSC = 0.1%) so the guest
+    // vsync clock does not drift by one frame every ~16 s against AChoreographer and FIFO present.
+    if (!lockedToDisplay || std::abs(period - g_clock_period_ns) > 1000) {
+        int64_t now = steady_ns();
+        uint64_t curIdx = vsync_index_at(now);
+        int64_t k = (now - vsync_ns) / period;
+        int64_t anchor = vsync_ns + k * period;
+        if (anchor > now) anchor -= period;
+        g_clock_base_index = curIdx;
+        g_clock_base_ns = anchor;
         g_clock_period_ns = period;
+        lockedToDisplay = true;
         LOG("[gx2] vsync locked to the display: %.2f Hz (%lld x %.2f Hz)", 1e9 / period, (long long)n, 1e9 / display_period);
         return;
     }
     int64_t err = (vsync_ns - g_clock_base_ns) % display_period;
     if (err < 0) err += display_period;
     if (err > display_period / 2) err -= display_period;
-    if (std::abs(err) > 100000) g_clock_base_ns += err / 4;
+    if (std::abs(err) > 100000) {
+        int64_t now = steady_ns();
+        uint64_t prevIdx = vsync_index_at(now);
+        g_clock_base_ns += err / 4;
+        align_clock_anchor(now, prevIdx);
+    }
 }
 
 static void update_flips() {  // g_flip_mutex held
@@ -1030,7 +1059,14 @@ HLE(gx2, GX2GetSwapStatus) {
 }
 HLE(gx2, GX2SetSwapInterval) { g_swap_interval = std::max<uint32>(arg(c, 0), 1); }
 HLE(gx2, GX2WaitForVsync) {
-    threads::park_sleep_until(vsync_time(vsync_index() + 1));
+    const uint64_t target = vsync_index() + 1;
+    threads::park_sleep_until(vsync_time(target));
+    if (vsync_index() < target) {
+        const auto targetTp = vsync_time(target);
+        const auto rem = targetTp - std::chrono::steady_clock::now();
+        if (rem > std::chrono::nanoseconds::zero() && rem <= std::chrono::milliseconds(2))
+            threads::park_sleep_until(targetTp);
+    }
     std::lock_guard<std::mutex> lk(g_flip_mutex);
     update_flips();
     static uint64_t calls = 0;
