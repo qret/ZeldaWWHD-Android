@@ -26,10 +26,15 @@ final class MotionInput implements SensorEventListener {
     private boolean fromController;
     private InputDevice controller;  // the source, if a controller
     private boolean running;
-    // latest accelerometer sample (source axes, m/s²) and the last gyro time
+    // latest sample, in the source axes (m/s^2), last gyro timestamp, and auto-detected IMU offset
+    private static final String PREFS = "settings", PREF_AXIS_OFFSET = "motion_axis_offset", PREF_AXIS_SIG = "motion_axis_sig";
     private final float[] acc = new float[3];
     private boolean haveAcc;
     private long lastGyroNs;
+    private int axisOffset;      // 0..3 extra 90-degree CCW turns for devices whose IMU doesn't match display rotation
+    private boolean axisLocked;
+    private final float[] axisVotes = new float[4];
+    private String axisSig;
 
     /** where the samples go: the runtime, or a TV (PadActivity: this device as its GamePad) */
     interface Sink { void sample(float dt, float gx, float gy, float gz, float ax, float ay, float az); }
@@ -60,6 +65,21 @@ final class MotionInput implements SensorEventListener {
         if (g == null || a == null) return;
         haveAcc = false;
         lastGyroNs = 0;
+        axisOffset = 0;
+        axisLocked = false;
+        axisSig = null;
+        java.util.Arrays.fill(axisVotes, 0f);
+        if (!fromController) {
+            axisSig = g.getName() + "|" + Build.FINGERPRINT;
+            android.content.SharedPreferences p = activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE);
+            if (axisSig.equals(p.getString(PREF_AXIS_SIG, null))) {
+                int saved = p.getInt(PREF_AXIS_OFFSET, -1);
+                if (saved >= 0 && saved <= 3) {
+                    axisOffset = saved;
+                    axisLocked = true;
+                }
+            }
+        }
         if ((activity.getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
             android.util.Log.d("wwhd", "motion from " + (fromController ? c.getName() : "this device") + ": " + g.getName());
         sensors.registerListener(this, a, SensorManager.SENSOR_DELAY_GAME, handler);
@@ -87,6 +107,53 @@ final class MotionInput implements SensorEventListener {
         return d.getSensorManager();
     }
 
+    static void clearAutoAxis(Activity a) {
+        a.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
+                .remove(PREF_AXIS_OFFSET).remove(PREF_AXIS_SIG).apply();
+    }
+
+    private int displayRotation() {
+        return activity.getDisplay() != null ? activity.getDisplay().getRotation() : Surface.ROTATION_0;
+    }
+
+    private void updateAutoAxis(float dt, float[] rawGyro, float[] rawAcc, int rot) {
+        if (fromController || axisLocked) return;
+        float sx = rawAcc[0], sy = rawAcc[1];
+        switch (rot) {
+            case Surface.ROTATION_90:  sx = -rawAcc[1]; sy =  rawAcc[0]; break;
+            case Surface.ROTATION_180: sx = -rawAcc[0]; sy = -rawAcc[1]; break;
+            case Surface.ROTATION_270: sx =  rawAcc[1]; sy = -rawAcc[0]; break;
+            default: break;
+        }
+        if (Math.hypot(sx, sy) < 4.5) return;
+        float g2 = rawGyro[0] * rawGyro[0] + rawGyro[1] * rawGyro[1] + rawGyro[2] * rawGyro[2];
+        if (g2 > 1.44f) return;  // > 1.2 rad/s
+        float ax = Math.abs(sx), ay = Math.abs(sy);
+        int q = -1;
+        if (ay >= 2.0f * ax) q = sy > 0 ? 0 : 2;
+        else if (ax >= 2.0f * ay) q = sx > 0 ? 1 : 3;
+        if (q < 0) return;
+        axisVotes[q] += Math.min(dt, 0.1f);
+        int best = 0;
+        for (int i = 1; i < 4; i++)
+            if (axisVotes[i] > axisVotes[best]) best = i;
+        float second = 0f;
+        for (int i = 0; i < 4; i++)
+            if (i != best && axisVotes[i] > second) second = axisVotes[i];
+        if (axisVotes[best] >= 0.4f && axisVotes[best] >= second + 0.3f && best != axisOffset) {
+            axisOffset = best;
+            Native.motionReset();
+        }
+        if (axisVotes[best] >= 1.2f && axisVotes[best] >= second + 0.8f) {
+            axisLocked = true;
+            if (axisSig != null) {
+                activity.getSharedPreferences(PREFS, Activity.MODE_PRIVATE).edit()
+                        .putInt(PREF_AXIS_OFFSET, axisOffset).putString(PREF_AXIS_SIG, axisSig).apply();
+            }
+            android.util.Log.i("wwhd", "motion: auto axis offset=" + (axisOffset * 90) + "deg (" + axisSig + ")");
+        }
+    }
+
     @Override
     public void onSensorChanged(SensorEvent e) {
         if (e.sensor.getType() == Sensor.TYPE_ACCELEROMETER) {
@@ -98,18 +165,21 @@ final class MotionInput implements SensorEventListener {
         float dt = lastGyroNs != 0 ? (e.timestamp - lastGyroNs) * 1e-9f : 0;
         lastGyroNs = e.timestamp;
         if (dt <= 0) return;
-        float[] g = toSdl(e.values), a = toSdl(acc);
+        int rot = fromController ? Surface.ROTATION_0 : displayRotation();
+        updateAutoAxis(dt, e.values, acc, rot);
+        int effRot = (rot + axisOffset) & 3;
+        float[] g = toSdl(e.values, effRot), a = toSdl(acc, effRot);
         sink.sample(dt, g[0], g[1], g[2], a[0], a[1], a[2]);
     }
 
     // source axes -> SDL controller axes
-    private float[] toSdl(float[] v) {
+    private float[] toSdl(float[] v, int effRot) {
         // a controller's sensors already use these axes (the kernel's convention for gamepads)
         if (fromController) return new float[] {v[0], v[1], v[2]};
-        // the device: Android's axes in its natural orientation, turned with the screen (x right, y up
-        // on the screen as it is shown, z out of the screen); lying flat (screen up) is SDL's resting pose
+        // the device: Android's axes in its natural orientation, turned with the screen and detected IMU offset
+        // (x right, y up on the screen as it is shown, z out of the screen); lying flat (screen up) is SDL's resting pose
         float x = v[0], y = v[1];
-        switch (activity.getDisplay() != null ? activity.getDisplay().getRotation() : Surface.ROTATION_0) {
+        switch (effRot) {
             case Surface.ROTATION_90: x = -v[1]; y = v[0]; break;
             case Surface.ROTATION_180: x = -v[0]; y = -v[1]; break;
             case Surface.ROTATION_270: x = v[1]; y = -v[0]; break;

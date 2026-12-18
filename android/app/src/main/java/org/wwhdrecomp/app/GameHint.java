@@ -245,10 +245,32 @@ final class GameHint {
         return out.toArray(new String[0]);
     }
 
+    private float[] choiceBox(RectF tv) {
+        float k = tv.height() / 720f;
+        float halfScreen = tv.width() / (2f * k);
+        float maxW = 0f;
+        if (choices != null && GameFont.MSG.height() > 0) {
+            float baseScale = TEXT / GameFont.MSG.height();
+            for (String s : choices) {
+                float w = 0f;
+                for (int j = 0; j < s.length(); j++) w += GameFont.MSG.advance(s.charAt(j)) * baseScale;
+                maxW = Math.max(maxW, w);
+            }
+        }
+        float chevPad = 124f;
+        float maxAllowedW = Math.max(240f, halfScreen * 2f - 32f);
+        float boxW = Math.min(maxAllowedW, Math.max(CHOICE_W, maxW + chevPad));
+        float textScale = (maxW > boxW - chevPad && maxW > 0f) ? (boxW - chevPad) / maxW : 1f;
+        float choiceX = Math.min(CHOICE_X, halfScreen - 16f - boxW / 2f);
+        choiceX = Math.max(choiceX, -halfScreen + 16f + boxW / 2f);
+        return new float[] {choiceX, boxW, textScale};
+    }
+
     private int choiceAt(RectF tv, float x, float y) {
         float k = tv.height() / 720f;
         float lx = (x - tv.centerX()) / k, ly = (tv.centerY() - y) / k;
-        if (Math.abs(lx - CHOICE_X) > CHOICE_W / 2) return -1;
+        float[] box = choiceBox(tv);
+        if (Math.abs(lx - box[0]) > box[1] / 2f) return -1;
         for (int i = 0; i < choices.length; i++)
             if (Math.abs(ly - choiceY(i)) < CHOICE_LINE / 2) return i;
         return -1;
@@ -313,32 +335,37 @@ final class GameHint {
             return;
         }
         // the choices: the box's left half as the texture has it, its right half mirrored, the middle stretched
-        float bx0 = cx + (CHOICE_X - CHOICE_W / 2) * k, bx1 = cx + (CHOICE_X + CHOICE_W / 2) * k;
+        float[] box = choiceBox(tv);
+        float choiceX = box[0], choiceW = box[1], textScale = box[2];
+        float bx0 = cx + (choiceX - choiceW / 2f) * k, bx1 = cx + (choiceX + choiceW / 2f) * k;
         float by0 = cy - (CHOICE_Y + CHOICE_H / 2) * k, by1 = cy - (CHOICE_Y - CHOICE_H / 2) * k;
         if (sub != null) {
             float half = (by1 - by0) * sub.getWidth() / sub.getHeight();
             int edge = sub.getWidth() - 8;  // the texture's inner columns, stretched over the middle
             dst.set(bx0, by0, bx0 + half, by1);
             c.drawBitmap(sub, null, dst, img);
-            src.set(edge, 0, sub.getWidth(), sub.getHeight());
-            dst.set(bx0 + half, by0, bx1 - half, by1);
-            c.drawBitmap(sub, src, dst, img);
+            if (bx1 - half > bx0 + half) {
+                src.set(edge, 0, sub.getWidth(), sub.getHeight());
+                dst.set(bx0 + half, by0, bx1 - half, by1);
+                c.drawBitmap(sub, src, dst, img);
+            }
             c.save();
             c.scale(-1, 1, (bx1 - half / 2), 0);
             dst.set(bx1 - half, by0, bx1, by1);
             c.drawBitmap(sub, null, dst, img);
             c.restore();
         }
+        float cScale = scale * textScale;
         for (int i = 0; i < choices.length; i++) {
             String s = choices[i];
             float w = 0;
-            for (int j = 0; j < s.length(); j++) w += GameFont.MSG.advance(s.charAt(j)) * scale;
-            float x = cx + CHOICE_X * k - w / 2, y = cy - choiceY(i) * k - TEXT / 2 * k;
+            for (int j = 0; j < s.length(); j++) w += GameFont.MSG.advance(s.charAt(j)) * cScale;
+            float x = cx + choiceX * k - w / 2f, y = cy - choiceY(i) * k - (TEXT * textScale) / 2f * k;
             for (int j = 0; j < s.length(); j++) {
                 text.setColor(0x90000000);
-                GameFont.MSG.draw(c, s.charAt(j), x + 2 * k, y + 2 * k, scale, text);
+                GameFont.MSG.draw(c, s.charAt(j), x + 2 * k, y + 2 * k, cScale, text);
                 text.setColor(0xFFFFFFFF);
-                x += GameFont.MSG.draw(c, s.charAt(j), x, y, scale, text);
+                x += GameFont.MSG.draw(c, s.charAt(j), x, y, cScale, text);
             }
         }
         // the cursor on the chosen line: a chevron on each side, pointing in

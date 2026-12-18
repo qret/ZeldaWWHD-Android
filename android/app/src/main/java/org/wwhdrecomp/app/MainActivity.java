@@ -3119,6 +3119,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     void setMotion(boolean on) {
         prefs.edit().putBoolean("motion", on).apply();
+        if (!on) MotionInput.clearAutoAxis(this);
         if (started) startMotion();
     }
 

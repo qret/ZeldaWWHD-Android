@@ -1122,11 +1122,15 @@ final class OptionsMenu extends Dialog {
         plp.rightMargin = px(16);
         r.addView(pic, 0, plp);
         final int n = slot;
-        // one width for both columns, wide enough for the language's words (French "Enregistrer" filled 96)
+        // one width for both columns, wide enough for the rendered button text and padding
         TextView probe = smallButton(a.getString(R.string.opt_slot_save), true, null);
-        float words = Math.max(probe.getPaint().measureText(a.getString(R.string.opt_slot_save)),
-                probe.getPaint().measureText(a.getString(R.string.opt_slot_load)));
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Math.max(px(96), Math.round(words) + px(24)), px(44));
+        int unspec = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED);
+        probe.measure(unspec, unspec);
+        int wSave = probe.getMeasuredWidth();
+        probe.setText(a.getString(R.string.opt_slot_load));
+        probe.measure(unspec, unspec);
+        int wLoad = probe.getMeasuredWidth();
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(Math.max(px(96), Math.max(wSave, wLoad) + px(8)), px(44));
         blp.leftMargin = px(10);
         if (canSave) {
             TextView save = smallButton(a.getString(R.string.opt_slot_save), true, v -> {
