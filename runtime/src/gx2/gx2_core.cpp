@@ -375,11 +375,195 @@ static void wait_fence(uint64_t id) {
 // block the game thread until the render thread has executed everything queued so far
 static void render_sync() { wait_fence(issue_fence()); }
 
+// ---------------------------------------------------------------- uniform block snapshotting (async render thread)
+// The game rewrites some uniform blocks (notably 0x800-byte light/shadow blocks) in guest memory
+// without GX2DrawDone between uses. When the async GX2 render thread lags behind the game thread
+// (especially on 60 fps hold passes), OP_DRAW reads overwritten data, causing 1-frame shadow/light
+// flicker. Snapshot active uniform blocks into a host-only guest ring buffer before enqueueing.
+// WWHD_SNAPSHOT_UBO=0 disables this for A/B testing.
+static const bool g_snapshot_ubo = [] { const char* e = getenv("WWHD_SNAPSHOT_UBO"); return !e || atoi(e) != 0; }();
+static std::mutex g_ubo_snap_mutex;
+static constexpr uint32 kUboRingSize = 16u << 20;  // 16 MiB in host-only guest space (outside save states)
+static uint32 g_ubo_ring_base = 0;
+static uint32 g_ubo_ring_pos = 0;
+
+struct UboLast { uint32 origAddr = 0, size = 0, snapAddr = 0; };
+static UboLast g_ubo_last[16];
+static uint32 g_ubo_last_idx = 0;
+
+struct BoundUbo { uint32 regBase = 0, origAddr = 0, size = 0, snapAddr = 0; };
+static BoundUbo g_game_ubo[3][16];
+static uint64_t g_game_ubo_mask = 0;  // bit (stage * 16 + index)
+
+static std::atomic<uint64_t> g_ubo_snap_copied{0}, g_ubo_snap_reused{0}, g_ubo_snap_bytes{0};
+static std::atomic<uint64_t> g_ubo_snap_draw_refresh{0}, g_ubo_snap_dl_patched{0};
+static std::atomic<uint64_t> g_ubo_direct_calls{0}, g_ubo_rec_calls{0}, g_ubo_dl_calls{0};
+static std::atomic<uint32> g_ubo_dl_max_bytes{0};
+
+static inline bool is_guest_range(uint32 addr, uint32 size) {
+    if (!addr || !size) return false;
+    const uint64_t end = (uint64_t)addr + size;
+    return (addr >= mem::kMem2Start && end <= mem::kMem2End) ||
+           (addr >= mem::kRuntimeStart && end <= mem::kHostStart) ||
+           (addr >= mem::kFgBucket && end <= mem::kFgBucket + mem::kFgBucketSize) ||
+           (addr >= mem::kMem1 && end <= mem::kMem1 + mem::kMem1Size);
+}
+
+static inline bool is_guest_ubo_range(uint32 addr, uint32 size) {
+    return size <= 65536 && is_guest_range(addr, size);
+}
+
+static inline int ubo_stage_for_base(uint32 base) {
+    if (base == mmSQ_VTX_UNIFORM_BLOCK_START) return 0;
+    if (base == mmSQ_PS_UNIFORM_BLOCK_START) return 1;
+    if (base == mmSQ_GS_UNIFORM_BLOCK_START) return 2;
+    return -1;
+}
+
+static inline bool decode_ubo_reg(uint32 reg, int& stage, uint32& index) {
+    const uint32 bases[3] = {mmSQ_VTX_UNIFORM_BLOCK_START, mmSQ_PS_UNIFORM_BLOCK_START, mmSQ_GS_UNIFORM_BLOCK_START};
+    for (int s = 0; s < 3; s++) {
+        if (reg >= bases[s] && reg < bases[s] + 7 * 16 && (reg - bases[s]) % 7 == 0) {
+            stage = s;
+            index = (reg - bases[s]) / 7;
+            return true;
+        }
+    }
+    return false;
+}
+
+static inline uint32 ubo_alloc_size(uint32 size) {
+    uint32 p = 256;
+    while (p < size) p <<= 1;
+    return p;
+}
+
+static uint32 ubo_ring_alloc_locked(uint32 bytes) {
+    if (!g_ubo_ring_base) g_ubo_ring_base = mem::host_alloc(kUboRingSize, 0x100);
+    uint32 aligned = (bytes + 0xFFu) & ~0xFFu;
+    if (g_ubo_ring_pos + aligned > kUboRingSize) {
+        g_ubo_ring_pos = 0;
+        for (auto& e : g_ubo_last) e = {};
+    }
+    uint32 dst = g_ubo_ring_base + g_ubo_ring_pos;
+    g_ubo_ring_pos += aligned;
+    return dst;
+}
+
+static uint32 snapshot_ubo_locked(uint32 addr, uint32 size) {
+    const uint8_t* src = mem::ptr(addr);
+    for (const auto& e : g_ubo_last) {
+        if (e.origAddr == addr && e.size == size && e.snapAddr &&
+            memcmp(mem::ptr(e.snapAddr), src, size) == 0) {
+            g_ubo_snap_reused.fetch_add(1, std::memory_order_relaxed);
+            return e.snapAddr;
+        }
+    }
+    uint32 allocSz = ubo_alloc_size(size);
+    uint32 snap = ubo_ring_alloc_locked(allocSz);
+    uint8_t* dst = mem::ptr(snap);
+    memcpy(dst, src, size);
+    if (allocSz > size) memset(dst + size, 0, allocSz - size);
+    g_ubo_last[g_ubo_last_idx++ & 15u] = {addr, size, snap};
+    g_ubo_snap_copied.fetch_add(1, std::memory_order_relaxed);
+    g_ubo_snap_bytes.fetch_add(size, std::memory_order_relaxed);
+    return snap;
+}
+
+static void refresh_bound_ubos_locked() {
+    uint64_t mask = g_game_ubo_mask;
+    while (mask) {
+        int bit = __builtin_ctzll(mask);
+        mask &= mask - 1;
+        BoundUbo& b = g_game_ubo[bit / 16][bit % 16];
+        if (!is_guest_ubo_range(b.origAddr, b.size)) continue;
+        if (memcmp(mem::ptr(b.origAddr), mem::ptr(b.snapAddr), b.size) != 0) {
+            uint32 snap = snapshot_ubo_locked(b.origAddr, b.size);
+            b.snapAddr = snap;
+            uint32 w[7] = {snap, b.size - 1, 0, 1, 0, 0, 0xC0000000};
+            enqueue2(OP_SET_REGS, true, b.regBase, w, 7);
+            g_ubo_snap_draw_refresh.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+}
+
+static uint32 maybe_patch_dl_ubos_locked(uint32 dlAddr, uint32 dlBytes, int depth = 0) {
+    if (depth > 8 || !dlAddr || dlBytes < 4 || dlBytes > (4u << 20) || (dlBytes & 3)) return dlAddr;
+    if (!is_guest_range(dlAddr, dlBytes)) return dlAddr;
+    const uint32 count = dlBytes / 4;
+    const uint32* words = (const uint32*)mem::ptr(dlAddr);
+    std::vector<std::pair<uint32, uint32>> patches;
+    uint32 i = 0;
+    while (i < count) {
+        uint32 hdr = words[i];
+        Op op = (Op)(hdr & 0xFF);
+        uint32 n = hdr >> 8;
+        if (op >= OP_COUNT || i + 1 + n > count) return dlAddr;
+        if (op == OP_SET_CONTEXT) {
+            g_game_ubo_mask = 0;
+        } else if (op == OP_SET_REGS && n == 8) {
+            int s = 0; uint32 idx = 0;
+            if (decode_ubo_reg(words[i + 1], s, idx)) {
+                uint32 addr = words[i + 2];
+                uint32 sz = words[i + 3] + 1;
+                if (is_guest_ubo_range(addr, sz)) {
+                    uint32 snap = snapshot_ubo_locked(addr, sz);
+                    patches.push_back({i + 2, snap});
+                    g_game_ubo[s][idx] = {words[i + 1], addr, sz, snap};
+                    g_game_ubo_mask |= 1ull << (s * 16 + idx);
+                } else {
+                    g_game_ubo_mask &= ~(1ull << (s * 16 + idx));
+                }
+            }
+        } else if (op == OP_CALL && n == 2) {
+            uint32 childAddr = words[i + 1];
+            uint32 childBytes = words[i + 2];
+            uint32 patchedChild = maybe_patch_dl_ubos_locked(childAddr, childBytes, depth + 1);
+            if (patchedChild != childAddr) {
+                patches.push_back({i + 1, patchedChild});
+            }
+        }
+        i += 1 + n;
+    }
+    if (patches.empty()) return dlAddr;
+
+    uint32 copyAddr = ubo_ring_alloc_locked(dlBytes);
+    uint32* out = (uint32*)mem::ptr(copyAddr);
+    memcpy(out, words, dlBytes);
+    for (const auto& [off, val] : patches) out[off] = val;
+    g_ubo_snap_dl_patched.fetch_add(1, std::memory_order_relaxed);
+    return copyAddr;
+}
+
 // one command made of a head word (if hasHead) and a payload: written straight into the display
 // list being recorded, or queued (no staging copy, set_regs)
 __attribute__((noinline)) static void emit2_unrecorded(Op op, bool hasHead, uint32 head, const uint32* payload, uint32 n) {
     uint32 total = n + (hasHead ? 1 : 0);
     if (g_render_thread) {
+        if (g_snapshot_ubo) {
+            if (op == OP_DRAW || op == OP_DRAW_INDEXED) {
+                std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
+                refresh_bound_ubos_locked();
+                enqueue2(op, hasHead, head, payload, n);
+                return;
+            }
+            if (op == OP_CALL && !hasHead && n == 2) {
+                g_ubo_dl_calls.fetch_add(1, std::memory_order_relaxed);
+                uint32 prevMax = g_ubo_dl_max_bytes.load(std::memory_order_relaxed);
+                while (payload[1] > prevMax && !g_ubo_dl_max_bytes.compare_exchange_weak(prevMax, payload[1], std::memory_order_relaxed)) {}
+                std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
+                refresh_bound_ubos_locked();
+                uint32 p2[2] = {maybe_patch_dl_ubos_locked(payload[0], payload[1]), payload[1]};
+                enqueue2(op, false, 0, p2, 2);
+                return;
+            }
+            if (op == OP_SET_CONTEXT) {
+                std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
+                g_game_ubo_mask = 0;
+                enqueue2(op, hasHead, head, payload, n);
+                return;
+            }
+        }
         enqueue2(op, hasHead, head, payload, n);
         return;
     }
@@ -417,6 +601,12 @@ void emit(Op op, const uint32* payload, uint32 n) { emit2(op, false, 0, payload,
 // host-only commands never go into display lists
 static void emit_host(Op op, std::initializer_list<uint32> payload) {
     if (g_render_thread) {
+        if (g_snapshot_ubo && op == OP_SETUP_CONTEXT) {
+            std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
+            g_game_ubo_mask = 0;
+            enqueue(op, payload.begin(), (uint32)payload.size());
+            return;
+        }
         enqueue(op, payload.begin(), (uint32)payload.size());
         return;
     }
@@ -443,6 +633,32 @@ void set_regs(uint32 first, const uint32* values, uint32 count) {
 }
 // (no stack canary for the value passed by address: it is only read)
 __attribute__((no_stack_protector)) void set_reg(uint32 reg, uint32 value) { emit2(OP_SET_REGS, true, reg, &value, 1); }
+
+void set_uniform_block(uint32 blockStart, uint32 index, uint32 addr, uint32 size) {
+    uint32 w[7] = {addr, size - 1, 0, 1, 0, 0, 0xC0000000};
+    if (!g_render_thread || !g_snapshot_ubo || recording() || index >= 16) {
+        if (g_render_thread && g_snapshot_ubo && recording())
+            g_ubo_rec_calls.fetch_add(1, std::memory_order_relaxed);
+        set_regs(blockStart + index * 7, w, 7);
+        return;
+    }
+    int stage = ubo_stage_for_base(blockStart);
+    if (stage < 0) {
+        set_regs(blockStart + index * 7, w, 7);
+        return;
+    }
+    g_ubo_direct_calls.fetch_add(1, std::memory_order_relaxed);
+    std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
+    if (is_guest_ubo_range(addr, size)) {
+        uint32 snap = snapshot_ubo_locked(addr, size);
+        w[0] = snap;
+        g_game_ubo[stage][index] = {blockStart + index * 7, addr, size, snap};
+        g_game_ubo_mask |= 1ull << (stage * 16 + index);
+    } else {
+        g_game_ubo_mask &= ~(1ull << (stage * 16 + index));
+    }
+    enqueue2(OP_SET_REGS, true, blockStart + index * 7, w, 7);
+}
 
 void execute(const uint32* words, uint32 count) {
     uint32 i = 0;
@@ -1025,6 +1241,22 @@ HLE(gx2, GX2SwapScanBuffers) {
         LOG("[gx2] frame %llu, %.1f swaps/s, swap interval %u; GX2DrawDone %.1f/frame (%llu waits), %.1f ms/frame; render thread CPU %.1f ms/frame",
             (unsigned long long)g_swap_count, 300 / s, g_swap_interval, g_drawdone_calls.exchange(0) / 300.0,
             (unsigned long long)g_drawdone_wait_calls.exchange(0), g_drawdone_us.exchange(0) / 300.0 / 1000.0, renderMs / 300.0);
+        if (g_render_thread && g_snapshot_ubo) {
+            uint64_t copied = g_ubo_snap_copied.exchange(0);
+            uint64_t bytes = g_ubo_snap_bytes.exchange(0);
+            uint64_t reused = g_ubo_snap_reused.exchange(0);
+            uint64_t drawRef = g_ubo_snap_draw_refresh.exchange(0);
+            uint64_t dlPatched = g_ubo_snap_dl_patched.exchange(0);
+            uint64_t direct = g_ubo_direct_calls.exchange(0);
+            uint64_t rec = g_ubo_rec_calls.exchange(0);
+            uint64_t dlCalls = g_ubo_dl_calls.exchange(0);
+            uint32 dlMax = g_ubo_dl_max_bytes.exchange(0);
+            if (platform::verbose_log()) {
+                LOG("[gx2] ubo-snap/frame: copied %.1f (%.1f KiB), reused %.1f, draw-refresh %.1f, dl-patched %.1f; calls direct %.1f rec %.1f dl %.1f (max %u KiB)",
+                    copied / 300.0, bytes / 300.0 / 1024.0, reused / 300.0, drawRef / 300.0,
+                    dlPatched / 300.0, direct / 300.0, rec / 300.0, dlCalls / 300.0, dlMax / 1024u);
+            }
+        }
         if (getenv("WWHD_SCHED_STATS")) threads::report_sched();
         if (g_gen_stats) {
             std::vector<std::pair<uint64_t, uint32>> top;

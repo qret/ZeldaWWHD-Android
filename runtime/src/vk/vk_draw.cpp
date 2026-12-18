@@ -180,17 +180,21 @@ static Upload copy_deduped(SubmissionCopies& c, const void* src, uint32_t addr, 
         }
     }
     Upload u = upload_alloc(size, align);
-    memcpy(u.ptr, src, size);
     copied += size;
     if (R.uploadCached) {
+        memcpy(u.ptr, src, size);
         c.map[key] = {u, 0, UINT32_MAX};
         c.last[c.lastIdx++ & 3u] = {key, u, UINT32_MAX};
     } else if (size <= kMaxShadowCopy && c.shadow.size() + size <= kMaxShadowPool) {
         uint32_t off = (uint32_t)c.shadow.size();
         c.shadow.resize(off + size);
-        memcpy(c.shadow.data() + off, src, size);
+        uint8_t* dst = c.shadow.data() + off;
+        memcpy(dst, src, size);
+        memcpy(u.ptr, dst, size);
         c.map[key] = {u, 0, off};
         c.last[c.lastIdx++ & 3u] = {key, u, off};
+    } else {
+        memcpy(u.ptr, src, size);
     }
     return u;
 }

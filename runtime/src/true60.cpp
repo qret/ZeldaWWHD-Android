@@ -500,7 +500,7 @@ extern "C" void hook_025DF940(Cpu* c) {
 // re-implementations of the GameCube source with fractional smoothing and split steps.
 
 // f32 cLib_addCalc(f32* v, f32 target, f32 scale, f32 maxStep, f32 minStep)
-namespace interp { bool zoom_ease(Cpu* c, void (*orig)(Cpu*)); void fx_actor_draw(uint32_t proc, uint32_t exec, bool begin); }
+namespace interp { bool zoom_ease(Cpu* c, void (*orig)(Cpu*)); void fx_actor_draw(uint32_t proc, uint32_t exec, bool begin); void kankyo_draw(uint32_t proc, bool begin); }
 extern "C" void hook_0200ECD4(Cpu* c) {
     // camera_draw's ease of the HD projection zoom: once per logic step with frame interpolation (interp.cpp)
     static const uint32_t zoom_call = release::code(0x0250018C);
@@ -774,7 +774,9 @@ extern "C" void hook_025DF904(Cpu* c) {
     const uint32_t proc = c->r[3];
     const uint32_t keep_exec = interp::enabled() && !true60::enabled() ? actor_execute_fn(proc) : 0;
     if (keep_exec) interp::fx_actor_draw(proc, keep_exec, true);
+    interp::kankyo_draw(proc, true);  // the environment's draw: its draw-time state once per logic step (interp_kankyo.cpp)
     f_025DF904_orig(c);
+    interp::kankyo_draw(proc, false);
     if (keep_exec) interp::fx_actor_draw(proc, keep_exec, false);
     g_draw_depth--;
 }

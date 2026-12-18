@@ -51,6 +51,7 @@ inline void emit(Op op, std::initializer_list<uint32_t> payload) { emit(op, payl
 // register writes
 void set_reg(uint32_t reg, uint32_t value);
 void set_regs(uint32_t first, const uint32_t* values, uint32_t count);
+void set_uniform_block(uint32_t blockStart, uint32_t index, uint32_t addr, uint32_t size);
 
 // while the game thread holds without drawing (the save state picker at the start): the renderer
 // builds cached shaders and pipelines meanwhile, as it does a few per frame in play

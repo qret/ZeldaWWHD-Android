@@ -279,8 +279,7 @@ HLE(gx2, GX2SetFetchShader) {
 
 // ---------------------------------------------------------------- uniforms and attribute buffers
 static void uniform_block(uint32 blockStart, uint32 index, uint32 addr, uint32 size) {
-    uint32 w[7] = {addr, size - 1, 0, 1, 0, 0, 0xC0000000};
-    set_regs(blockStart + index * 7, w, 7);
+    gx2::set_uniform_block(blockStart, index, addr, size);
 }
 HLE(gx2, GX2SetVertexUniformBlock) { uniform_block(mmSQ_VTX_UNIFORM_BLOCK_START, arg(c, 0), arg(c, 2), arg(c, 1)); }
 HLE(gx2, GX2SetPixelUniformBlock) { uniform_block(mmSQ_PS_UNIFORM_BLOCK_START, arg(c, 0), arg(c, 2), arg(c, 1)); }
