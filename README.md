@@ -18,17 +18,18 @@ Built on the feature-rich **GreenNaugahyde** base (`TWWHD Randomizer`, mod packs
 - **Frame Rate & Smoothness**:
   - **30 fps (original)**
   - **40 fps (120 Hz balanced)** with `AChoreographer` display VSync lock
-  - **60 fps / 120 fps** native frame interpolation
+  - **60 fps / 120 fps** native frame interpolation (with `GreenNaugahyde v0.9.9f` interpolation fixes, exact `59.94 ↔ 60.00 Hz` display VSync lock, and asynchronous uniform-block snapshotting eliminating 1-frame shadow/lighting flicker at 60 fps)
   - **60 fps (generated)** (GPU optical flow, lightweight on CPU)
   - Optional **LSFG 3** frame generation with your own `Lossless.dll`.
 - **Performance & Hardware Tuning**:
   - **CPU cores** selector (*Automatic*, *Performance cores*, *Prime core (renderer)*, *Prime core (game)*) + Android ADPF hints.
   - **Experimental `GX2DrawDone`** synchronization modes (*Wait*, *One behind*, *No wait*).
-  - **Bloom strength** slider (`0%`–`200%`), Dynamic Resolution scaling, Ambient Occlusion fixes, `16×` anisotropic filtering, **FPS counter** (`Off` / `FPS only` / `Full overlay` right on the Graphics tab), Mali/Dimensity Vulkan synchronization & pipeline-eviction stability fixes with automatic pipeline cache compatibility versioning (`Clear shader cache` after major updates), and custom **AdrenoTools Vulkan drivers** (Mesa Turnip, etc.).
+  - **Bloom strength** slider (`0%`–`200%`), Dynamic Resolution scaling (`Off` by default, manual toggle), lossless AFBC & `DONT_CARE` tile-GPU pass optimizations, Ambient Occlusion fixes, `16×` anisotropic filtering, **FPS counter** (`Off` / `FPS only` / `Full overlay` right on the Graphics tab), Mali/Dimensity Vulkan synchronization & pipeline-eviction stability fixes with automatic pipeline cache compatibility versioning (`Clear shader cache` after major updates), and custom **AdrenoTools Vulkan drivers** (Mesa Turnip, etc.).
 - **Diagnostic Session Logging & Export**:
   - Automatic rotating session logs stored inside app files (`captures/session_current.log` and `session_prev.log`, signal-safe flush on crash), optional **Verbose logging** toggle (`Graphics > Advanced`), and one-tap **Export logs** (saving a scrubbed `.zip` to `Downloads/ZeldaWWHD`, any SAF folder, or Share without personal paths/tokens/save names).
 - **Gameplay, Randomizer & QoL**:
   - **Controller-First Handheld & Gamepad Detection**: Automatically detects built-in Android handheld controls (e.g. Anbernic, Retroid, Odin) and USB/Bluetooth gamepads from frame one, prioritizes controller setup over touch onboarding, keeps virtual controls hidden in **Auto** mode (even on accidental screen taps or GamePad screen touches), and hot-switches cleanly via `InputDeviceListener`.
+  - **Automatic Gyro / IMU Axis Alignment**: Automatically detects `0°/90°/180°/270°` built-in sensor mounting offsets relative to the screen from the gravity vector (cached per sensor & OS build; re-calibrates on toggling **Motion controls**, leaving external controllers untouched). Also adapts minigame hint choice boxes (`GameHint`) and localized Save/Load buttons cleanly for `4:3` and custom font padding.
   - Built-in **TWWHD Randomizer 1.2.0**, Cemu graphic/file **Mod packs** (`.zip`/`.rar`/`.7z`), custom GameCube player models, **Achievements**, **Progress Checklist & Sea Map**, Save States (`5` slots + auto-save), `.gci` save import.
   - Flexible & Classic touch controls (`Auto` / `Always on` / `Off` selector), customizable HUD editor, optional **Combat quick moves** (Jump Attack, Vertical Slash, Spin Attack, Dodge), Picto Box pages & postbox figurine delivery, Wi-Fi multi-device GamePad / Screen mode.
   - **Russian Translation Support (USA & EUR) + Full Russian App UI**:
@@ -48,7 +49,7 @@ Requirements: JDK 17, Android SDK (API 36), NDK `27.2.12479018`, CMake 3.22+, Ni
 
 ```sh
 cd android
-./gradlew assembleRelease -PwwhdDeviceRecomp -PwwhdLlvmDir=/path/to/llvm-install
+./gradlew assembleRelease -PwwhdDeviceRecomp -PwwhdLlvmDir=/path/to/llvm-install --max-workers=1
 ```
 
 *(Public source branch omits non-source translation binary assets; place `Boot_00.szs` and `permanent_2d_UsEnglish.pack` into `android/app/src/main/assets/rus_patch/` alongside `Readme_Zelda_WW_HD_RUS_v1.03.txt` if bundling the Russian overlay into a custom APK.)*
@@ -69,11 +70,11 @@ cd android
   - **4:3 (Оригинал GameCube)**, **Оригинал 16:9**, **16:10**, **21:9 (Сверхширокий)**, **32:9 (Суперширокий)** — для принудительного выбора.
 - **Простой импорт копии игры**: поддержка `.wua`, `.wud`/`.wux` + `.key`, а также уже распакованных папок с `code/` и `content/` через кнопку **«Выбрать папку с игрой…»** (или копированием в `files/import`).
 - **Частота кадров и плавность**:
-  - **30 к/с (оригинал)**, **40 к/с (баланс для 120 Гц)** с синхронизацией `AChoreographer`, **60 / 120 к/с (интерполяция)**, **60 к/с (генерация на GPU)**, а также поддержка `Lossless.dll` (LSFG 3).
+  - **30 к/с (оригинал)**, **40 к/с (баланс для 120 Гц)** с синхронизацией `AChoreographer`, **60 / 120 к/с (интерполяция)** (с бэкпортом фиксов `v0.9.9f`, точной привязкой `59.94 ↔ 60.00 Гц` VSync и снапшотированием uniform-блоков без 1-кадровых мерцаний теней/света), **60 к/с (генерация на GPU)**, а также поддержка `Lossless.dll` (LSFG 3).
 - **Тонкая настройка железа и графики**:
   - **Ядра CPU** (*Авто*, *Производительные ядра*, *Prime-ядро для рендера или игры*) + Android ADPF hints.
   - **Экспериментальный `GX2DrawDone`** (*Ожидание*, *На 1 кадр впереди*, *Без ожидания*).
-  - Регулятор свечения **Bloom (`0%`–`200%`)**, динамическое разрешение, фиксы Ambient Occlusion, 16× анизотропия, быстрый **Счётчик FPS** (`Выкл` / `Только FPS` / `Полный оверлей` на вкладке **Графика**), улучшения стабильности Vulkan на Mali/Dimensity (отложенная очистка конвейеров, синхронизация семафоров, автопроверка кэша пайплайнов после обновлений + кнопка **Очистить кэш шейдеров**), поддержка драйверов **AdrenoTools (Mesa Turnip)**.
+  - Регулятор свечения **Bloom (`0%`–`200%`)**, динамическое разрешение (**Выкл** по умолчанию, включается вручную), оптимизации Mali/тайловых GPU (lossless AFBC и `DONT_CARE`), фиксы Ambient Occlusion, 16× анизотропия, быстрый **Счётчик FPS** (`Выкл` / `Только FPS` / `Полный оверлей` на вкладке **Графика**), улучшения стабильности Vulkan на Mali/Dimensity (отложенная очистка конвейеров, синхронизация семафоров, автопроверка кэша пайплайнов после обновлений + кнопка **Очистить кэш шейдеров**), поддержка драйверов **AdrenoTools (Mesa Turnip)**.
 - **Диагностическое логирование и экспорт логов**:
   - Постоянные ротируемые логи сессии в хранилище приложения (`captures/session_current.log` и `session_prev.log` со сбросом при сбоях), тумблер **Подробное логирование** в **Графика › Дополнительно** и кнопка **Экспорт логов** (выгрузка очищенного от личных данных `.zip` в `Downloads/ZeldaWWHD`, выбранную папку или `Поделиться`).
 - **Автоматический русификатор (`Zelda64Rus v1.03`) и полный русский интерфейс**:
@@ -82,6 +83,7 @@ cd android
 - **Приоритет геймпада и игровых консолей**:
   - Встроенный контроллер портативных Android-консолей (Anbernic, Retroid, Odin и др.) и внешние USB/Bluetooth-геймпады определяются **автоматически с первой секунды** — до показа виртуального управления.
   - При первом запуске с геймпадом сразу предлагается его настройка вместо сенсорного мастера, виртуальные кнопки скрыты с первого кадра и не выскакивают при случайном касании экрана или работе с картой/инвентарём (режимы **Авто (скрывать при геймпаде)** / **Всегда включено** / **Выкл** в настройках, горячее подключение/отключение через `InputDeviceListener`).
+  - **Автоматическая калибровка осей гироскопа**: автоматически определяет смещение встроенного IMU (`0°/90°/180°/270°`) относительно экрана на Android-портативках по вектору гравитации (перекалибровка — выкл/вкл **Управление движением**, внешние геймпады не затрагиваются), а окна подсказок мини-игр и кнопки Сохранить/Загрузить адаптируются под `4:3` и кириллицу без обрезки текста.
 - **Рандомайзер, моды и удобства**:
   - `TWWHD Randomizer 1.2.0`, графические и файловые мод-паки (`.zip`/`.rar`/`.7z`), достижения, карта прогресса, 5 слотов быстрых состояний, импорт `.gci` сохранений GameCube, гибкое сенсорное управление + быстрые боевые приёмы (**JA**, **VS**, **SP**, **DG**).
 - **Встроенное автообновление APK**:

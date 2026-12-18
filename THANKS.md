@@ -5,7 +5,7 @@ This unified Android port brings together work from several open-source projects
 ## Core Projects & Port Authors
 
 - **[ZeldaWWHDRecomp](https://github.com/ZeldaWWHDRecomp/ZeldaWWHDRecomp)** — original static PowerPC-to-native recompiler, Wii U OS/GX2 reimplementation, and 60 fps frame interpolation.
-- **[GreenNaugahyde](https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid)** — Android base port (v0.9.9c): Vulkan renderer, on-device LLVM recompilation, in-game Paper UI options menu, achievements, progress map, TWWHD Randomizer integration, mod packs, and Wi-Fi GamePad/Screen streaming.
+- **[GreenNaugahyde](https://github.com/GreenNaugahyde/ZeldaWWHDRecompAndroid)** — Android base port (v0.9.9c base + v0.9.9f 60 fps interpolation fixes): Vulkan renderer, on-device LLVM recompilation, in-game Paper UI options menu, achievements, progress map, TWWHD Randomizer integration, mod packs, and Wi-Fi GamePad/Screen streaming.
 - **[SSunnKing](https://github.com/SSunnKing/ZeldaWWHDRecompAndroid---ENHANCED)** — Enhanced Edition improvements integrated here: 40 fps (120 Hz) pacing with `AChoreographer` display VSync, ADPF/CPU core affinity selection, experimental `GX2DrawDone` modes, bloom intensity slider, and optional quick combat touch moves.
 - **[Nycolazs / WindWakerHD-Android-Plus](https://github.com/Nycolazs/WindWakerHD-Android-Plus)** — GPU-generated 60 fps mode, bounded GPU memory improvements, and render-pass optimizations.
 - **[Abssenta](https://github.com/Abssenta)** & **Pulpparty** — inverted camera controls and Nintendo Gallery cheat contributions.
