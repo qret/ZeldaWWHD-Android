@@ -1765,9 +1765,9 @@ static Shader* get_shader_uncached(const uint32_t* regs, bool vertex, LatteFetch
             g_shaders[key] = a;
             hot = {key, a};
             mark_used(a);
-            cache_record_shader(regs, vertex, link);
             g_narrow_reused++;
             g_t_decompile += now_ms() - t0;
+            cache_record_shader(regs, vertex, link);
             return a;
         }
     }
@@ -4090,15 +4090,77 @@ bool cache_saves_reg(uint32_t r) {
     return (r >= 0x2000 && r < 0x4000) || (r >= 0xA000 && r < 0xC000) || (r >= 0xE000 && r < 0x10000);
 }
 
-void cache_write(uint32_t type, const std::vector<uint8_t>& raw) {
+struct CacheWriter {
+    static constexpr size_t kMaxQueue = 16384;
+    static constexpr size_t kFlushEvery = 64;
+    std::mutex mu;
+    std::condition_variable cv;
+    std::deque<std::pair<uint32_t, std::vector<uint8_t>>> q;
+    bool started = false;
+};
+
+CacheWriter& cache_writer() {
+    static CacheWriter* w = new CacheWriter();  // never destroyed at process exit
+    return *w;
+}
+
+void cache_writer_start() {
+    CacheWriter& w = cache_writer();
+    std::lock_guard<std::mutex> lk(w.mu);
+    if (w.started) return;
+    w.started = true;
+    std::thread([] {
+        platform::set_thread_name("cache-writer");
+        CacheWriter& cw = cache_writer();
+        std::deque<std::pair<uint32_t, std::vector<uint8_t>>> batch;
+        std::vector<uint8_t> comp;
+        size_t unflushed = 0;
+        for (;;) {
+            {
+                std::unique_lock<std::mutex> lk(cw.mu);
+                cw.cv.wait(lk, [&] { return !cw.q.empty(); });
+                batch.swap(cw.q);
+            }
+            for (auto& item : batch) {
+                FILE* out = g_cache_out;
+                if (!out) break;
+                const auto& raw = item.second;
+                uLongf csize = compressBound(raw.size());
+                if (comp.size() < csize) comp.resize(csize);
+                if (compress2(comp.data(), &csize, raw.data(), raw.size(), 1) != Z_OK) continue;
+                uint32_t hdr[3] = {item.first, (uint32_t)raw.size(), (uint32_t)csize};
+                fwrite(hdr, sizeof hdr, 1, out);
+                fwrite(comp.data(), 1, csize, out);
+                if (++unflushed >= CacheWriter::kFlushEvery) {
+                    fflush(out);
+                    unflushed = 0;
+                }
+            }
+            batch.clear();
+            if (unflushed && g_cache_out) {
+                bool empty;
+                {
+                    std::lock_guard<std::mutex> lk(cw.mu);
+                    empty = cw.q.empty();
+                }
+                if (empty) {
+                    fflush(g_cache_out);
+                    unflushed = 0;
+                }
+            }
+        }
+    }).detach();
+}
+
+void cache_write(uint32_t type, std::vector<uint8_t>&& raw) {
     if (!g_cache_out) return;
-    uLongf csize = compressBound(raw.size());
-    std::vector<uint8_t> comp(csize);
-    if (compress2(comp.data(), &csize, raw.data(), raw.size(), 6) != Z_OK) return;
-    uint32_t hdr[3] = {type, (uint32_t)raw.size(), (uint32_t)csize};
-    fwrite(hdr, sizeof hdr, 1, g_cache_out);
-    fwrite(comp.data(), 1, csize, g_cache_out);
-    fflush(g_cache_out);
+    CacheWriter& w = cache_writer();
+    {
+        std::lock_guard<std::mutex> lk(w.mu);
+        if (w.q.size() >= CacheWriter::kMaxQueue) return;
+        w.q.emplace_back(type, std::move(raw));
+    }
+    w.cv.notify_one();
 }
 
 template <class T> void put(std::vector<uint8_t>& v, const T& x) {
@@ -4127,20 +4189,28 @@ static void cache_record_shader(const uint32_t* regs, bool vertex, const PsLink&
     uint32_t addr = regs[pgm] << 8, size = regs[pgm + 1] << 3;
     uint32_t fsAddr = vertex ? regs[mmSQ_PGM_START_FS] << 8 : 0, fsSize = vertex ? fetch_shader_size(regs) : 0;
     std::vector<uint8_t> v;
+    v.reserve(16 + size + fsSize + 512);
     put(v, (uint32_t)vertex);
     put(v, size);
     put(v, fsSize);
     uint32_t n = 0;
-    for (uint32_t r = 0; r < 0x10000; r++)
-        if (regs[r] && cache_saves_reg(r)) n++;
-    put(v, n);
+    put(v, n);  // patched at offset 12 below
     v.insert(v.end(), mem::ptr(addr), mem::ptr(addr) + size);
     if (fsSize) v.insert(v.end(), mem::ptr(fsAddr), mem::ptr(fsAddr) + fsSize);
-    for (uint32_t r = 0; r < 0x10000; r++)
-        if (regs[r] && cache_saves_reg(r)) { put(v, r); put(v, regs[r]); }
+    static constexpr uint32_t kRanges[3][2] = {{0x2000, 0x4000}, {0xA000, 0xC000}, {0xE000, 0x10000}};
+    for (const auto& rg : kRanges) {
+        for (uint32_t r = rg[0]; r < rg[1]; r++) {
+            if (regs[r]) {
+                put(v, r);
+                put(v, regs[r]);
+                n++;
+            }
+        }
+    }
+    memcpy(v.data() + 12, &n, sizeof n);
     bool linked = !vertex && link.unfed;
     if (linked) put(v, link.vsMask);
-    cache_write(linked ? kRecShaderLinked : kRecShader, v);
+    cache_write(linked ? kRecShaderLinked : kRecShader, std::move(v));
 }
 
 static PipelineRecipe make_recipe(const uint32_t* regs, Shader* vs, Shader* ps, uint64_t fsKey, const PipelineState& st) {
@@ -4158,7 +4228,7 @@ static void cache_record_pipeline(const uint32_t* regs, Shader* vs, Shader* ps, 
     if (hud_cov_slot(st)) return;  // made from the module at draw time (coverage_module), never replayed
     std::vector<uint8_t> v;
     put(v, make_recipe(regs, vs, ps, fsKey, st));
-    cache_write(kRecPipelineVk, v);
+    cache_write(kRecPipelineVk, std::move(v));
 }
 
 static uint64_t recipe_hash(const PipelineRecipe& r) { return hash_bytes(&r, sizeof r); }
@@ -4806,6 +4876,7 @@ static void cache_load() {
     }
     g_cache_state = 1;
     g_cache_out = fopen(path.c_str(), "ab");
+    if (g_cache_out) cache_writer_start();
     if (shaders || pipelines)
         LOG("[gfx] shader cache: replayed %zu shaders, %zu pipelines queued (%.0f ms) from %s", shaders, pipelines,
             now_ms() - t0, path.c_str());
