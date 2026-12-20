@@ -336,6 +336,27 @@ static bool reads_guest(Op op) {
         return true;
     }
 }
+static std::atomic<uint64_t> g_op_enq_ns{0}, g_op_enq_calls{0}, g_op_enq_notifies{0};
+static std::atomic<uint64_t> g_op_inv_ns{0}, g_op_inv_calls{0}, g_op_inv_pages{0};
+static std::atomic<uint64_t> g_op_sync_ns{0}, g_op_ubo_ns{0};
+
+static inline uint64_t prof_thread_cpu_ns() {
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+void take_out_prof(OutProf& out) {
+    out.enq_ns = g_op_enq_ns.exchange(0, std::memory_order_relaxed);
+    out.enq_calls = g_op_enq_calls.exchange(0, std::memory_order_relaxed);
+    out.enq_notifies = g_op_enq_notifies.exchange(0, std::memory_order_relaxed);
+    out.inv_ns = g_op_inv_ns.exchange(0, std::memory_order_relaxed);
+    out.inv_calls = g_op_inv_calls.exchange(0, std::memory_order_relaxed);
+    out.inv_pages = g_op_inv_pages.exchange(0, std::memory_order_relaxed);
+    out.sync_ns = g_op_sync_ns.exchange(0, std::memory_order_relaxed);
+    out.ubo_ns = g_op_ubo_ns.exchange(0, std::memory_order_relaxed);
+}
+
 static void enqueue2(Op op, bool hasHead, uint32 head, const uint32* payload, uint32 n) {
     static std::once_flag once;
     std::call_once(once, [] { std::thread(render_thread_main).detach(); });
@@ -418,26 +439,6 @@ static std::atomic<uint64_t> g_ubo_snap_draw_refresh{0}, g_ubo_snap_dl_patched{0
 static std::atomic<uint64_t> g_ubo_direct_calls{0}, g_ubo_rec_calls{0}, g_ubo_dl_calls{0};
 static std::atomic<uint32> g_ubo_dl_max_bytes{0};
 static std::atomic<uint64_t> g_ubo_snap_ns{0};
-static std::atomic<uint64_t> g_op_enq_ns{0}, g_op_enq_calls{0}, g_op_enq_notifies{0};
-static std::atomic<uint64_t> g_op_inv_ns{0}, g_op_inv_calls{0}, g_op_inv_pages{0};
-static std::atomic<uint64_t> g_op_sync_ns{0}, g_op_ubo_ns{0};
-
-static inline uint64_t prof_thread_cpu_ns() {
-    timespec ts{};
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
-}
-
-void take_out_prof(OutProf& out) {
-    out.enq_ns = g_op_enq_ns.exchange(0, std::memory_order_relaxed);
-    out.enq_calls = g_op_enq_calls.exchange(0, std::memory_order_relaxed);
-    out.enq_notifies = g_op_enq_notifies.exchange(0, std::memory_order_relaxed);
-    out.inv_ns = g_op_inv_ns.exchange(0, std::memory_order_relaxed);
-    out.inv_calls = g_op_inv_calls.exchange(0, std::memory_order_relaxed);
-    out.inv_pages = g_op_inv_pages.exchange(0, std::memory_order_relaxed);
-    out.sync_ns = g_op_sync_ns.exchange(0, std::memory_order_relaxed);
-    out.ubo_ns = g_op_ubo_ns.exchange(0, std::memory_order_relaxed);
-}
 
 static inline bool is_guest_range(uint32 addr, uint32 size) {
     if (!addr || !size) return false;
