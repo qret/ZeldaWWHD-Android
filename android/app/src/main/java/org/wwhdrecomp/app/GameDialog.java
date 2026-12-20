@@ -2,7 +2,10 @@ package org.wwhdrecomp.app;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
@@ -13,6 +16,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -39,6 +43,9 @@ final class GameDialog extends Dialog {
     private boolean cancelable = true;
     private boolean top;  // in the upper part of the screen (above a soft keyboard)
     private int defaultButton = -1;
+    private FrameLayout root;
+    private float unit;
+    private FocusCursor cursor;
 
     GameDialog(Context c) { super(c, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen); }
 
@@ -213,6 +220,8 @@ final class GameDialog extends Dialog {
         View t = target;
         t.post(() -> {
             t.requestFocusFromTouch();  // (leaves touch mode, so it shows selected and the right button presses it)
+            t.setDefaultFocusHighlightEnabled(false);
+            if (cursor != null) cursor.invalidate();
             if (scroll != null && isInside(t, scroll)) {
                 // the message's start stays in view when the row fits on the first screenful as well
                 android.graphics.Rect r = new android.graphics.Rect();
@@ -260,12 +269,14 @@ final class GameDialog extends Dialog {
 
         Context c = getContext();
         FrameLayout root = new FrameLayout(c);
+        this.root = root;
         LinearLayout card = new LinearLayout(c);
         card.setOrientation(LinearLayout.VERTICAL);
         int screenW = c.getResources().getDisplayMetrics().widthPixels, screenH = c.getResources().getDisplayMetrics().heightPixels;
         // the GamePad menus' torn paper sheet (GameUi.GamePaper, in the menus' layout units fitted to the screen); its
         // torn edge and blue line take ~30 of its 48-unit frame
         float unit = Math.min(screenW / 1280f, screenH / 720f);
+        this.unit = unit;
         card.setBackground(new GameUi.GamePaper(c, unit));
         int frame = Math.round(52 * unit);  // (clear of the blue line along it)
         card.setPadding(frame + px(20), frame + px(12), frame + px(20), frame + px(14));
@@ -352,6 +363,15 @@ final class GameDialog extends Dialog {
             rowLp.topMargin = px(18);
             card.addView(row, rowLp);
         }
+        cursor = new FocusCursor();
+        root.addView(cursor, new FrameLayout.LayoutParams(-1, -1));
+        android.view.ViewTreeObserver vt = root.getViewTreeObserver();
+        vt.addOnGlobalFocusChangeListener((was, now) -> {
+            if (now != null) now.setDefaultFocusHighlightEnabled(false);
+            cursor.invalidate();
+        });
+        vt.addOnScrollChangedListener(cursor::invalidate);
+        vt.addOnTouchModeChangeListener(touch -> cursor.invalidate());
         setContentView(root);
         preselect(body, rows);
         WindowInsetsController ic = w.getInsetsController();
@@ -416,5 +436,46 @@ final class GameDialog extends Dialog {
             return true;
         }
         return super.onKeyUp(code, e);
+    }
+
+    /** Game-style four-corner focus brackets (GameUi.MenuCursor) drawn over the focused dialog control. */
+    private final class FocusCursor extends View {
+        private final Rect fr = new Rect();
+        private final Rect sr = new Rect();
+        private final RectF r = new RectF();
+
+        FocusCursor() {
+            super(GameDialog.this.getContext());
+            setFocusable(false);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!isShowing() || capture != null || watch != null || isInTouchMode()) return;
+            View f = getCurrentFocus();
+            if (f == null || !f.isShown() || f == this || f instanceof EditText) return;
+            f.getDrawingRect(fr);
+            root.offsetDescendantRectToMyCoords(f, fr);
+            r.set(fr);
+            if (buttonViews.contains(f)) {
+                r.right -= Math.round(r.height() * 6f / 82f);
+                r.bottom -= Math.round(r.height() * 12f / 82f);
+            }
+            if (r.width() <= 0 || r.height() <= 0) return;
+            float size = Math.min(40 * unit, Math.min(r.width(), r.height()) * 0.6f);
+            if (scroll != null && isInside(f, scroll)) {
+                scroll.getDrawingRect(sr);
+                root.offsetDescendantRectToMyCoords(scroll, sr);
+                if (r.bottom <= sr.top || r.top >= sr.bottom) return;
+                canvas.save();
+                canvas.clipRect(sr.left - size, sr.top, sr.right + size, sr.bottom);
+                boolean ready = GameUi.MenuCursor.draw(getContext(), canvas, r, size, () -> post(this::invalidate));
+                canvas.restore();
+                if (ready) postInvalidateDelayed(250);
+                return;
+            }
+            if (GameUi.MenuCursor.draw(getContext(), canvas, r, size, () -> post(this::invalidate)))
+                postInvalidateDelayed(250);
+        }
     }
 }
