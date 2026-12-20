@@ -571,8 +571,10 @@ void boot_service(Cpu* c) {
         return;
     }
     uint16_t maxLife = ld16(card + (uint32_t)(file - 1) * kCardSlot);
-    if (maxLife < 12 || maxLife > 80) {
-        LOG("[boot] file select: save file %d has no game (max life %u), left to the player", file, maxLife);
+    // An empty file holds the game's start values (max life 12) with save counter 0 (+0x153, dSv_player_info_c).
+    uint16_t saves = ld16(card + (uint32_t)(file - 1) * kCardSlot + 0x153);
+    if (maxLife < 12 || maxLife > 80 || saves == 0) {
+        LOG("[boot] file select: save file %d has no game (max life %u, saved %u times), left to the player", file, maxLife, saves);
         return;
     }
     st8(info + kInfoDataNum, (uint8_t)(file - 1));

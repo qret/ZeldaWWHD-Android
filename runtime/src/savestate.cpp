@@ -30,6 +30,7 @@
 // saving nor loading holds the raw ~580 MB (that got the game killed for low memory on 6 GB phones).
 // Version 1 (read only): zlib blocks (LZ4 on macOS) of one payload holding sections and raw memory.
 #include "savestate.h"
+#include "mods/mods.h"
 
 #ifdef __APPLE__
 #include <compression.h>
@@ -1450,6 +1451,7 @@ bool do_load(const std::shared_ptr<Snapshot>& s) {
         os_time::set_bias(os_time::restored_bias(os_time::bias(), has && t.ok, state_bias));
     }
     interp::ss_reset();
+    mods::walk_doors_hold_reset();  // the state's process ids: nothing held, highest id seen again
     r = s->section(kSecThreads);
     threads_ss_load(r);  // last: wakes the parked threads (they continue after the thaw)
     threads_ss_rebuild();

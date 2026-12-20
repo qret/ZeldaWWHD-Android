@@ -40,6 +40,8 @@ void set_walk_doors(bool on);
 bool walk_doors_by_a();
 bool walk_door_exit();  // walk_doors.cpp: Link went into the doorway of a house door: its scene change runs fast  // they open on A (the game's "Open" prompt) instead of when Link comes near
 void set_walk_doors_by_a(bool on);
+bool walk_doors_hold(uint32_t proc);
+void walk_doors_hold_reset();
 bool fast_scenes();
 void set_fast_scenes(bool on);
 float run_speed();  // Link's running: multiplier of the distance per step (1 = off)

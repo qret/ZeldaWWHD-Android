@@ -37,6 +37,7 @@
 #include <vector>
 
 #include "mods.h"
+#include "walk_doors_hold.h"
 #include "../release.h"
 #include "../runtime.h"
 
@@ -104,11 +105,22 @@ struct Seen {
 };
 std::unordered_map<uint32_t, Seen> g_seen;
 uint32_t g_open_request = 0;  // a door whose A press was taken: it opens at its next execute
+// the far room's new actors after a walk-through opening wait as in the door scene (walk_doors_hold.h, upstream #529)
+WalkDoorHold g_hold;
+constexpr uint32_t kActorType = 0xC4;  // fopAc_ac_c::actor_type (GameCube 0xC0): the same value in every actor
+constexpr uint32_t kCurRoom = 0x326;   // fopAc_ac_c current.roomNo
+constexpr uint8_t kRoomHidden = 8;
 
 bool guest_ptr(uint32_t a) { return a >= 0x10000000 && a < 0x50000000; }
 float ldf(uint32_t a) { return u32_as_f32(ld32(a)); }
 uint8_t room_flags(int room) { return ld8(kRoomStatus + (uint32_t)room * kRoomStride); }
 int stay_no() { return (int8_t)ld8(kStayNo); }
+// a walk-through opening into `far`: when the room was hidden its actors are made now, and they wait (see above)
+void hold_far_room(int far) {
+    if (far < 0 || far >= 0x3F || !(room_flags(far) & kRoomHidden)) return;
+    g_hold.start(far, ld32(kCounter));
+    if (kLog) LOG("[doors] room %d shown: its new actors wait", far);
+}
 
 // where Link stands against the door: along its facing, sideways, height
 struct Where {
@@ -186,6 +198,8 @@ void door_execute(Cpu* c, const Kind& k, void (*orig)(Cpu*)) {
             if (kLog) LOG("[doors] %s %08X found open: walk-through", k.name, door);
         } else {
             st8(door + kFront, (uint8_t)front);
+            uint16_t ax = ld16(door + kHomeAngleX);
+            hold_far_room(front == 0 ? (ax >> 6) & 0x3F : ax & 0x3F);
             guest_call(c, k.open_init, {door});
             it = g_doors.emplace(door, Door{kOpening, now}).first;
             if (kLog) LOG("[doors] %s %08X opening (Link %.0f along, %.0f side; room %d)", k.name, door, w.along, w.side, stay_no());
@@ -512,6 +526,11 @@ void knob_execute(Cpu* c) {
             f_021A5008_orig(c);
             return;
         }
+        {
+            uint16_t ax = ld16(door + kHomeAngleX);
+            int f = ax & 0x3F, b = (ax >> 6) & 0x3F;
+            if (f != b) hold_far_room(front == 0 ? b : f);
+        }
         guest_call(c, kKnobOpenInit, {door, (uint32_t)front});
         swing_wide(door);
         st32(door + kKnobFrame, f32_as_u32(kKnobAnim[front].start));
@@ -556,6 +575,23 @@ void knob_execute(Cpu* c) {
     c->r[3] = 1;
 }
 }  // namespace
+
+// fpcM_Execute's hook (true60.cpp), before a process runs: true = it waits this step (a new actor of a room just
+// shown by a walk-through opening; walk_doors_hold.h, upstream #529)
+bool walk_doors_hold(uint32_t proc) {
+    const uint32_t id = ld32(proc + 4);  // base_process_class::mBsPcId
+    if (g_hold.room() < 0) {
+        g_hold.hold(id, -2, 0);  // (only notes the highest process id)
+        return false;
+    }
+    const uint32_t link = link_actor();
+    int room = -2;
+    if (guest_ptr(link) && proc != link && ld32(proc + kActorType) == ld32(link + kActorType) && !g_doors.count(proc) &&
+        !g_knobs.count(proc))
+        room = (int8_t)ld8(proc + kCurRoom);
+    return g_hold.hold(id, room, ld32(kCounter));
+}
+void walk_doors_hold_reset() { g_hold.reset(); }
 
 bool walk_doors() { return g_on.load(std::memory_order_relaxed); }
 void set_walk_doors(bool on) {

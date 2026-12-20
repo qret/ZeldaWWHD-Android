@@ -29,6 +29,7 @@
 
 #include "runtime.h"
 #include "true60.h"
+#include "mods/mods.h"
 #include "release.h"
 
 extern "C" {
@@ -367,6 +368,11 @@ using namespace true60;
 // fpcM_Execute(process): per-process gate and step length
 extern "C" void hook_025DF940(Cpu* c) {
     uint32_t proc = c->r[3];
+    // a new actor of a room a walk-through door just showed waits (#529)
+    if (mods::walk_doors_hold(proc)) {
+        c->r[3] = 1;
+        return;
+    }
     if (!enabled()) {
         bool is_link = g_trace && actor_execute_fn(proc) == kDaPyExecute;
         bool is_cam = g_cam_trace && is_camera(proc);
