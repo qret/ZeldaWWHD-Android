@@ -201,8 +201,10 @@ final class OptionsMenu extends Dialog {
             if (wi != null) cut = wi.getInsets(WindowInsets.Type.displayCutout());
             float w = win.width(), h = win.height();
             unit = Math.min(w / 1280f, h / 720f);
-            paper = new RectF(cut.left + 20 * unit, h / 2 - 350 * unit, w - cut.right - 20 * unit, h / 2 + 350 * unit);
-            pageArea = new RectF(paper.left + 44 * unit, h / 2 - 360 * unit, paper.right - 44 * unit, h / 2 + 360 * unit);
+            float halfPaper = Math.max(350 * unit, h / 2 - 10 * unit);
+            float halfPage = Math.max(360 * unit, h / 2);
+            paper = new RectF(cut.left + 20 * unit, h / 2 - halfPaper, w - cut.right - 20 * unit, h / 2 + halfPaper);
+            pageArea = new RectF(paper.left + 44 * unit, h / 2 - halfPage, paper.right - 44 * unit, h / 2 + halfPage);
         }
         if (gameStyle) {
             tabH = Math.round(92 * unit);  // (the game's: 180 layout units, ~110 of them on the screen)
@@ -1136,8 +1138,9 @@ final class OptionsMenu extends Dialog {
             TextView save = smallButton(a.getString(R.string.opt_slot_save), true, v -> {
                 if (!used) saveTo(n);
                 else new GameDialog(getContext()).title(label).message(a.getString(R.string.state_overwrite, n))
-                        .button(R.string.opt_cancel, null)
-                        .button(R.string.opt_slot_save, () -> saveTo(n)).show();
+                        .button(R.string.opt_no, null)
+                        .button(R.string.opt_yes, () -> saveTo(n))
+                        .defaultButton(0).show();
             });
             r.addView(save, blp);
         } else if (!atStart) {
@@ -4205,6 +4208,17 @@ final class OptionsMenu extends Dialog {
             setFocusable(false);
         }
 
+        private boolean isTopTab(View f) {
+            if (f == startPlate) return true;
+            for (TextView t : tabs) if (t == f) return true;
+            return false;
+        }
+
+        private boolean isFootTab(View f) {
+            for (TextView t : footTabs) if (t == f) return true;
+            return false;
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             View f = getCurrentFocus();
@@ -4212,12 +4226,22 @@ final class OptionsMenu extends Dialog {
             f.getDrawingRect(fr);
             root.offsetDescendantRectToMyCoords(f, fr);
             r.set(fr);
+            boolean topTab = isTopTab(f);
+            boolean footTab = !topTab && isFootTab(f);
+            boolean tabPlate = topTab || footTab;
+            if (topTab) r.bottom -= f.getPaddingBottom();
+            else if (footTab) r.top += Math.round(tabH * 0.05f);
+            float maxCorner = tabPlate ? 24 * unit : 40 * unit;
+            float size = Math.min(maxCorner, Math.min(r.width(), r.height()) * 0.6f), o = size * 0.3f;
+            if (tabPlate) {
+                r.left = Math.max(o, r.left - 4 * unit);
+                r.right = Math.min(getWidth() - o, r.right + 4 * unit);
+            }
             // tabs and foot plates reach past the screen's edges: their part on it
-            float size = Math.min(40 * unit, Math.min(r.width(), r.height()) * 0.6f), o = size * 0.3f;
             r.top = Math.max(r.top, pageArea.top + o);
             r.bottom = Math.min(r.bottom, pageArea.bottom - o);
             if (r.height() <= 0) return;
-            size = Math.min(size, r.height() * 0.6f);
+            size = Math.min(size, r.height() * 0.55f);
             if (GameUi.MenuCursor.draw(getContext(), canvas, r, size, () -> post(this::invalidate))) postInvalidateDelayed(250);
         }
     }

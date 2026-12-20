@@ -230,6 +230,8 @@
 
     <!-- Основные настройки управления, модов и экрана -->
     <string name="opt_cancel">Отмена</string>
+    <string name="opt_no">Нет</string>
+    <string name="opt_yes">Да</string>
     <string name="opt_capture">Захват кадра</string>
     <string name="opt_capture_hint">Для отладки: сохраняет дамп в папку приложения</string>
     <string name="opt_cheats">Читы</string>

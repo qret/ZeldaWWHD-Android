@@ -38,6 +38,7 @@ final class GameDialog extends Dialog {
     private final List<Object[]> buttons = new ArrayList<>();   // {label, Runnable}, left to right
     private boolean cancelable = true;
     private boolean top;  // in the upper part of the screen (above a soft keyboard)
+    private int defaultButton = -1;
 
     GameDialog(Context c) { super(c, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen); }
 
@@ -90,6 +91,8 @@ final class GameDialog extends Dialog {
     }
 
     GameDialog cancelable(boolean c) { cancelable = c; return this; }
+
+    GameDialog defaultButton(int index) { defaultButton = index; return this; }
 
     interface Capture { void got(int keyCode); }
     private Capture capture;
@@ -202,6 +205,8 @@ final class GameDialog extends Dialog {
         ArrayList<View> f = body.getFocusables(View.FOCUS_DOWN);
         if (!f.isEmpty()) target = f.get(0);
         else if (!rows.isEmpty()) target = rows.get(0);
+        else if (defaultButton >= 0 && defaultButton < buttonViews.size() && buttonViews.get(defaultButton).isEnabled())
+            target = buttonViews.get(defaultButton);
         else for (int i = buttonViews.size() - 1; i >= 0 && target == null; i--)
             if (buttonViews.get(i).isEnabled()) target = buttonViews.get(i);
         if (target == null) return;

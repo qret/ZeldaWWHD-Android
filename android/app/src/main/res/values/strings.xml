@@ -227,6 +227,8 @@
         <item>Salvage arm (boat)</item>
     </string-array>
     <string name="opt_cancel">Cancel</string>
+    <string name="opt_no">No</string>
+    <string name="opt_yes">Yes</string>
     <string name="opt_capture">Capture a frame</string>
     <string name="opt_capture_hint">For debugging: written to the app\'s folder</string>
     <string name="opt_cheats">Cheats</string>
