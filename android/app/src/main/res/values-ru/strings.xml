@@ -1207,6 +1207,8 @@
     </string-array>
     <string name="opt_bloom">Интенсивность свечения (Bloom)</string>
     <string name="opt_bloom_hint">Свечение вокруг ярких областей. 100% соответствует оригиналу</string>
+    <string name="opt_distant_shadows">Дальние тени</string>
+    <string name="opt_distant_shadows_hint">Дальний каскад теней. Выкл.: меньше нагрузка на GPU в лесах и на открытых пространствах, для слабых устройств</string>
     <string name="opt_drawdone">Эксперимент: GX2DrawDone</string>
     <string name="opt_drawdone_hint">Позволяет игре готовить следующий кадр параллельно рендеру. Могут быть артефакты — для тестов</string>
     <string-array name="drawdone_modes">

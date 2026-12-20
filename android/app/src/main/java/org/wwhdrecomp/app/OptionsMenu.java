@@ -1337,6 +1337,7 @@ final class OptionsMenu extends Dialog {
             Native.setOption("bloom_strength", blooms[i]);
         });
         toggle(R.string.opt_area_blur, R.string.opt_area_blur_hint, Native.getOption("area_blur") != 0, on -> a.setBool("area_blur", on));
+        toggle(R.string.opt_distant_shadows, R.string.opt_distant_shadows_hint, Native.getOption("distant_shadows") != 0, on -> a.setBool("distant_shadows", on));
         toggle(R.string.opt_aniso, 0, Native.getOption("aniso") != 0, on -> a.setBool("aniso", on));
     }
 

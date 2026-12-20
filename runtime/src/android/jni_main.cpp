@@ -59,6 +59,8 @@ bool area_blur_enabled();
 void set_area_blur(bool v);
 int bloom_strength();
 void set_bloom_strength(int pct);
+bool distant_shadows();
+void set_distant_shadows(bool v);
 void request_capture();
 }  // namespace gfx
 
@@ -948,6 +950,7 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
         if (!getenv("WWHD_ASPECT")) aspect::set_mode(value >= 0 && value < aspect::kModes ? (aspect::Mode)value : aspect::kWindow);  // debug: the env wins
     }
     else if (n == "bloom_strength") gfx::set_bloom_strength(value);
+    else if (n == "distant_shadows") gfx::set_distant_shadows(value != 0);
     else if (n == "drawdone_mode") gx2::set_drawdone_mode(value);
     else if (n == "core_mode") platform::set_core_mode(value);
     // frame interpolation (interp.cpp): 0 off, else the frame rate (40, 60, 120)
@@ -1069,6 +1072,7 @@ JNI_FN(jint, getOption)(JNIEnv* env, jclass, jstring name) {
     if (n == "dyn_res_min") return (int)lroundf(gfx::dynamic_resolution_min() * 100);
     if (n == "render_aspect") return aspect::mode();
     if (n == "bloom_strength") return gfx::bloom_strength();
+    if (n == "distant_shadows") return gfx::distant_shadows();
     if (n == "drawdone_mode") return gx2::drawdone_mode();
     if (n == "core_mode") return platform::core_mode();
     if (n == "interp_fps") return interp::mode() == 1 ? (interp::mode40() ? 40 : interp::fps()) : 0;

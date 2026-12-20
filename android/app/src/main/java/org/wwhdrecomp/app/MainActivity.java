@@ -1871,6 +1871,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.setOption("tv_aspect", prefs.getInt("tv_aspect", 0));
         Native.setOption("render_aspect", prefs.getInt("render_aspect", DEFAULT_RENDER_ASPECT));
         Native.setOption("bloom_strength", prefs.getInt("bloom_strength", 100));
+        Native.setOption("distant_shadows", prefs.getBoolean("distant_shadows", Native.getOption("distant_shadows") != 0) ? 1 : 0);
         Native.setOption("drawdone_mode", prefs.getInt("drawdone_mode", 0));
         Native.setOption("core_mode", prefs.getInt("core_mode", 0));
         Native.setOption("view_zoom", viewZoomNow());

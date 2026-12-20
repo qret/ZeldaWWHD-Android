@@ -2141,6 +2141,11 @@ static std::atomic<int> g_bloom_pct{[] {
 }()};
 int bloom_strength() { return g_bloom_pct.load(std::memory_order_relaxed); }
 void set_bloom_strength(int pct) { g_bloom_pct = std::clamp(pct, 0, 200); LOG("[gfx] bloom strength %d%%", g_bloom_pct.load()); }
+// Graphics > Picture quality > distant shadows: the far shadow cascade (slice 2 of the game's
+// 3-slice shadow depth array) is skipped when off (for weaker GPUs)
+static std::atomic<bool> g_distant_shadows{[] { const char* e = getenv("WWHD_DISTANT_SHADOWS"); return !e || atoi(e) != 0; }()};
+bool distant_shadows() { return g_distant_shadows.load(std::memory_order_relaxed); }
+void set_distant_shadows(bool v) { g_distant_shadows = v; LOG("[gfx] distant shadows %s", v ? "on" : "off"); }
 
 // Draws whose shaders or pipeline are still compiling wait for the compile, up to a per-frame budget
 // (WWHD_COMPILE_WAIT_MS, default 8; the game's frame is 33 ms), and are skipped after it: new things
@@ -5170,11 +5175,11 @@ void cache_warm_step() {
 }
 
 enum Skip { SK_GS, SK_RASTER_KILL, SK_NO_FETCH, SK_NO_SHADER, SK_NO_TARGET, SK_PRIM, SK_PASS, SK_PIPELINE, SK_CULL, SK_SCISSOR, SK_COMPILING,
-            SK_DROPPED_DEPTH, SK_DROPPED_COLOR, SK_PIPE_COMPILING, SK_COUNT };
+            SK_DROPPED_DEPTH, SK_DROPPED_COLOR, SK_PIPE_COMPILING, SK_FAR_SHADOW, SK_COUNT };
 static uint64_t g_skip[SK_COUNT];
 static const char* kSkipNames[SK_COUNT] = {"geometry-shader", "raster-kill", "no-fetch-shader", "shader-failed", "no-target",
                                            "unsupported-prim", "no-pass", "pipeline-failed", "cull-all", "empty-scissor",
-                                           "compiling", "dropped-depth", "dropped-color", "pipeline-compiling"};
+                                           "compiling", "dropped-depth", "dropped-color", "pipeline-compiling", "far-shadow"};
 // draws left out so far because their shader or pipeline was still compiling (the benchmark)
 uint64_t skipped_compiling() { return g_skip[SK_COMPILING] + g_skip[SK_PIPE_COMPILING]; }
 
@@ -5804,6 +5809,11 @@ void draw(const uint32_t* regs, uint32_t prim, uint32_t count, uint32_t indexTyp
     for (int i = 0; i < 8; i++)
         if (mask & (1 << i)) colors[i] = color_target(regs, i, &colorSlices[i], ps->sizeRequest);
     Surface* depth = LatteMRT::GetActiveDepthBufferMask(lcr) ? depth_target(regs, &depthSlice) : nullptr;
+    // "Distant shadows" off: skip the far shadow cascade (slice 2 of the 3-slice shadow depth array)
+    if (depth && depth->slices > 1 && !colors[0] && !colors[1]) {
+        const int skip = (!distant_shadows() && depth->slices == 3) ? 4 : 0;
+        if (skip && depthSlice < 31 && ((skip >> depthSlice) & 1)) { g_skip[SK_FAR_SHADOW]++; return; }
+    }
     if (g_hires_redraw) {
         if (!colors[0]) return;
         g_hires_src = colors[0]->addr;

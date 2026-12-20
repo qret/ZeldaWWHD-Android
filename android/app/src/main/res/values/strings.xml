@@ -1168,6 +1168,8 @@
     </string-array>
     <string name="opt_bloom">Bloom strength</string>
     <string name="opt_bloom_hint">Glow around bright areas. 100% matches the original game</string>
+    <string name="opt_distant_shadows">Distant shadows</string>
+    <string name="opt_distant_shadows_hint">The far shadows. Off: less GPU work in forests and open areas, for weaker phones</string>
     <string name="opt_drawdone">Experimental: GX2DrawDone</string>
     <string name="opt_drawdone_hint">Lets the game prepare the next frame while the renderer works. May cause visual glitches: for testing only</string>
     <string-array name="drawdone_modes">
