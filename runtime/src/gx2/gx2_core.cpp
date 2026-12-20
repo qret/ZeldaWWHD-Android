@@ -388,8 +388,11 @@ static uint32 g_ubo_ring_base = 0;
 static uint32 g_ubo_ring_pos = 0;
 
 struct UboLast { uint32 origAddr = 0, size = 0, snapAddr = 0; };
-static UboLast g_ubo_last[16];
-static uint32 g_ubo_last_idx = 0;
+static constexpr uint32 kUboCacheBuckets = 256;
+static constexpr uint32 kUboCacheWindow = 2u << 20;  // max 2 MiB age -> >= 14 MiB safety margin before ring wrap
+static UboLast g_ubo_cache[kUboCacheBuckets][2];
+static uint8_t g_ubo_cache_rr[kUboCacheBuckets];
+static std::vector<std::pair<uint32, uint32>> g_dl_patches[9];  // guarded by g_ubo_snap_mutex, depth <= 8
 
 struct BoundUbo { uint32 regBase = 0, origAddr = 0, size = 0, snapAddr = 0; };
 static BoundUbo g_game_ubo[3][16];
@@ -399,6 +402,7 @@ static std::atomic<uint64_t> g_ubo_snap_copied{0}, g_ubo_snap_reused{0}, g_ubo_s
 static std::atomic<uint64_t> g_ubo_snap_draw_refresh{0}, g_ubo_snap_dl_patched{0};
 static std::atomic<uint64_t> g_ubo_direct_calls{0}, g_ubo_rec_calls{0}, g_ubo_dl_calls{0};
 static std::atomic<uint32> g_ubo_dl_max_bytes{0};
+static std::atomic<uint64_t> g_ubo_snap_ns{0};
 
 static inline bool is_guest_range(uint32 addr, uint32 size) {
     if (!addr || !size) return false;
@@ -443,7 +447,7 @@ static uint32 ubo_ring_alloc_locked(uint32 bytes) {
     uint32 aligned = (bytes + 0xFFu) & ~0xFFu;
     if (g_ubo_ring_pos + aligned > kUboRingSize) {
         g_ubo_ring_pos = 0;
-        for (auto& e : g_ubo_last) e = {};
+        memset(g_ubo_cache, 0, sizeof g_ubo_cache);
     }
     uint32 dst = g_ubo_ring_base + g_ubo_ring_pos;
     g_ubo_ring_pos += aligned;
@@ -452,8 +456,20 @@ static uint32 ubo_ring_alloc_locked(uint32 bytes) {
 
 static uint32 snapshot_ubo_locked(uint32 addr, uint32 size) {
     const uint8_t* src = mem::ptr(addr);
-    for (const auto& e : g_ubo_last) {
-        if (e.origAddr == addr && e.size == size && e.snapAddr &&
+    const uint32 bucket = ((addr >> 4) * 2654435761u) >> 24;
+    int staleSlot = -1;
+    for (int w = 0; w < 2; w++) {
+        const auto& e = g_ubo_cache[bucket][w];
+        if (!e.snapAddr || e.snapAddr < g_ubo_ring_base) {
+            if (staleSlot < 0) staleSlot = w;
+            continue;
+        }
+        const uint32 off = e.snapAddr - g_ubo_ring_base;
+        if (g_ubo_ring_pos < off || (g_ubo_ring_pos - off) > kUboCacheWindow) {
+            if (staleSlot < 0) staleSlot = w;
+            continue;
+        }
+        if (e.origAddr == addr && e.size == size &&
             memcmp(mem::ptr(e.snapAddr), src, size) == 0) {
             g_ubo_snap_reused.fetch_add(1, std::memory_order_relaxed);
             return e.snapAddr;
@@ -464,7 +480,8 @@ static uint32 snapshot_ubo_locked(uint32 addr, uint32 size) {
     uint8_t* dst = mem::ptr(snap);
     memcpy(dst, src, size);
     if (allocSz > size) memset(dst + size, 0, allocSz - size);
-    g_ubo_last[g_ubo_last_idx++ & 15u] = {addr, size, snap};
+    uint32 w = (staleSlot >= 0) ? (uint32)staleSlot : (g_ubo_cache_rr[bucket] ^= 1u);
+    g_ubo_cache[bucket][w] = {addr, size, snap};
     g_ubo_snap_copied.fetch_add(1, std::memory_order_relaxed);
     g_ubo_snap_bytes.fetch_add(size, std::memory_order_relaxed);
     return snap;
@@ -492,7 +509,8 @@ static uint32 maybe_patch_dl_ubos_locked(uint32 dlAddr, uint32 dlBytes, int dept
     if (!is_guest_range(dlAddr, dlBytes)) return dlAddr;
     const uint32 count = dlBytes / 4;
     const uint32* words = (const uint32*)mem::ptr(dlAddr);
-    std::vector<std::pair<uint32, uint32>> patches;
+    auto& patches = g_dl_patches[depth];
+    patches.clear();
     uint32 i = 0;
     while (i < count) {
         uint32 hdr = words[i];
@@ -542,8 +560,14 @@ __attribute__((noinline)) static void emit2_unrecorded(Op op, bool hasHead, uint
     if (g_render_thread) {
         if (g_snapshot_ubo) {
             if (op == OP_DRAW || op == OP_DRAW_INDEXED) {
+                const bool vlog = platform::verbose_log();
+                auto t0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
                 refresh_bound_ubos_locked();
+                if (vlog)
+                    g_ubo_snap_ns.fetch_add(
+                        (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
+                        std::memory_order_relaxed);
                 enqueue2(op, hasHead, head, payload, n);
                 return;
             }
@@ -551,9 +575,15 @@ __attribute__((noinline)) static void emit2_unrecorded(Op op, bool hasHead, uint
                 g_ubo_dl_calls.fetch_add(1, std::memory_order_relaxed);
                 uint32 prevMax = g_ubo_dl_max_bytes.load(std::memory_order_relaxed);
                 while (payload[1] > prevMax && !g_ubo_dl_max_bytes.compare_exchange_weak(prevMax, payload[1], std::memory_order_relaxed)) {}
+                const bool vlog = platform::verbose_log();
+                auto t0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
                 refresh_bound_ubos_locked();
                 uint32 p2[2] = {maybe_patch_dl_ubos_locked(payload[0], payload[1]), payload[1]};
+                if (vlog)
+                    g_ubo_snap_ns.fetch_add(
+                        (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
+                        std::memory_order_relaxed);
                 enqueue2(op, false, 0, p2, 2);
                 return;
             }
@@ -648,6 +678,8 @@ void set_uniform_block(uint32 blockStart, uint32 index, uint32 addr, uint32 size
         return;
     }
     g_ubo_direct_calls.fetch_add(1, std::memory_order_relaxed);
+    const bool vlog = platform::verbose_log();
+    auto t0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
     if (is_guest_ubo_range(addr, size)) {
         uint32 snap = snapshot_ubo_locked(addr, size);
@@ -657,6 +689,10 @@ void set_uniform_block(uint32 blockStart, uint32 index, uint32 addr, uint32 size
     } else {
         g_game_ubo_mask &= ~(1ull << (stage * 16 + index));
     }
+    if (vlog)
+        g_ubo_snap_ns.fetch_add(
+            (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
+            std::memory_order_relaxed);
     enqueue2(OP_SET_REGS, true, blockStart + index * 7, w, 7);
 }
 
@@ -1251,10 +1287,11 @@ HLE(gx2, GX2SwapScanBuffers) {
             uint64_t rec = g_ubo_rec_calls.exchange(0);
             uint64_t dlCalls = g_ubo_dl_calls.exchange(0);
             uint32 dlMax = g_ubo_dl_max_bytes.exchange(0);
+            uint64_t snapNs = g_ubo_snap_ns.exchange(0);
             if (platform::verbose_log()) {
-                LOG("[gx2] ubo-snap/frame: copied %.1f (%.1f KiB), reused %.1f, draw-refresh %.1f, dl-patched %.1f; calls direct %.1f rec %.1f dl %.1f (max %u KiB)",
+                LOG("[gx2] ubo-snap/frame: copied %.1f (%.1f KiB), reused %.1f, draw-refresh %.1f, dl-patched %.1f; calls direct %.1f rec %.1f dl %.1f (max %u KiB); time %.2f ms/frame",
                     copied / 300.0, bytes / 300.0 / 1024.0, reused / 300.0, drawRef / 300.0,
-                    dlPatched / 300.0, direct / 300.0, rec / 300.0, dlCalls / 300.0, dlMax / 1024u);
+                    dlPatched / 300.0, direct / 300.0, rec / 300.0, dlCalls / 300.0, dlMax / 1024u, snapNs / 300.0 / 1e6);
             }
         }
         if (getenv("WWHD_SCHED_STATS")) threads::report_sched();
