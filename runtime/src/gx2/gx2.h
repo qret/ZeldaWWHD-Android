@@ -13,6 +13,13 @@ uint32_t color_buffer_address(const GX2::GX2ColorBuffer* cb);
 LatteFetchShader* build_fetch_shader(uint32_t program);  // from our encoded fetch "program"
 void set_drawdone_mode(int m);  // experiment: 0 GX2DrawDone waits for the render thread, 1 one behind, 2 never
 int drawdone_mode();
+struct OutProf {
+    uint64_t enq_ns = 0, enq_calls = 0, enq_notifies = 0;
+    uint64_t inv_ns = 0, inv_calls = 0, inv_pages = 0;
+    uint64_t sync_ns = 0;
+    uint64_t ubo_ns = 0;
+};
+void take_out_prof(OutProf& out);
 }  // namespace gx2
 
 // The renderer backend (Metal on macOS, Vulkan on Android). All calls come from the thread executing GX2

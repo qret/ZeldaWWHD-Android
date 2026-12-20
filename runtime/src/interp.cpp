@@ -1629,7 +1629,7 @@ static unsigned g_v_overruns = 0;
 static double g_v_max_step_ms = 0;
 static double g_v_pass_ms[3] = {0, 0, 0};
 static uint32_t g_v_pass_n[3] = {0, 0, 0};
-static double g_v_pre_ms = 0, g_v_out_ms = 0;
+static double g_v_pre_ms = 0, g_v_out_ms = 0, g_v_sead_ms = 0;
 static uint32_t g_v_ext_n = 0;
 static double g_last_hook_exit_cpu = 0.0;
 // a step with in-between frames ended after `step`
@@ -1741,21 +1741,36 @@ static void paced_step_done(int holds) {
                 const double totalPasses = (double)std::max(1u, vSteps + vHolds);
                 double mdlMs = g_v_mdl_ns / 1e6 / totalPasses;
                 double mdlUboMs = g_v_mdl_ubo_ns / 1e6 / totalPasses;
+                double outAvg = g_v_ext_n ? g_v_out_ms / g_v_ext_n : 0.0;
+                gx2::OutProf op{};
+                gx2::take_out_prof(op);
+                const double enqMs = op.enq_ns / 1e6 / totalPasses;
+                const double invMs = op.inv_ns / 1e6 / totalPasses;
+                const double syncMs = op.sync_ns / 1e6 / totalPasses;
+                const double seadMs = g_v_sead_ms / totalPasses;
+                const double uboMs = op.ubo_ns / 1e6 / totalPasses;
+                const double otherMs = std::max(0.0, outAvg - (enqMs + invMs + syncMs + seadMs + uboMs));
                 LOG("[interp] pace 1s: %.0f%% (%u/%u holds) over=%u maxStep=%.1fms logicAvg=%.1fms holdAvg=%.1fms cpu=%.2f,%.2f,%.2fms mdl=%.2fms(ubo=%.2f,%u/%u) fits=%d ext=%.2f/%.2fms",
                     100.0 * vHolds / double(vPoss), vHolds, vPoss, g_v_overruns, g_v_max_step_ms,
                     std::chrono::duration<double, std::milli>(g_logic_avg).count(),
                     std::chrono::duration<double, std::milli>(g_hold_avg).count(), vavg(0), vavg(1), vavg(2),
                     mdlMs, mdlUboMs, g_v_mdl_blend, g_v_mdl_calls, (int)g_steps_fit,
-                    g_v_ext_n ? g_v_pre_ms / g_v_ext_n : 0.0,
-                    g_v_ext_n ? g_v_out_ms / g_v_ext_n : 0.0);
+                    g_v_ext_n ? g_v_pre_ms / g_v_ext_n : 0.0, outAvg);
+                LOG("[interp] out-detail: enq=%.2fms(%.0f,n=%.0f) inv=%.2fms(%.0f,pg=%.0f) sync=%.2fms sead=%.2fms ubo=%.2fms other=%.2fms",
+                    enqMs, op.enq_calls / totalPasses, op.enq_notifies / totalPasses,
+                    invMs, op.inv_calls / totalPasses, op.inv_pages / totalPasses,
+                    syncMs, seadMs, uboMs, otherMs);
                 vQuiet = 0;
+            } else {
+                gx2::OutProf op{};
+                gx2::take_out_prof(op);
             }
             vHolds = vPoss = vSteps = g_v_overruns = 0;
             g_v_max_step_ms = 0;
             g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
             g_v_mdl_calls = g_v_mdl_blend = 0;
             for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
-            g_v_pre_ms = g_v_out_ms = 0;
+            g_v_pre_ms = g_v_out_ms = g_v_sead_ms = 0;
             g_v_ext_n = 0;
         }
     } else {
@@ -1764,7 +1779,7 @@ static void paced_step_done(int holds) {
         g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
         g_v_mdl_calls = g_v_mdl_blend = 0;
         for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
-        g_v_pre_ms = g_v_out_ms = 0;
+        g_v_pre_ms = g_v_out_ms = g_v_sead_ms = 0;
         g_v_ext_n = 0;
     }
     if (g_paced_steps >= 300) {
@@ -2550,7 +2565,10 @@ extern "C" void hook_020315CC(Cpu* c) {
         if (done_for == g_logic_steps) return;
         done_for = g_logic_steps;
     }
+    const bool prof = platform::verbose_log();
+    const double t0 = prof ? thread_cpu_ms() : 0.0;
     f_020315CC_orig(c);
+    if (prof) g_v_sead_ms += thread_cpu_ms() - t0;
 }
 
 // The HD sound player's update (updateSoundPlayer 0202FA3C: the NW4F players' frame with their fade
@@ -2567,7 +2585,12 @@ extern "C" void hook_0202FA3C(Cpu* c) {
         if (run) done_for = g_logic_steps;
     }
     const uint32_t player = c->r[3];
-    if (run) f_0202FA3C_orig(c);
+    if (run) {
+        const bool prof = platform::verbose_log();
+        const double t0 = prof ? thread_cpu_ms() : 0.0;
+        f_0202FA3C_orig(c);
+        if (prof) g_v_sead_ms += thread_cpu_ms() - t0;
+    }
     static FILE* trace = [] {
         const char* p = getenv("WWHD_SND_FADE_TRACE");
         FILE* f = p ? fopen(p, "w") : nullptr;

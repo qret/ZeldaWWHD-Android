@@ -332,6 +332,8 @@ static bool reads_guest(Op op) {
 static void enqueue2(Op op, bool hasHead, uint32 head, const uint32* payload, uint32 n) {
     static std::once_flag once;
     std::call_once(once, [] { std::thread(render_thread_main).detach(); });
+    const bool prof = platform::verbose_log();
+    const uint64_t t0 = prof ? prof_thread_cpu_ns() : 0;
     uint32 total = n + (hasHead ? 1 : 0);
     std::lock_guard<std::mutex> lk(g_q_mutex);
     if (reads_guest(op)) {
@@ -344,7 +346,13 @@ static void enqueue2(Op op, bool hasHead, uint32 head, const uint32* payload, ui
     *w++ = op | (total << 8);
     if (hasHead) *w++ = head;
     memcpy(w, payload, n * 4);
-    if (g_q_waiting) g_q_cv.notify_one();
+    bool notified = false;
+    if (g_q_waiting) { g_q_cv.notify_one(); notified = true; }
+    if (prof) {
+        g_op_enq_ns.fetch_add(prof_thread_cpu_ns() - t0, std::memory_order_relaxed);
+        g_op_enq_calls.fetch_add(1, std::memory_order_relaxed);
+        if (notified) g_op_enq_notifies.fetch_add(1, std::memory_order_relaxed);
+    }
 }
 static void enqueue(Op op, const uint32* payload, uint32 n) { enqueue2(op, false, 0, payload, n); }
 
@@ -403,6 +411,26 @@ static std::atomic<uint64_t> g_ubo_snap_draw_refresh{0}, g_ubo_snap_dl_patched{0
 static std::atomic<uint64_t> g_ubo_direct_calls{0}, g_ubo_rec_calls{0}, g_ubo_dl_calls{0};
 static std::atomic<uint32> g_ubo_dl_max_bytes{0};
 static std::atomic<uint64_t> g_ubo_snap_ns{0};
+static std::atomic<uint64_t> g_op_enq_ns{0}, g_op_enq_calls{0}, g_op_enq_notifies{0};
+static std::atomic<uint64_t> g_op_inv_ns{0}, g_op_inv_calls{0}, g_op_inv_pages{0};
+static std::atomic<uint64_t> g_op_sync_ns{0}, g_op_ubo_ns{0};
+
+static inline uint64_t prof_thread_cpu_ns() {
+    timespec ts{};
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+}
+
+void take_out_prof(OutProf& out) {
+    out.enq_ns = g_op_enq_ns.exchange(0, std::memory_order_relaxed);
+    out.enq_calls = g_op_enq_calls.exchange(0, std::memory_order_relaxed);
+    out.enq_notifies = g_op_enq_notifies.exchange(0, std::memory_order_relaxed);
+    out.inv_ns = g_op_inv_ns.exchange(0, std::memory_order_relaxed);
+    out.inv_calls = g_op_inv_calls.exchange(0, std::memory_order_relaxed);
+    out.inv_pages = g_op_inv_pages.exchange(0, std::memory_order_relaxed);
+    out.sync_ns = g_op_sync_ns.exchange(0, std::memory_order_relaxed);
+    out.ubo_ns = g_op_ubo_ns.exchange(0, std::memory_order_relaxed);
+}
 
 static inline bool is_guest_range(uint32 addr, uint32 size) {
     if (!addr || !size) return false;
@@ -564,10 +592,11 @@ __attribute__((noinline)) static void emit2_unrecorded(Op op, bool hasHead, uint
                 auto t0 = vlog ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
                 refresh_bound_ubos_locked();
-                if (vlog)
-                    g_ubo_snap_ns.fetch_add(
-                        (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
-                        std::memory_order_relaxed);
+                if (vlog) {
+                    const uint64_t dns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+                    g_ubo_snap_ns.fetch_add(dns, std::memory_order_relaxed);
+                    g_op_ubo_ns.fetch_add(dns, std::memory_order_relaxed);
+                }
                 enqueue2(op, hasHead, head, payload, n);
                 return;
             }
@@ -580,10 +609,11 @@ __attribute__((noinline)) static void emit2_unrecorded(Op op, bool hasHead, uint
                 std::lock_guard<std::mutex> ulk(g_ubo_snap_mutex);
                 refresh_bound_ubos_locked();
                 uint32 p2[2] = {maybe_patch_dl_ubos_locked(payload[0], payload[1]), payload[1]};
-                if (vlog)
-                    g_ubo_snap_ns.fetch_add(
-                        (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
-                        std::memory_order_relaxed);
+                if (vlog) {
+                    const uint64_t dns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+                    g_ubo_snap_ns.fetch_add(dns, std::memory_order_relaxed);
+                    g_op_ubo_ns.fetch_add(dns, std::memory_order_relaxed);
+                }
                 enqueue2(op, false, 0, p2, 2);
                 return;
             }
@@ -689,10 +719,11 @@ void set_uniform_block(uint32 blockStart, uint32 index, uint32 addr, uint32 size
     } else {
         g_game_ubo_mask &= ~(1ull << (stage * 16 + index));
     }
-    if (vlog)
-        g_ubo_snap_ns.fetch_add(
-            (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count(),
-            std::memory_order_relaxed);
+    if (vlog) {
+        const uint64_t dns = (uint64_t)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+        g_ubo_snap_ns.fetch_add(dns, std::memory_order_relaxed);
+        g_op_ubo_ns.fetch_add(dns, std::memory_order_relaxed);
+    }
     enqueue2(OP_SET_REGS, true, blockStart + index * 7, w, 7);
 }
 
@@ -1144,8 +1175,22 @@ HLE(gx2, GX2ExpandAAColorBuffer) { emit(OP_EXPAND_COLOR, {arg(c, 0)}); }
 HLE(gx2, GX2ExpandDepthBuffer) { emit(OP_EXPAND_DEPTH, {arg(c, 0)}); }
 HLE(gx2, GX2Invalidate) {
     // the CPU bit flushes the range on the console (mem_writes.h); "everything" carries no information
-    if ((arg(c, 0) & 0x40) && arg(c, 2) < 0x10000000) memw::mark(arg(c, 1), arg(c, 2));
+    const bool prof = platform::verbose_log();
+    const uint64_t t0 = prof ? prof_thread_cpu_ns() : 0;
+    uint32 pages = 0;
+    if ((arg(c, 0) & 0x40) && arg(c, 2) < 0x10000000) {
+        if (prof && arg(c, 2) && arg(c, 2) < (16u << 20)) {
+            uint32 last = (uint32)(((uint64_t)arg(c, 1) + arg(c, 2) - 1) >> 12);
+            pages = last - (arg(c, 1) >> 12) + 1;
+        }
+        memw::mark(arg(c, 1), arg(c, 2));
+    }
     emit(OP_INVALIDATE, {arg(c, 0), arg(c, 1), arg(c, 2)});
+    if (prof) {
+        g_op_inv_ns.fetch_add(prof_thread_cpu_ns() - t0, std::memory_order_relaxed);
+        g_op_inv_calls.fetch_add(1, std::memory_order_relaxed);
+        if (pages) g_op_inv_pages.fetch_add(pages, std::memory_order_relaxed);
+    }
 }
 
 // ---------------------------------------------------------------- submission and presentation
@@ -1193,6 +1238,8 @@ static double thread_cpu_ms(const char* name) {
 static std::atomic<uint64_t> g_drawdone_calls{0}, g_drawdone_wait_calls{0}, g_drawdone_us{0};
 HLE(gx2, GX2DrawDone) {
     BlockingScope b;
+    const bool prof = platform::verbose_log();
+    const uint64_t cpuT0 = prof ? prof_thread_cpu_ns() : 0;
     auto t0 = std::chrono::steady_clock::now();
     emit_host(OP_DRAW_DONE, {});
     int mode = g_drawdone_mode.load(std::memory_order_relaxed);
@@ -1234,9 +1281,19 @@ HLE(gx2, GX2DrawDone) {
     }
     g_drawdone_calls++;
     g_drawdone_us += (uint64_t)std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (prof) g_op_sync_ns.fetch_add(prof_thread_cpu_ns() - cpuT0, std::memory_order_relaxed);
     ret(c, 1);
 }
 HLE(gx2, GX2SwapScanBuffers) {
+    const bool prof = platform::verbose_log();
+    const uint64_t cpuT0 = prof ? prof_thread_cpu_ns() : 0;
+    struct SyncGuard {
+        bool on;
+        uint64_t t0;
+        ~SyncGuard() {
+            if (on) g_op_sync_ns.fetch_add(prof_thread_cpu_ns() - t0, std::memory_order_relaxed);
+        }
+    } syncGuard{prof, cpuT0};
     // debug: WWHD_TRACE_SWAP=n logs the guest call chain of the first n swaps
     static int trace = getenv("WWHD_TRACE_SWAP") ? atoi(getenv("WWHD_TRACE_SWAP")) : 0;
     if (trace > 0) {
