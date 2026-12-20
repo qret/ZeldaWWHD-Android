@@ -147,11 +147,64 @@ final class InputMapper {
                 if (WIIU_PLACES[j] == out[i]) spot[i] = j;
         return spot;
     }
-    private final java.util.Set<Integer> pressed = new java.util.HashSet<>();  // controller KeyEvent buttons held
-    private final java.util.Set<Integer> hatPressed = new java.util.HashSet<>();  // D-pad hat buttons held
-    private boolean analogL2, analogR2;  // analog trigger latch with hysteresis (never cleared by left stick moves)
-    private int activeDevId = -1;  // last active controller deviceId
+    static final int JOYCON_VENDOR = 0x057E;
+    static final int JOYCON_LEFT_PRODUCT = 0x2006;
+    static final int JOYCON_RIGHT_PRODUCT = 0x2007;
+
+    static final class DeviceState {
+        final java.util.Set<Integer> pressed = new java.util.HashSet<>();
+        final java.util.Set<Integer> hatPressed = new java.util.HashSet<>();
+        boolean analogL2, analogR2;
+        float lx, ly, rx, ry, hatX, hatY;
+    }
+
+    private final java.util.Map<Integer, DeviceState> devices = new java.util.HashMap<>();  // per-device held state
+    private final float[] tmpStick = new float[2];  // scratch buffer to avoid allocations in onMotion
+    private volatile boolean pairedJoyCons;  // true when both Joy-Con (L) and (R) are connected
     private int pulse;  // Wii U buttons held for a moment by the activity (a short press of Select)
+
+    private DeviceState stateOf(int devId) {
+        DeviceState st = devices.get(devId);
+        if (st == null) {
+            st = new DeviceState();
+            devices.put(devId, st);
+        }
+        return st;
+    }
+
+    static boolean isJoyConLeft(InputDevice d) {
+        return d != null && d.getVendorId() == JOYCON_VENDOR && d.getProductId() == JOYCON_LEFT_PRODUCT;
+    }
+
+    static boolean isJoyConRight(InputDevice d) {
+        return d != null && d.getVendorId() == JOYCON_VENDOR && d.getProductId() == JOYCON_RIGHT_PRODUCT;
+    }
+
+    static boolean isJoyCon(InputDevice d) { return isJoyConLeft(d) || isJoyConRight(d); }
+
+    static boolean isIgnoredPairedSideKey(boolean paired, boolean isLeft, boolean isRight, int code) {
+        if (!paired) return false;
+        if (isLeft) return code == KeyEvent.KEYCODE_BUTTON_R1 || code == KeyEvent.KEYCODE_BUTTON_R2;
+        if (isRight) return code == KeyEvent.KEYCODE_BUTTON_L1 || code == KeyEvent.KEYCODE_BUTTON_L2;
+        return false;
+    }
+
+    boolean isPairedJoyCons() { return pairedJoyCons; }
+
+    void refreshPairedJoyCons() {
+        boolean hasL = false, hasR = false;
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (isJoyConLeft(d)) hasL = true;
+            else if (isJoyConRight(d)) hasR = true;
+            if (hasL && hasR) break;
+        }
+        pairedJoyCons = hasL && hasR;
+    }
+
+    void onDeviceRemoved(int deviceId) {
+        if (devices.remove(deviceId) != null) recompute();
+    }
 
     /** the stored assignment ("" or anything unreadable: the default; one from before our own inputs: they on L1) */
     void loadMap(String s) {
@@ -293,14 +346,23 @@ final class InputMapper {
 
     /** the item buttons (bits) held only through d-pad down: outside play it is d-pad down only */
     int downItemBits() {
-        if (!pressed.contains(KeyEvent.KEYCODE_DPAD_DOWN) && !hatPressed.contains(KeyEvent.KEYCODE_DPAD_DOWN)) return 0;
+        boolean downHeld = false;
+        for (DeviceState st : devices.values()) {
+            if (st.pressed.contains(KeyEvent.KEYCODE_DPAD_DOWN) || st.hatPressed.contains(KeyEvent.KEYCODE_DPAD_DOWN)) {
+                downHeld = true;
+                break;
+            }
+        }
+        if (!downHeld) return 0;
         int bits = bitFor(KeyEvent.KEYCODE_DPAD_DOWN) & (Native.X | Native.Y | Native.R);
-        for (int code : pressed)
-            if (code != KeyEvent.KEYCODE_DPAD_DOWN) bits &= ~bitFor(code);
-        for (int code : hatPressed)
-            if (code != KeyEvent.KEYCODE_DPAD_DOWN) bits &= ~bitFor(code);
-        if (analogL2) bits &= ~bitFor(KeyEvent.KEYCODE_BUTTON_L2);
-        if (analogR2) bits &= ~bitFor(KeyEvent.KEYCODE_BUTTON_R2);
+        for (DeviceState st : devices.values()) {
+            for (int code : st.pressed)
+                if (code != KeyEvent.KEYCODE_DPAD_DOWN) bits &= ~bitFor(code);
+            for (int code : st.hatPressed)
+                if (code != KeyEvent.KEYCODE_DPAD_DOWN) bits &= ~bitFor(code);
+            if (st.analogL2) bits &= ~bitFor(KeyEvent.KEYCODE_BUTTON_L2);
+            if (st.analogR2) bits &= ~bitFor(KeyEvent.KEYCODE_BUTTON_R2);
+        }
         return bits;
     }
 
@@ -423,18 +485,32 @@ final class InputMapper {
     /** the buttons the activity holds for a moment (pulse), without the controller's */
     int pulseButtons() { return pulse; }
 
-    private void press(int code, boolean down) {
-        if (down) pressed.add(code);
-        else pressed.remove(code);
+    void applyDeviceKey(int devId, int code, boolean down) {
+        DeviceState st = stateOf(devId);
+        if (down) st.pressed.add(code);
+        else st.pressed.remove(code);
+        recompute();
     }
 
-    private void recompute() {
+    void recompute() {
         int b = pulse;
-        for (int code : pressed) b |= bitFor(code);
-        for (int code : hatPressed) b |= bitFor(code);
-        if (analogL2) b |= bitFor(KeyEvent.KEYCODE_BUTTON_L2);
-        if (analogR2) b |= bitFor(KeyEvent.KEYCODE_BUTTON_R2);
+        float bestLX = 0f, bestLY = 0f, bestL2 = 0f;
+        float bestRX = 0f, bestRY = 0f, bestR2 = 0f;
+        for (DeviceState st : devices.values()) {
+            for (int code : st.pressed) b |= bitFor(code);
+            for (int code : st.hatPressed) b |= bitFor(code);
+            if (st.analogL2) b |= bitFor(KeyEvent.KEYCODE_BUTTON_L2);
+            if (st.analogR2) b |= bitFor(KeyEvent.KEYCODE_BUTTON_R2);
+            float lm = st.lx * st.lx + st.ly * st.ly;
+            if (lm > bestL2) { bestL2 = lm; bestLX = st.lx; bestLY = st.ly; }
+            float rm = st.rx * st.rx + st.ry * st.ry;
+            if (rm > bestR2) { bestR2 = rm; bestRX = st.rx; bestRY = st.ry; }
+        }
         padButtons = b;
+        lx = bestLX;
+        ly = bestLY;
+        rx = bestRX;
+        ry = bestRY;
     }
 
     /** a controller button a user can assign (not Home / Guide, which opens the menu) */
@@ -515,9 +591,8 @@ final class InputMapper {
             default: return KeyEvent.keyCodeToString(code).replace("KEYCODE_", "").replace('_', ' ');
         }
     }
-    float lx, ly, rx, ry;          // controller sticks
+    float lx, ly, rx, ry;          // aggregated controller sticks
     private boolean kW, kA, kS, kD, kUp, kDown, kLeft, kRight;
-    private float hatX, hatY;
     long lastControllerInput;      // uptime ms, to hide the on-screen controls while a controller is used
     boolean motionActive;          // the last onMotion moved a stick past its dead zone, a trigger or the hat
 
@@ -580,10 +655,12 @@ final class InputMapper {
                 || (dev != null && !dev.isVirtual() && KeyEvent.isGamepadButton(code));
         if (gamepadSource) {
             if (code == KeyEvent.KEYCODE_BACK) code = KeyEvent.KEYCODE_BUTTON_SELECT;
+            if (dev != null && isIgnoredPairedSideKey(pairedJoyCons, isJoyConLeft(dev), isJoyConRight(dev), code)) {
+                return true;
+            }
             if (bitFor(code) == 0) return false;
-            if (dev != null) activeDevId = dev.getId();
-            press(code, down);
-            recompute();
+            int devId = dev != null ? dev.getId() : 0;
+            applyDeviceKey(devId, code, down);
             lastControllerInput = e.getEventTime();
             return true;
         }
@@ -640,57 +717,78 @@ final class InputMapper {
         return Math.max(0f, Math.min(1f, (v - flat) / Math.max(0.01f, 1f - flat)));
     }
 
+    private static boolean hasAxis(InputDevice dev, int src, int axis) {
+        return dev.getMotionRange(axis, src) != null || dev.getMotionRange(axis) != null;
+    }
+
+    boolean applyDeviceMotionState(int devId, boolean hasL, float lxVal, float lyVal,
+                                   boolean hasR, float rxVal, float ryVal,
+                                   boolean hasLt, float ltVal, boolean hasRt, float rtVal,
+                                   boolean hasHat, float hxVal, float hyVal) {
+        DeviceState st = stateOf(devId);
+        boolean nextL2 = hasLt ? ltVal >= (st.analogL2 ? 0.15f : 0.35f) : st.analogL2;
+        boolean nextR2 = hasRt ? rtVal >= (st.analogR2 ? 0.15f : 0.35f) : st.analogR2;
+        boolean hatChanged = hasHat && (hxVal != st.hatX || hyVal != st.hatY);
+        boolean evActive = (hasL && (lxVal != 0f || lyVal != 0f))
+                || (hasR && (rxVal != 0f || ryVal != 0f))
+                || (hasLt && nextL2)
+                || (hasRt && nextR2)
+                || hatChanged;
+        if (hasL) { st.lx = lxVal; st.ly = lyVal; }
+        if (hasR) { st.rx = rxVal; st.ry = ryVal; }
+        if (hasLt) st.analogL2 = nextL2;
+        if (hasRt) st.analogR2 = nextR2;
+        if (hatChanged) {
+            st.hatX = hxVal;
+            st.hatY = hyVal;
+            setHat(st, KeyEvent.KEYCODE_DPAD_LEFT, hxVal < -0.5f);
+            setHat(st, KeyEvent.KEYCODE_DPAD_RIGHT, hxVal > 0.5f);
+            setHat(st, KeyEvent.KEYCODE_DPAD_UP, hyVal < -0.5f);
+            setHat(st, KeyEvent.KEYCODE_DPAD_DOWN, hyVal > 0.5f);
+        }
+        recompute();
+        return evActive;
+    }
+
     /** Sticks, triggers and hat switches of a controller; true if taken (motionActive: really used; sticks
      * resting on a table jitter around their centre and send events too) */
     boolean onMotion(MotionEvent e) {
         InputDevice dev = e.getDevice();
         if (!isPhysicalGamepad(dev) || e.getAction() != MotionEvent.ACTION_MOVE) return false;
         int src = e.getSource();
-        float[] l = new float[2];
-        normalizeStick(e, dev, MotionEvent.AXIS_X, MotionEvent.AXIS_Y, true, l);
+        boolean hasL = hasAxis(dev, src, MotionEvent.AXIS_X) || hasAxis(dev, src, MotionEvent.AXIS_Y);
+        float lxVal = 0f, lyVal = 0f;
+        if (hasL) {
+            normalizeStick(e, dev, MotionEvent.AXIS_X, MotionEvent.AXIS_Y, true, tmpStick);
+            lxVal = tmpStick[0];
+            lyVal = tmpStick[1];
+        }
         boolean zrz = dev.getMotionRange(MotionEvent.AXIS_Z, src) != null && dev.getMotionRange(MotionEvent.AXIS_RZ, src) != null;
         if (!zrz) zrz = dev.getMotionRange(MotionEvent.AXIS_Z) != null && dev.getMotionRange(MotionEvent.AXIS_RZ) != null;
-        float[] r = new float[2];
-        normalizeStick(e, dev, zrz ? MotionEvent.AXIS_Z : MotionEvent.AXIS_RX, zrz ? MotionEvent.AXIS_RZ : MotionEvent.AXIS_RY, true, r);
-
-        boolean hasLt = dev.getMotionRange(MotionEvent.AXIS_LTRIGGER, src) != null || dev.getMotionRange(MotionEvent.AXIS_BRAKE, src) != null;
-        boolean hasRt = dev.getMotionRange(MotionEvent.AXIS_RTRIGGER, src) != null || dev.getMotionRange(MotionEvent.AXIS_GAS, src) != null;
+        int rax = zrz ? MotionEvent.AXIS_Z : MotionEvent.AXIS_RX;
+        int ray = zrz ? MotionEvent.AXIS_RZ : MotionEvent.AXIS_RY;
+        boolean hasR = zrz || hasAxis(dev, src, MotionEvent.AXIS_RX) || hasAxis(dev, src, MotionEvent.AXIS_RY);
+        float rxVal = 0f, ryVal = 0f;
+        if (hasR) {
+            normalizeStick(e, dev, rax, ray, true, tmpStick);
+            rxVal = tmpStick[0];
+            ryVal = tmpStick[1];
+        }
+        boolean hasLt = hasAxis(dev, src, MotionEvent.AXIS_LTRIGGER) || hasAxis(dev, src, MotionEvent.AXIS_BRAKE);
+        boolean hasRt = hasAxis(dev, src, MotionEvent.AXIS_RTRIGGER) || hasAxis(dev, src, MotionEvent.AXIS_GAS);
         float lt = hasLt ? Math.max(triggerAxis(e, dev, MotionEvent.AXIS_LTRIGGER), triggerAxis(e, dev, MotionEvent.AXIS_BRAKE)) : 0f;
         float rt = hasRt ? Math.max(triggerAxis(e, dev, MotionEvent.AXIS_RTRIGGER), triggerAxis(e, dev, MotionEvent.AXIS_GAS)) : 0f;
-        boolean nextL2 = hasLt ? lt >= (analogL2 ? 0.15f : 0.35f) : analogL2;
-        boolean nextR2 = hasRt ? rt >= (analogR2 ? 0.15f : 0.35f) : analogR2;
-        float hx = e.getAxisValue(MotionEvent.AXIS_HAT_X), hy = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
-        boolean evActive = l[0] != 0 || l[1] != 0 || r[0] != 0 || r[1] != 0 || nextL2 || nextR2 || hx != hatX || hy != hatY;
-
-        if (activeDevId != -1 && dev.getId() != activeDevId) {
-            if (!evActive) return false;
-            analogL2 = analogR2 = false;
-            hatPressed.clear();
-        }
-        activeDevId = dev.getId();
-        lx = l[0];
-        ly = l[1];
-        rx = r[0];
-        ry = r[1];
-        if (hasLt) analogL2 = lt >= (analogL2 ? 0.15f : 0.35f);
-        if (hasRt) analogR2 = rt >= (analogR2 ? 0.15f : 0.35f);
-        motionActive = evActive;
-        if (hx != hatX || hy != hatY) {
-            hatX = hx;
-            hatY = hy;
-            setHat(KeyEvent.KEYCODE_DPAD_LEFT, hx < -0.5f);
-            setHat(KeyEvent.KEYCODE_DPAD_RIGHT, hx > 0.5f);
-            setHat(KeyEvent.KEYCODE_DPAD_UP, hy < -0.5f);
-            setHat(KeyEvent.KEYCODE_DPAD_DOWN, hy > 0.5f);
-        }
-        recompute();
+        boolean hasHat = hasAxis(dev, src, MotionEvent.AXIS_HAT_X) || hasAxis(dev, src, MotionEvent.AXIS_HAT_Y);
+        float hx = hasHat ? e.getAxisValue(MotionEvent.AXIS_HAT_X) : 0f;
+        float hy = hasHat ? e.getAxisValue(MotionEvent.AXIS_HAT_Y) : 0f;
+        motionActive = applyDeviceMotionState(dev.getId(), hasL, lxVal, lyVal, hasR, rxVal, ryVal, hasLt, lt, hasRt, rt, hasHat, hx, hy);
         if (motionActive) lastControllerInput = e.getEventTime();
         return true;
     }
 
-    private void setHat(int code, boolean down) {
-        if (down) hatPressed.add(code);
-        else hatPressed.remove(code);
+    private static void setHat(DeviceState st, int code, boolean down) {
+        if (down) st.hatPressed.add(code);
+        else st.hatPressed.remove(code);
     }
 
     float keyLX() { return (kD ? 1f : 0f) - (kA ? 1f : 0f); }
@@ -701,12 +799,8 @@ final class InputMapper {
     /** Drop everything held (the activity lost focus). */
     void reset() {
         padButtons = keyButtons = pulse = 0;
-        pressed.clear();
-        hatPressed.clear();
-        analogL2 = analogR2 = false;
-        activeDevId = -1;
+        devices.clear();
         lx = ly = rx = ry = 0;
         kW = kA = kS = kD = kUp = kDown = kLeft = kRight = false;
-        hatX = hatY = 0;
     }
 }

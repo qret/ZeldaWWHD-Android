@@ -3150,6 +3150,11 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     // the input source changed: a controller (or touch, null)
     private void inputSource(InputDevice d) {
         if (d == lastController || (d != null && lastController != null && d.getId() == lastController.getId())) return;
+        // Keep the primary Joy-Con active while alternating L/R packets arrive so Rumble, MotionInput and padMap stay steady.
+        if (d != null && lastController != null && InputMapper.isJoyCon(d) && InputMapper.isJoyCon(lastController)
+                && InputDevice.getDevice(lastController.getId()) != null) {
+            return;
+        }
         if (debuggable()) Log.d(TAG, "input source: " + (d == null ? "touch" : d.getName() + " (motion " + MotionInput.hasMotion(d) + ")"));
         lastController = d;
         if (d != null) usePadMap(d);
@@ -3200,6 +3205,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
 
     /** Synchronizes input source and on-screen visibility with currently connected physical controllers. */
     void syncConnectedController(boolean offerSetupIfStarted) {
+        mapper.refreshPairedJoyCons();
         InputDevice pad = firstController();
         boolean hide = hideOnscreenForController();
         if (pad != null) {
@@ -3224,9 +3230,14 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     private final InputManager.InputDeviceListener deviceListener = new InputManager.InputDeviceListener() {
-        @Override public void onInputDeviceAdded(int deviceId) { syncConnectedController(true); }
-        @Override public void onInputDeviceChanged(int deviceId) { syncConnectedController(true); }
-        @Override public void onInputDeviceRemoved(int deviceId) { syncConnectedController(false); }
+        @Override public void onInputDeviceAdded(int deviceId) { mapper.refreshPairedJoyCons(); syncConnectedController(true); }
+        @Override public void onInputDeviceChanged(int deviceId) { mapper.refreshPairedJoyCons(); syncConnectedController(true); }
+        @Override public void onInputDeviceRemoved(int deviceId) {
+            mapper.onDeviceRemoved(deviceId);
+            mapper.refreshPairedJoyCons();
+            syncConnectedController(false);
+            pushInput();
+        }
     };
     private boolean deviceListenerRegistered;
 
