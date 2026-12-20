@@ -54,6 +54,7 @@
 #include "savestate.h"
 #include "true60.h"
 #include "gx2/gx2.h"
+#include "sound_volume.h"
 
 
 extern "C" {
@@ -2568,6 +2569,7 @@ extern "C" void hook_020315CC(Cpu* c) {
     const bool prof = platform::verbose_log();
     const double t0 = prof ? thread_cpu_ms() : 0.0;
     f_020315CC_orig(c);
+    sound_volume::apply();  // Music / Sound effects volume: sequences' volume line 12
     if (prof) g_v_sead_ms += thread_cpu_ms() - t0;
 }
 

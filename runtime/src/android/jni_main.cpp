@@ -218,6 +218,7 @@ bool gamepad_sounds();
 void set_remote_audio(int bits);
 int take_remote_audio(int stream, int16_t* out, int maxFrames);
 }
+namespace sound_volume { void set_music(int percent); void set_effects(int percent); }
 
 static const char* validate_rpx_header(const uint8_t* h, size_t n, const std::string& label, std::string& err) {
     if (n < 0x1C || memcmp(h, "\x7F" "ELF", 4) != 0) {
@@ -999,6 +1000,8 @@ JNI_FN(void, setOption)(JNIEnv* env, jclass, jstring name, jint value) {
     else if (n == "link_clothes") mods::set_link_clothes(value);
     else if (n == "postbox_mail") mods::set_postbox_mail(value != 0);
     else if (n == "gamepad_sounds") ax::set_gamepad_sounds(value != 0);
+    else if (n == "music_volume") sound_volume::set_music(value);
+    else if (n == "effects_volume") sound_volume::set_effects(value);
     else if (n == "remote_audio") ax::set_remote_audio(value);
     else if (n == "postbox_same_day") mods::set_postbox_same_day(value != 0);
     else if (n == "postbox_present") mods::postbox_present();

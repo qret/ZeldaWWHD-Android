@@ -362,6 +362,11 @@
     <string name="postbox_ask_no">Нет</string>
     <string name="opt_link_clothes">Костюм Линка</string>
     <string name="opt_link_clothes_hint">Одежда героя или домашняя рубашка с лобстером в любой момент; переключение происходит со вспышкой дыма</string>
+    <string name="opt_music_volume">Громкость музыки</string>
+    <string name="opt_music_volume_hint">Музыка игры — от беззвучного до двойной громкости</string>
+    <string name="opt_effects_volume">Громкость эффектов</string>
+    <string name="opt_effects_volume_hint">Всё, кроме музыки: шаги, меч, голоса, море и ветер</string>
+    <string name="opt_volume_off">Выкл.</string>
     <string name="opt_gamepad_sounds">Звуки GamePad</string>
     <string name="opt_gamepad_sounds_hint">Звуки, которые Wii U выводит на динамик GamePad (меню, смена предметов, сохранение), а также звуки настроек</string>
     <string name="opt_l_drc_pages">L переключает экран GamePad</string>

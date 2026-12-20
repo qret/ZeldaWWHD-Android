@@ -1420,6 +1420,18 @@ final class OptionsMenu extends Dialog {
 
     // the game itself: its language (the release's languages; applies after a restart) and the menus' language
     // (English or one of the release's: the game's font has only their letters)
+    // Music / Sound effects volume (runtime sound_volume.cpp, issue #81): 0..200% in 10% steps
+    private void volumeRow(int label, int hint, String pref) {
+        String[] vols = new String[MainActivity.VOLUME_MAX / 10 + 1];
+        for (int i = 0; i < vols.length; i++) vols[i] = i == 0 ? a.getString(R.string.opt_volume_off) : i * 10 + " %";
+        int cur = Math.max(0, Math.min(vols.length - 1, a.prefs.getInt(pref, 100) / 10));
+        choice(label, hint, vols, cur, i -> {
+            if (Math.abs(i - cur) > 1) return;  // stop at the ends instead of wrapping
+            a.prefs.edit().putInt(pref, i * 10).apply();
+            Native.setOption(pref, i * 10);
+        });
+    }
+
     private void game() {
         // first: phones, tablets and TVs together (all of it on one page, devicesPage)
         if (BuildConfig.REMOTE_PLAY)
@@ -1517,6 +1529,8 @@ final class OptionsMenu extends Dialog {
             a.prefs.edit().putInt("link_clothes", i).apply();
             clothesChoice = i;  // (applied once the menu is closed: the game runs behind it, the puff would go unseen)
         });
+        volumeRow(R.string.opt_music_volume, R.string.opt_music_volume_hint, "music_volume");
+        volumeRow(R.string.opt_effects_volume, R.string.opt_effects_volume_hint, "effects_volume");
         toggle(R.string.opt_gamepad_sounds, R.string.opt_gamepad_sounds_hint, a.prefs.getBoolean("gamepad_sounds", true), on -> {
             a.prefs.edit().putBoolean("gamepad_sounds", on).apply();
             Native.setOption("gamepad_sounds", on ? 1 : 0);

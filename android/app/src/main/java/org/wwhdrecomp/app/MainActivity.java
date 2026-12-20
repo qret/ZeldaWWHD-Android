@@ -1895,6 +1895,8 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
         Native.setOption("postbox_mail", prefs.getBoolean("postbox_mail", true) ? 1 : 0);
         Native.setOption("postbox_same_day", prefs.getBoolean("postbox_same_day", false) ? 1 : 0);
         Native.setOption("gamepad_sounds", prefs.getBoolean("gamepad_sounds", true) ? 1 : 0);
+        Native.setOption("music_volume", prefs.getInt("music_volume", 100));
+        Native.setOption("effects_volume", prefs.getInt("effects_volume", 100));
         Native.setOption("mod_swim_speed", prefs.getInt("mod_swim_speed", 100));
         Native.setOption("mod_run_mode", moveMode("mod_run"));
         Native.setOption("mod_swim_mode", moveMode("mod_swim"));
@@ -4091,6 +4093,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     // Game > Hit freezes: the game's short stops on hits, by kind (mods::HitStop bits: hits, strong hits, defeats, bosses,
     // signposts), the kinds switched off ("hit_stop_off"; an earlier build's single switch "mod_no_hit_stop": all of them)
     static final int HIT_STOP_KINDS = 5;
+    static final int VOLUME_MAX = 200;  // Music / Sound effects volume, percent
     int hitStopOff() {
         return prefs.getInt("hit_stop_off", prefs.getBoolean("mod_no_hit_stop", false) ? (1 << HIT_STOP_KINDS) - 1 : 0);
     }

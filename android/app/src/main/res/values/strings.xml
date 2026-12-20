@@ -359,6 +359,11 @@
     <string name="postbox_ask_no">No</string>
     <string name="opt_link_clothes">Link\'s clothes</string>
     <string name="opt_link_clothes_hint">Hero\'s clothes or his casual clothes (the lobster shirt) at any time; a change shows as a puff of smoke. As in the story: the game decides</string>
+    <string name="opt_music_volume">Music volume</string>
+    <string name="opt_music_volume_hint">The game\'s music, from silent to twice as loud</string>
+    <string name="opt_effects_volume">Sound effects volume</string>
+    <string name="opt_effects_volume_hint">Everything that isn\'t music: steps, swords, voices, the sea and the wind</string>
+    <string name="opt_volume_off">Off</string>
     <string name="opt_gamepad_sounds">GamePad sounds</string>
     <string name="opt_gamepad_sounds_hint">Sounds the Wii U plays on the GamePad speaker alone: its menus, switching items, saving; also the options menu\'s sounds</string>
     <string name="opt_l_drc_pages">L turns the GamePad page</string>
