@@ -437,10 +437,9 @@ std::pair<float, float> offset_of(uint32_t pane) {
 bool name_is(uint32_t pane, const char* n) { return !strncmp((const char*)mem::ptr(pane + kPaneName), n, 24); }
 
 // HUD parts that belong at the screen edges (only these are moved out; anything else stays where the
-// game put it). Not N_All_00: a generic container name several layouts use (the button cluster, but
-// also the message window's choice box, whose cursor the game places from the drawn row positions:
-// moving it misplaced the Yes/No cursor at 16:10). The game reads the drawn
-// positions of message rows to place the choice cursor, so moving them misplaces the cursor)
+// game put it). Generic N_All_00 containers are NOT matched globally because other layouts (such as
+// the message window's choice box, whose cursor follows the drawn row positions) reuse that name;
+// only CommandGuide_00's button cluster N_All_00 (identified by its direct child N_X_00) is matched.
 bool is_hud_edge_pane(uint32_t pane) {
     static const char* const kEdge[] = {
         "N_TV_00", "N_DRC_00", "N_Default_00", "N_HeartPos_01", "L_Rupy_00", "L_CompassClock_00",
@@ -448,6 +447,12 @@ bool is_hud_edge_pane(uint32_t pane) {
         "L_RupySwordCounter_00", "N_Position_00", "N_Time_00"};
     for (const char* n : kEdge)
         if (name_is(pane, n)) return true;
+    if (name_is(pane, "N_All_00")) {
+        uint32_t sentinel = pane + kPaneChildren;
+        int k = 0;
+        for (uint32_t n = ld32(sentinel); n && n != sentinel && k < 32; n = ld32(n), k++)
+            if (name_is(n, "N_X_00")) return true;
+    }
     return false;
 }
 
