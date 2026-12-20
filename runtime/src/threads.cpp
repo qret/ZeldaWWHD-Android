@@ -1137,6 +1137,7 @@ struct HQueue {
     // operation manager polls this way, ~50k times a second) is throttled; see OSReceiveMessage
     uint32_t receiver = 0;     // guest thread that last received
     uint32_t self_streak = 0;  // consecutive messages sent by that same thread
+    uint64_t foreign = 0;      // messages sent by other threads (ends a throttled wait at once)
 };
 // WWHD_NO_SPIN_THROTTLE=1: never throttle self-post loops
 static const bool g_spin_throttle = getenv("WWHD_NO_SPIN_THROTTLE") == nullptr;
@@ -1170,6 +1171,7 @@ HLE(coreinit, OSSendMessage) {
         if (flags & 2) q->msgs.push_front(msg); else q->msgs.push_back(msg);  // OS_MESSAGE_FLAG_HIGH_PRIORITY
         uint32_t self = threads::current_thread();
         q->self_streak = (self && self == q->receiver) ? q->self_streak + 1 : 0;
+        if (!q->self_streak) q->foreign++;
     }
     q->cv.notify_all();
     ret(c, 1);
@@ -1179,16 +1181,16 @@ HLE(coreinit, OSReceiveMessage) {
     uint32_t m = arg(c, 1), flags = arg(c, 2);
     std::array<uint32_t, 4> msg;
     if (g_trace_msg) LOG("[msg] recv q=%08X flags=%X lr=%08X thread=%08X", arg(c, 0), flags, c->lr, threads::current_thread());
-    bool throttle;
-    {
-        std::lock_guard<std::mutex> lk(q->m);
-        throttle = g_spin_throttle && q->self_streak > 64 && q->receiver == threads::current_thread() && q->msgs.size() <= 1;
-    }
-    // only its own messages for a while: let it poll at 1 kHz with the core released. Before taking
-    // a message, as a parked sleep: a save state can be taken meanwhile (like OSSleepTicks)
-    if (throttle) threads::park_sleep_until(std::chrono::steady_clock::now() + std::chrono::milliseconds(1));
     {
         std::unique_lock<std::mutex> lk(q->m);
+        // only its own messages for a while: let it poll every 16 ms with the core released (1 kHz still
+        // cost ~40% of a core on SD855), but take another thread's message at once. Before taking a
+        // message, as a parked wait: a save state can be taken meanwhile (like OSSleepTicks)
+        if (g_spin_throttle && q->self_streak > 64 && q->receiver == threads::current_thread()) {
+            uint64_t foreign = q->foreign;
+            auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(16);
+            park_wait(lk, q->cv, [&] { return q->foreign != foreign; }, W_MSG_RECV, arg(c, 0), &deadline);
+        }
         if (q->msgs.empty()) {
             if (!(flags & 1)) { ret(c, 0); return; }
             park_wait(lk, q->cv, [&] { return !q->msgs.empty(); }, W_MSG_RECV, arg(c, 0));
