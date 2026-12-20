@@ -18,7 +18,7 @@ Built on the feature-rich **GreenNaugahyde** base (`TWWHD Randomizer`, mod packs
 - **Frame Rate & Smoothness**:
   - **30 fps (original)**
   - **40 fps (120 Hz balanced)** with `AChoreographer` display VSync lock
-  - **60 fps / 120 fps** native frame interpolation (with `GreenNaugahyde v0.9.9f` interpolation fixes, exact `59.94 ↔ 60.00 Hz` display VSync lock, and asynchronous uniform-block snapshotting eliminating 1-frame shadow/lighting flicker at 60 fps)
+  - **60 fps / 120 fps** native frame interpolation (with `GreenNaugahyde v0.9.9f` interpolation fixes, exact `59.94 ↔ 60.00 Hz` display VSync lock with `2.0%` snap tolerance, and fast 256×2-cached asynchronous uniform-block snapshotting eliminating 1-frame shadow/lighting flicker at 60 fps)
   - **60 fps (generated)** (GPU optical flow, lightweight on CPU)
   - Optional **LSFG 3** frame generation with your own `Lossless.dll`.
 - **Performance & Hardware Tuning**:
@@ -29,8 +29,8 @@ Built on the feature-rich **GreenNaugahyde** base (`TWWHD Randomizer`, mod packs
   - Automatic rotating session logs stored inside app files (`captures/session_current.log` and `session_prev.log`, signal-safe flush on crash), optional **Verbose logging** toggle (`Graphics > Advanced`), and one-tap **Export logs** (saving a scrubbed `.zip` to `Downloads/ZeldaWWHD`, any SAF folder, or Share without personal paths/tokens/save names).
 - **Gameplay, Randomizer & QoL**:
   - **Controller-First Handheld & Gamepad Detection**: Automatically detects built-in Android handheld controls (e.g. Anbernic, Retroid, Odin) and USB/Bluetooth gamepads from frame one, prioritizes controller setup over touch onboarding, keeps virtual controls hidden in **Auto** mode (even on accidental screen taps or GamePad screen touches), and hot-switches cleanly via `InputDeviceListener`.
-  - **Automatic Gyro / IMU Axis Alignment**: Automatically detects `0°/90°/180°/270°` built-in sensor mounting offsets relative to the screen from the gravity vector (cached per sensor & OS build; re-calibrates on toggling **Motion controls**, leaving external controllers untouched). Also adapts minigame hint choice boxes (`GameHint`) and localized Save/Load buttons cleanly for `4:3` and custom font padding.
-  - Built-in **TWWHD Randomizer 1.2.0**, Cemu graphic/file **Mod packs** (`.zip`/`.rar`/`.7z`), custom GameCube player models, **Achievements**, **Progress Checklist & Sea Map**, Save States (`5` slots + auto-save), `.gci` save import.
+  - **Automatic Gyro / IMU Axis Alignment**: Automatically detects `0°/90°/180°/270°` built-in sensor mounting offsets relative to the screen from the gravity vector (cached per sensor & OS build; re-calibrates on toggling **Motion controls**, leaving external controllers untouched). Also adapts minigame hint choice boxes (`GameHint`), tab focus cursor brackets, full-height `4:3` options/inventory sheets, native `4:3` File Select with a controller, and localized Save/Load buttons cleanly for `4:3` and custom font padding.
+  - Built-in **TWWHD Randomizer 1.2.0**, Cemu graphic/file **Mod packs** (`.zip`/`.rar`/`.7z`), custom GameCube player models, **Achievements**, **Progress Checklist & Sea Map**, Save States (`5` slots + auto-save, safe **No / Yes** overwrite prompt defaulting controller focus to **No**), `.gci` save import.
   - Flexible & Classic touch controls (`Auto` / `Always on` / `Off` selector), customizable HUD editor, optional **Combat quick moves** (Jump Attack, Vertical Slash, Spin Attack, Dodge), Picto Box pages & postbox figurine delivery, Wi-Fi multi-device GamePad / Screen mode.
   - **Russian Translation Support (USA & EUR) + Full Russian App UI**:
   - Complete Russian app interface (`values-ru`).
@@ -70,7 +70,7 @@ cd android
   - **4:3 (Оригинал GameCube)**, **Оригинал 16:9**, **16:10**, **21:9 (Сверхширокий)**, **32:9 (Суперширокий)** — для принудительного выбора.
 - **Простой импорт копии игры**: поддержка `.wua`, `.wud`/`.wux` + `.key`, а также уже распакованных папок с `code/` и `content/` через кнопку **«Выбрать папку с игрой…»** (или копированием в `files/import`).
 - **Частота кадров и плавность**:
-  - **30 к/с (оригинал)**, **40 к/с (баланс для 120 Гц)** с синхронизацией `AChoreographer`, **60 / 120 к/с (интерполяция)** (с бэкпортом фиксов `v0.9.9f`, точной привязкой `59.94 ↔ 60.00 Гц` VSync и снапшотированием uniform-блоков без 1-кадровых мерцаний теней/света), **60 к/с (генерация на GPU)**, а также поддержка `Lossless.dll` (LSFG 3).
+  - **30 к/с (оригинал)**, **40 к/с (баланс для 120 Гц)** с синхронизацией `AChoreographer`, **60 / 120 к/с (интерполяция)** (с бэкпортом фиксов `v0.9.9f`, точной привязкой `59.94 ↔ 60.00 Гц` VSync с допуском `2.0%` и ускоренным 256×2-кэшированным снапшотированием uniform-блоков без 1-кадровых мерцаний теней/света), **60 к/с (генерация на GPU)**, а также поддержка `Lossless.dll` (LSFG 3).
 - **Тонкая настройка железа и графики**:
   - **Ядра CPU** (*Авто*, *Производительные ядра*, *Prime-ядро для рендера или игры*) + Android ADPF hints.
   - **Экспериментальный `GX2DrawDone`** (*Ожидание*, *На 1 кадр впереди*, *Без ожидания*).
@@ -83,9 +83,9 @@ cd android
 - **Приоритет геймпада и игровых консолей**:
   - Встроенный контроллер портативных Android-консолей (Anbernic, Retroid, Odin и др.) и внешние USB/Bluetooth-геймпады определяются **автоматически с первой секунды** — до показа виртуального управления.
   - При первом запуске с геймпадом сразу предлагается его настройка вместо сенсорного мастера, виртуальные кнопки скрыты с первого кадра и не выскакивают при случайном касании экрана или работе с картой/инвентарём (режимы **Авто (скрывать при геймпаде)** / **Всегда включено** / **Выкл** в настройках, горячее подключение/отключение через `InputDeviceListener`).
-  - **Автоматическая калибровка осей гироскопа**: автоматически определяет смещение встроенного IMU (`0°/90°/180°/270°`) относительно экрана на Android-портативках по вектору гравитации (перекалибровка — выкл/вкл **Управление движением**, внешние геймпады не затрагиваются), а окна подсказок мини-игр и кнопки Сохранить/Загрузить адаптируются под `4:3` и кириллицу без обрезки текста.
+  - **Автоматическая калибровка осей гироскопа**: автоматически определяет смещение встроенного IMU (`0°/90°/180°/270°`) относительно экрана на Android-портативках по вектору гравитации (перекалибровка — выкл/вкл **Управление движением**, внешние геймпады не затрагиваются), а экран «Выбор файла» при игре с геймпадом, полноэкранное меню настроек/инвентарь, рамка фокуса вкладок, окна подсказок мини-игр и кнопки Сохранить/Загрузить адаптируются под `4:3` и кириллицу без обрезки текста.
 - **Рандомайзер, моды и удобства**:
-  - `TWWHD Randomizer 1.2.0`, графические и файловые мод-паки (`.zip`/`.rar`/`.7z`), достижения, карта прогресса, 5 слотов быстрых состояний, импорт `.gci` сохранений GameCube, гибкое сенсорное управление + быстрые боевые приёмы (**JA**, **VS**, **SP**, **DG**).
+  - `TWWHD Randomizer 1.2.0`, графические и файловые мод-паки (`.zip`/`.rar`/`.7z`), достижения, карта прогресса, 5 слотов быстрых состояний (с безопасным подтверждением перезаписи **Нет / Да** и фокусом геймпада по умолчанию на **Нет**), импорт `.gci` сохранений GameCube, гибкое сенсорное управление + быстрые боевые приёмы (**JA**, **VS**, **SP**, **DG**).
 - **Встроенное автообновление APK**:
   - Автопроверка новых релизов на GitHub при запуске (не чаще раза в 12 ч, отключается в меню **Игра**) и ручная кнопка **Проверить обновления** (в настройках, окне «О программе» и на экране настройки) с проверкой SHA-256 перед установкой.
 
