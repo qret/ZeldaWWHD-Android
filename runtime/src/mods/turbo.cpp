@@ -63,6 +63,7 @@ namespace interp { bool hold_pass(); }
 namespace mods {
 namespace {
 const release::Data kOverlap{0x101F36CC};  // l_fopOvlpM_overlap[0] (fopOvlpM_IsPeek 025DBE00)
+const release::Data kAudioLoadTimer{0x101F4707};  // mDoAud_zelAudio_c::mLoadTimer (read at 025E183C)
 constexpr uint32_t kOvlpTask = 0x20;       // overlap_request_class::mpTask (fopOvlpM_SceneIsStart)
 const release::Data kPadPtr{0x101F5088};   // the game's pad state (pad accessors 0200763C...)
 constexpr uint32_t kCurProc = 0x65F0;      // daPy_lk_c::mCurProc
@@ -328,6 +329,14 @@ void after_execute(Cpu* c, uint32_t execute_fn) {
             if (task) call(c, f_025DF940, task);  // the overlap process: fade timers
             call(c, f_025D42C4_orig, 0);  // fapGm_After: scene / overlap request phases
             g_extra_scene++;
+        }
+    }
+    static const int kAudioWait = env_i("WWHD_SEAMLESS_AUDIO", 3);
+    if (kAudioWait > 0 && walk_door_exit()) {
+        const uint8_t t = ld8(kAudioLoadTimer);
+        if (t > kAudioWait) {
+            st8(kAudioLoadTimer, (uint8_t)kAudioWait);
+            trace("audio load timer %u -> %d", t, kAudioWait);
         }
     }
     c->lr = lr;
