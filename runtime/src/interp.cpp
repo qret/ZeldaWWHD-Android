@@ -1629,6 +1629,9 @@ static unsigned g_v_overruns = 0;
 static double g_v_max_step_ms = 0;
 static double g_v_pass_ms[3] = {0, 0, 0};
 static uint32_t g_v_pass_n[3] = {0, 0, 0};
+static double g_v_pre_ms = 0, g_v_out_ms = 0;
+static uint32_t g_v_ext_n = 0;
+static double g_last_hook_exit_cpu = 0.0;
 // a step with in-between frames ended after `step`
 static void step_timed(pace_clock::duration step) {
     const auto budget = paced_budget();
@@ -1738,11 +1741,13 @@ static void paced_step_done(int holds) {
                 const double totalPasses = (double)std::max(1u, vSteps + vHolds);
                 double mdlMs = g_v_mdl_ns / 1e6 / totalPasses;
                 double mdlUboMs = g_v_mdl_ubo_ns / 1e6 / totalPasses;
-                LOG("[interp] pace 1s: %.0f%% (%u/%u holds) over=%u maxStep=%.1fms logicAvg=%.1fms holdAvg=%.1fms cpu=%.2f,%.2f,%.2fms mdl=%.2fms(ubo=%.2f,%u/%u) fits=%d",
+                LOG("[interp] pace 1s: %.0f%% (%u/%u holds) over=%u maxStep=%.1fms logicAvg=%.1fms holdAvg=%.1fms cpu=%.2f,%.2f,%.2fms mdl=%.2fms(ubo=%.2f,%u/%u) fits=%d ext=%.2f/%.2fms",
                     100.0 * vHolds / double(vPoss), vHolds, vPoss, g_v_overruns, g_v_max_step_ms,
                     std::chrono::duration<double, std::milli>(g_logic_avg).count(),
                     std::chrono::duration<double, std::milli>(g_hold_avg).count(), vavg(0), vavg(1), vavg(2),
-                    mdlMs, mdlUboMs, g_v_mdl_blend, g_v_mdl_calls, (int)g_steps_fit);
+                    mdlMs, mdlUboMs, g_v_mdl_blend, g_v_mdl_calls, (int)g_steps_fit,
+                    g_v_ext_n ? g_v_pre_ms / g_v_ext_n : 0.0,
+                    g_v_ext_n ? g_v_out_ms / g_v_ext_n : 0.0);
                 vQuiet = 0;
             }
             vHolds = vPoss = vSteps = g_v_overruns = 0;
@@ -1750,6 +1755,8 @@ static void paced_step_done(int holds) {
             g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
             g_v_mdl_calls = g_v_mdl_blend = 0;
             for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
+            g_v_pre_ms = g_v_out_ms = 0;
+            g_v_ext_n = 0;
         }
     } else {
         vHolds = vPoss = vSteps = vQuiet = g_v_overruns = 0;
@@ -1757,6 +1764,8 @@ static void paced_step_done(int holds) {
         g_v_mdl_ns = g_v_mdl_ubo_ns = 0;
         g_v_mdl_calls = g_v_mdl_blend = 0;
         for (int k = 0; k < 3; k++) { g_v_pass_ms[k] = 0; g_v_pass_n[k] = 0; }
+        g_v_pre_ms = g_v_out_ms = 0;
+        g_v_ext_n = 0;
     }
     if (g_paced_steps >= 300) {
         if (n > 1)
@@ -1898,6 +1907,16 @@ static void menu30_update() {
 extern "C" void hook_0203593C(Cpu* c) {
     using namespace interp;
     platform::wait_while_game_paused();  // wait while the app is backgrounded without an external screen
+    const bool extActive = pass_stats();
+    const double tHookEnter = extActive ? thread_cpu_ms() : 0.0;
+    if (extActive && g_last_hook_exit_cpu > 0.0 && tHookEnter >= g_last_hook_exit_cpu && paced() && interp_on())
+        g_v_out_ms += tHookEnter - g_last_hook_exit_cpu;
+    struct HookExitCpu {
+        bool active;
+        ~HookExitCpu() {
+            if (active) g_last_hook_exit_cpu = thread_cpu_ms();
+        }
+    } hookExitGuard{extActive};
     exact_after_restore();
     if (!g_tev_kept.empty()) tevstr_put_back();
     if (!g_actor_kept.empty() || !g_model_kept.empty()) actors_put_back();
@@ -1995,6 +2014,10 @@ extern "C" void hook_0203593C(Cpu* c) {
         g_hold = true;
         g_hold_frame = true;
         {
+            if (extActive && paced() && interp_on()) {
+                g_v_pre_ms += thread_cpu_ms() - tHookEnter;
+                g_v_ext_n++;
+            }
             PassTimer timer(record_pass() ? 2 : 1);
             if (record_pass()) {
                 g_record_passes++;
@@ -2014,6 +2037,10 @@ extern "C" void hook_0203593C(Cpu* c) {
     g_phase = 0;
     g_step_n = plan_step();
     {
+        if (extActive && paced() && interp_on()) {
+            g_v_pre_ms += thread_cpu_ms() - tHookEnter;
+            g_v_ext_n++;
+        }
         PassTimer timer(0);
         g_in_frame = true;
         f_0203593C_orig(c);  // logic pass (the loop body hook marks it)
