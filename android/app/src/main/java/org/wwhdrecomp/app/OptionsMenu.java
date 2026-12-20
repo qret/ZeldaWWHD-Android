@@ -442,8 +442,10 @@ final class OptionsMenu extends Dialog {
             outer.addView(plus, new FrameLayout.LayoutParams(-1, -1));
             showPlus();
             setContentView(outer);
+            fitToWindow(outer);
         } else {
             setContentView(root);
+            fitToWindow(root);
         }
         WindowInsetsController ic = w.getInsetsController();  // the window's views exist from here on
         if (ic != null) {
@@ -751,6 +753,31 @@ final class OptionsMenu extends Dialog {
         } catch (RuntimeException e) {  // (the decor's own work after its children's layout: done again when shown)
             android.util.Log.w("wwhd", "options page laid out ahead: " + e);
         }
+    }
+
+    /**
+     * When the system renders the activity downscaled while dialogs keep native bounds (e.g. Game Mode / MagicOS,
+     * issue #76), keep the page at the activity's bounds and scale it to fit the dialog window.
+     */
+    private void fitToWindow(View content) {
+        android.graphics.Rect win = a.getWindowManager().getCurrentWindowMetrics().getBounds();
+        View parent = (View) content.getParent();
+        if (parent == null || win.width() <= 0 || win.height() <= 0) return;
+        parent.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l <= 0 || b - t <= 0) return;
+            float fx = (r - l) / (float) win.width(), fy = (b - t) / (float) win.height();
+            boolean same = (Math.abs(fx - 1) < 0.01f && Math.abs(fy - 1) < 0.01f) || Math.abs(fx - fy) > 0.01f;
+            float sx = same ? 1 : fx, sy = same ? 1 : fy;
+            if (Math.abs(sx - content.getScaleX()) < 0.005f && Math.abs(sy - content.getScaleY()) < 0.005f) return;
+            android.util.Log.i("wwhd", "options page: window " + (r - l) + "x" + (b - t) + ", laid out for " + win.width() + "x" + win.height());
+            v.post(() -> {
+                content.setLayoutParams(same ? new FrameLayout.LayoutParams(-1, -1) : new FrameLayout.LayoutParams(win.width(), win.height()));
+                content.setPivotX(0);
+                content.setPivotY(0);
+                content.setScaleX(sx);
+                content.setScaleY(sy);
+            });
+        });
     }
 
     private int arrowW;  // the page arrow's width (onCreate)

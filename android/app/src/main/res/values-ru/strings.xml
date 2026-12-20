@@ -1345,6 +1345,7 @@
     <string name="perf_settings">Настройки (разрешение, эффекты, драйвер)</string>
     <string name="perf_move_hint">Перетащите · коснитесь пустого места по завершении</string>
     <string name="start_last_loading">Загрузка последнего сеанса…</string>
+    <string name="start_last_unusable">Последний сеанс не удалось загрузить (сохранён в другой версии игры или приложения).</string>
     <string name="quit_saving">Сохранение последнего сеанса…</string>
     <string name="opt_ok">ОК</string>
     <string name="bench_offer_title">Подбор лучших настроек</string>

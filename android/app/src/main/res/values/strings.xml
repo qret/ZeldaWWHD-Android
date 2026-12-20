@@ -1311,6 +1311,7 @@ If the picker doesn\'t show your files, put them directly into Download and open
     <string name="perf_settings">Settings (resolution, effects, GPU driver)</string>
     <string name="perf_move_hint">Drag to move · tap elsewhere when done</string>
     <string name="start_last_loading">Loading the last session…</string>
+    <string name="start_last_unusable">The last session can\'t be loaded (saved with another game or app version).</string>
     <string name="quit_saving">Saving the last session…</string>
     <string name="opt_ok">OK</string>
     <string name="bench_offer_title">Find the best settings</string>

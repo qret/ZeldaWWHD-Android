@@ -1827,12 +1827,17 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                     h.postDelayed(() -> prefs.edit().putBoolean("start_last_trying", false).apply(), 20000);
                     return;
                 }
+                boolean lastUnusable = startMode() == START_LAST && last[0].equals("1") && !last[1].equals("1");
+                if (lastUnusable) {
+                    android.util.Log.i("wwhd", "[savestate] last session not loadable by this game: picker instead");
+                    android.widget.Toast.makeText(MainActivity.this, R.string.start_last_unusable, android.widget.Toast.LENGTH_LONG).show();
+                }
                 boolean any = false;
                 for (int slot : usedStateSlots(playDir())) {
                     String[] info = Native.saveSlotInfo(slot);
                     any |= info[0].equals("1") && info[1].equals("1");
                 }
-                boolean picker = startMode() == START_STATES || lastFailed;
+                boolean picker = startMode() == START_STATES || lastFailed || lastUnusable;
                 if (any && picker && !isFinishing()) new OptionsMenu(MainActivity.this, true).show();
                 else Native.setStartHold(false);
             }
