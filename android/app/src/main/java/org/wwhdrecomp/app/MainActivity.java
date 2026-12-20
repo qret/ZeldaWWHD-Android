@@ -159,7 +159,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 Log.i(TAG, "front screen " + f);  // (4 boot, 1 title, 2 file select, 3 opening, 0 play)
                 front = f;
                 controls.setFrontScreen(f);
-                boolean files = f == Native.FRONT_FILES && !drcOnOwnDisplay();
+                boolean files = f == Native.FRONT_FILES && !drcOnOwnDisplay() && noPad;
                 if (files && !drcShown) {
                     drcShown = drcForFiles = true;
                     updateLayout();
@@ -2165,7 +2165,16 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
     }
 
     /** the TV picture covers the whole screen (screen-shape aspect or stretched / filled), not letterboxed */
-    boolean tvFillsScreen() { return prefs.getInt("render_aspect", DEFAULT_RENDER_ASPECT) == 1 || prefs.getInt("tv_aspect", 0) != 0; }
+    boolean tvFillsScreen() {
+        int m = prefs.getInt("render_aspect", DEFAULT_RENDER_ASPECT);
+        if (m == 1 || prefs.getInt("tv_aspect", 0) != 0) return true;
+        if (surfaceW > 0 && surfaceH > 0) {
+            float screenA = surfaceW / (float) surfaceH;
+            float tvA = renderAspectValue(surfaceW, surfaceH);
+            return Math.abs(tvA - screenA) < 0.03f;
+        }
+        return false;
+    }
 
     void setDrcFill(boolean on) {
         prefs.edit().putBoolean("drc_fill", on).apply();
@@ -2270,7 +2279,7 @@ public final class MainActivity extends Activity implements SurfaceHolder.Callba
                 drc == null ? null : new float[] {drc.left * k, drc.top * k, drc.width() * k, drc.height() * k}, drc != null);
         // the GamePad picture of + takes the TV picture's shape: no jump between the two. The game lays it out in
         // that shape also while it's hidden (no GamePad picture in this layout), so + shows it ready, not 16:9 first
-        boolean fillDrc = (drcShown || drc == null) && tvFillsScreen() && !drcForFiles;  // (the file select: its stretched sides flickered)
+        boolean fillDrc = (drcShown || drc == null) && tvFillsScreen() && (!drcForFiles || W / H < TV_ASPECT - 0.05f);  // (wide file select sides flickered; 4:3/tall is safe)
         if (!drcOnOwnDisplay()) Native.setDrcAspect(fillDrc ? W / H : 0);
         float tvA = renderAspectValue(W, H);
         controls.setDrcRect(drc == null ? null : fillDrc ? drc : fit(drc, DRC_ASPECT));
